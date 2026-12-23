@@ -244,9 +244,11 @@ class WearViewModel(
          * Quanto aspetta il polso una risposta all'arretrato. Oltre, il tentativo e' scaduto: lo
          * schermo si ridisegna e il blocco si puo' rimandare (con lo stesso id) alla prossima
          * occasione. Senza, un ack e un NACK persi lasciavano il quadrante fermo finche' il
-         * ViewModel non veniva distrutto (L5).
+         * ViewModel non veniva distrutto (L5). Corto apposta: un tentativo partito mentre il telefono era
+         * irraggiungibile teneva ferma la coda anche dopo il suo ritorno, e una risposta tardiva si
+         * riconosce comunque dall'id.
          */
-        internal const val TIMEOUT_BATCH_MS = 15_000L
+        internal const val TIMEOUT_BATCH_MS = 4_000L
 
         /**
          * Quanto puo' durare UN invio dentro il turno degli invii ([invii]). Un await del Data Layer che
@@ -255,6 +257,9 @@ class WearViewModel(
          * dalla sequenza e non lo conta due volte.
          */
         internal const val TIMEOUT_INVIO_MS = 8_000L
+
+        /** Il tetto per i tocchi e l'arretrato, che hanno una coda dietro: rimandarli presto non costa niente. */
+        internal const val TIMEOUT_INVIO_TOCCHI_MS = 4_000L
 
         /**
          * Quanto aspetta il polso, dopo l'ack di un blocco, lo stato del telefono che lo contiene prima di
@@ -346,11 +351,76 @@ class WearViewModel(
     private fun registroMossoDalDubbio(): Boolean = registroDelDubbio?.let { statoDalTelefono?.eventLog.orEmpty() != it } ?: statoVivoVisto
 
     /**
-     * Le voci confermate dal telefono il cui stato non e' ancora arrivato. Finche' manca restano nel conto
-     * a schermo: senza, il punteggio tornava indietro fra l'ack e lo stato, e a collegamento diretto caduto
-     * possono passare minuti.
+     * Le voci che il telefono ha preso (confermate, o in custodia ad app chiusa) e il cui stato non e' ancora
+     * arrivato. Finche' manca restano nel conto a schermo: senza, il punteggio tornava indietro fra l'ack e
+     * lo stato, e a collegamento diretto caduto possono passare minuti.
      */
     private var confermateSenzaStato = emptyList<PendingIntent>()
+
+    /** Quant'era lungo il registro del telefono prima delle [confermateSenzaStato], e di quale partita. */
+    private var registroPrimaDelleConfermate = 0
+    private var partitaDelleConfermate = ""
+
+    /** Da quando c'e' uno stato che non le contiene tutte: oltre un tetto vince lui. */
+    private var confermateJob: Job? = null
+
+    /** Quanto doveva essere lungo il registro prima del primo dei tocchi [inDubbio]; null se non si sa. */
+    private var lunghezzaAlDubbio: Int? = null
+
+    /**
+     * Quelle di [voci] che lo stato [stato] non contiene ancora, sapendo che prima di loro il registro era
+     * lungo [prima]: ogni punto lo allunga di uno, e arrivano in ordine. Uno stato in ritardo e' ancora
+     * lungo [prima] e non ne contiene nessuna. Con un annullamento in mezzo la lunghezza non dice quali: o
+     * il registro non si e' mosso, o si crede allo stato.
+     */
+    private fun mancanti(
+        voci: List<PendingIntent>,
+        prima: Int,
+        stato: WearScoreState?,
+    ): List<PendingIntent> {
+        val arrivate = (lunghezzaRegistro(stato) ?: 0) - prima
+        return when {
+            arrivate == 0 -> voci
+            arrivate < 0 || voci.any { it.kind != WearConstants.INTENT_POINT } -> emptyList()
+            else -> voci.drop(arrivate)
+        }
+    }
+
+    /** Il telefono ha preso [voci], che vengono dopo un registro lungo [prima]: restano nel conto finche' uno stato le porta. */
+    private fun tieniFinoAlloStato(
+        voci: List<PendingIntent>,
+        prima: Int,
+    ) {
+        if (confermateSenzaStato.isEmpty()) {
+            registroPrimaDelleConfermate = prima
+            partitaDelleConfermate = statoDalTelefono?.matchUuid.orEmpty()
+        }
+        val tutte = confermateSenzaStato + voci
+        confermateSenzaStato = if (mancanti(tutte, registroPrimaDelleConfermate, statoDalTelefono).isEmpty()) emptyList() else tutte
+    }
+
+    /**
+     * Uno stato dal vivo: se contiene tutte le [confermateSenzaStato], escono dal conto. Uno partito prima
+     * di loro e arrivato dopo la conferma non le contiene: toglierle anche li' faceva tornare indietro il
+     * punteggio per mezzo secondo. Se nessuno stato le porta entro un tetto, vale quello che dice il telefono.
+     */
+    private fun aggiornaConfermate(state: WearScoreState) {
+        if (confermateSenzaStato.isEmpty()) return
+        val altraPartita = partitaDelleConfermate.isNotEmpty() && state.matchUuid != partitaDelleConfermate
+        val ilSuoStato = bloccoSenzaStato != null && bloccoSenzaStato?.id == state.lastBatchId
+        if (altraPartita || ilSuoStato || mancanti(confermateSenzaStato, registroPrimaDelleConfermate, state).isEmpty()) {
+            confermateSenzaStato = emptyList()
+            confermateJob?.cancel()
+            return
+        }
+        if (confermateJob?.isActive == true) return
+        confermateJob =
+            viewModelScope.launch {
+                delay(ATTESA_STATO_DOPO_BLOCCO_MS)
+                confermateSenzaStato = emptyList()
+                if (!batchAttivo()) statoDalTelefono?.let { ridisegna(it) }
+            }
+    }
 
     /**
      * Un invio alla volta (L5, D5): intenzioni, chiusura, cambio sport e arretrato. Ogni invio prende
@@ -365,7 +435,8 @@ class WearViewModel(
     private suspend fun inviaMessaggio(
         path: String,
         payload: ByteArray,
-    ): Boolean = withTimeoutOrNull(TIMEOUT_INVIO_MS) { connectionManager.sendMessage(path, payload) } ?: false
+        tetto: Long = TIMEOUT_INVIO_MS,
+    ): Boolean = withTimeoutOrNull(tetto) { connectionManager.sendMessage(path, payload) } ?: false
 
     /** Un arretrato in volo che non e' scaduto: finche' c'e', non se ne spedisce un altro e lo schermo non si ridisegna. */
     private fun batchAttivo(): Boolean = batchInVolo != null && batchInVoloDal != null
@@ -403,6 +474,11 @@ class WearViewModel(
         val registroVisto: String?,
         /** L'ora del tocco sull'orologio di sistema: se va in coda resta quella. */
         val quando: Long,
+        /**
+         * Quanto sara' lungo il registro del telefono appena prima di questo tocco, contando quelli gia' dati
+         * e non ancora arrivati; null se il telefono non aveva ancora parlato dal vivo.
+         */
+        val registroAtteso: Int?,
         /** Il tocco era un gol di uno sport che attribuisce: alla conferma si offre CHI?. */
         val chiediMarcatore: Boolean = false,
     ) {
@@ -792,8 +868,8 @@ class WearViewModel(
     fun updateKeeperTimerDuration(millis: Long) {
         keeperTimerDuration = millis
         _keeperDurationSeconds.value = (millis / 1000).toInt()
-        // Update progress if not running to reflect new duration immediately
-        if (_keeperTimer.value is KeeperTimerState.Hidden || _keeperTimer.value is KeeperTimerState.Finished) {
+        // Solo da fermo: a conto scaduto l'anello resta vuoto, accanto a "K 0:00".
+        if (_keeperTimer.value is KeeperTimerState.Hidden) {
             _keeperProgress.value = (millis / 1000).toInt()
         }
     }
@@ -887,6 +963,19 @@ class WearViewModel(
         _finestraChi.value = null
     }
 
+    /**
+     * Chi puo' aver segnato per il [lato]: i giocatori di quella squadra, come sul telefono. La lista di
+     * tutti arriva senza squadre, e chi gioca da che parte lo dicono le rose ([coppie]). Con la rosa di
+     * quel lato vuota restano tutti tranne gli avversari.
+     */
+    fun marcatoriPer(lato: Int): List<PlayerData> {
+        val tutti = _allPlayers.value
+        val rose = _coppie.value ?: return tutti
+        val suoi = (if (lato == 1) rose.rosa1 else rose.rosa2).toSet()
+        val altri = (if (lato == 1) rose.rosa2 else rose.rosa1).toSet()
+        return tutti.filter { it.name in suoi }.ifEmpty { tutti.filter { it.name !in altri } }
+    }
+
     /** Replaces the cached roster pushed from the phone. */
     fun setAllPlayers(players: List<PlayerData>) {
         _allPlayers.value = players
@@ -961,8 +1050,7 @@ class WearViewModel(
         risolviBaseDopo(state, dalVivo)
         when {
             batchAttivo() -> Unit
-            pending.size > 0 && rebuildLocalState() -> Unit
-            else -> _scoreState.value = state
+            else -> ridisegna(state)
         }
         // Dopo il ridisegno e le ricevute: SERVE? si offre solo sullo stato del telefono a schermo.
         aggiornaOffertaServizio()
@@ -1016,9 +1104,9 @@ class WearViewModel(
         // viaggiano separati, e uno stato in ritardo e' normale), allunga il registro delle voci del
         // blocco: non e' la conferma di un tocco dal vivo segnato nel frattempo. Le voci del blocco si
         // tolgono dalla distanza, una volta sola, e le ricevute aperte ripartono dal registro vero.
+        aggiornaConfermate(state)
         val delBlocco = bloccoSenzaStato?.takeIf { state.lastBatchId == it.id }?.quante ?: 0
         if (delBlocco > 0) bloccoSenzaStato = null
-        confermateSenzaStato = emptyList()
         val reale = lunghezzaRegistro(state)
         // Il blocco portava tocchi che il telefono poteva avere gia': di quanto e' cresciuto il registro
         // non si sa. Si riparte da questo stato senza chiudere niente: una ricevuta chiusa a torto e' un
@@ -1146,6 +1234,7 @@ class WearViewModel(
             }
         inDubbio += accodate.map { it.seq }
         registroDelDubbio = aperte.first().registroVisto
+        lunghezzaAlDubbio = aperte.first().registroAtteso
         _pendingCount.value = pending.size
         if (accodate.size < aperte.size) nonConfermato()
         if (accodate.isEmpty()) return
@@ -1182,6 +1271,8 @@ class WearViewModel(
         if (ricevuta != null) {
             ricevute.remove(ricevuta)
             ricevuta.scadenza?.cancel()
+            // Il telefono ce l'ha ma non l'ha ancora contato: resta nel conto a schermo.
+            ricevuta.registroBase?.let { tieniFinoAlloStato(listOf(PendingIntent(ricevuta.kind, ricevuta.side, ricevuta.quando, seq)), it) }
             suonaDopoIlTick(
                 ricevuta.tickAlle,
                 if (ricevuta.kind == WearConstants.INTENT_POINT) WearPatterns.inCoda(ricevuta.side) else patternConferma(ricevuta),
@@ -1420,18 +1511,7 @@ class WearViewModel(
         // regola del 40-40 viene dal telefono: con quella del registro un killer point o i vantaggi
         // chiudevano il game al primo 40-40.
         val rules = regoleDi(base)
-        val engine = MatchEngine(rules)
-        MatchLogCodec.decode(base.eventLog)?.let { engine.restoreLog(it) }
-        // Un tocco in dubbio puo' essere gia' nel registro, se da allora si e' mosso: sommarlo lo mostrerebbe
-        // doppio. A dire com'e' andata e' la risposta all'arretrato, che parte subito.
-        val inCoda = pending.all().filterNot { registroMossoDalDubbio() && it.seq in inDubbio }
-        (confermateSenzaStato + inCoda).forEach { intento ->
-            when (intento.kind) {
-                WearConstants.INTENT_UNDO -> engine.undo()
-                WearConstants.INTENT_CORRECTION -> engine.apply(ScoringEvent.Correction(side = intento.side))
-                else -> engine.apply(ScoringEvent.Point(side = intento.side))
-            }
-        }
+        val engine = motoreLocale(base)
         val display = rules.display(engine.state)
         _scoreState.value =
             base.copy(
@@ -1447,6 +1527,43 @@ class WearViewModel(
                 servingSlot = display.servingPlayerSlot ?: 0,
             )
         return true
+    }
+
+    /**
+     * I tocchi che aspettano ancora la conferma e che [base] non contiene: si vedono subito. Uno dato prima
+     * che il telefono parlasse non si puo' confrontare con uno stato vivo, che potrebbe contenerlo.
+     */
+    private fun appenaDati(base: WearScoreState): List<PendingIntent> {
+        val lunghezza = lunghezzaRegistro(base) ?: 0
+        val primo =
+            ricevute.indexOfFirst {
+                when {
+                    it.registroAtteso == null -> !statoVivoVisto
+                    it.kind == WearConstants.INTENT_UNDO -> lunghezza >= it.registroAtteso
+                    else -> lunghezza <= it.registroAtteso
+                }
+            }
+        return if (primo < 0) emptyList() else ricevute.drop(primo).map { PendingIntent(it.kind, it.side, it.quando, it.seq) }
+    }
+
+    /** Il motore col registro di [base] e, dietro, i tocchi del polso che [base] non contiene ancora. */
+    private fun motoreLocale(base: WearScoreState): MatchEngine {
+        val engine = MatchEngine(regoleDi(base))
+        MatchLogCodec.decode(base.eventLog)?.let { engine.restoreLog(it) }
+        // Un tocco in dubbio puo' essere gia' nel registro, se da allora si e' mosso: sommarlo lo mostrerebbe
+        // doppio. A dire com'e' andata e' la risposta all'arretrato, che parte subito.
+        val (dubbie, sicure) = pending.all().partition { it.seq in inDubbio }
+        val dubbieMancanti =
+            if (registroMossoDalDubbio()) lunghezzaAlDubbio?.let { mancanti(dubbie, it, base) }.orEmpty() else dubbie
+        val confermate = mancanti(confermateSenzaStato, registroPrimaDelleConfermate, base)
+        (confermate + dubbieMancanti + sicure + appenaDati(base)).forEach { intento ->
+            when (intento.kind) {
+                WearConstants.INTENT_UNDO -> engine.undo()
+                WearConstants.INTENT_CORRECTION -> engine.apply(ScoringEvent.Correction(side = intento.side))
+                else -> engine.apply(ScoringEvent.Point(side = intento.side))
+            }
+        }
+        return engine
     }
 
     /**
@@ -1690,7 +1807,7 @@ class WearViewModel(
                     // sa, e il telefono applica con le regole di oggi.
                     sportDelCalcolo?.let { putString(WearConstants.KEY_SPORT_ID, it) }
                 }
-            if (!invii.withLock { inviaMessaggio(WearConstants.MSG_INTENT_BATCH, payload.toByteArray()) }) {
+            if (!invii.withLock { inviaMessaggio(WearConstants.MSG_INTENT_BATCH, payload.toByteArray(), TIMEOUT_INVIO_TOCCHI_MS) }) {
                 // Non e' partito: il tentativo e' scaduto subito, si riprova al prossimo collegamento
                 // con una sequenza nuova e lo stesso id.
                 scadeBatch(blocco)
@@ -1767,9 +1884,12 @@ class WearViewModel(
         ricalcolaFiducia()
     }
 
+    /** C'e' qualche tocco che lo stato del telefono non contiene ancora. */
+    private fun contoLocale(): Boolean = pending.size > 0 || confermateSenzaStato.isNotEmpty() || ricevute.isNotEmpty()
+
     /** Come [applyStateV2] disegna lo stato quando nessun arretrato e' in volo. */
     private fun ridisegna(state: WearScoreState) {
-        if ((pending.size > 0 || confermateSenzaStato.isNotEmpty()) && rebuildLocalState()) return
+        if (contoLocale() && rebuildLocalState()) return
         _scoreState.value = state
     }
 
@@ -1794,9 +1914,14 @@ class WearViewModel(
         val voci = pending.all().take(blocco.quante)
         bloccoInDubbio = voci.any { it.seq in inDubbio }
         inDubbio.removeAll(voci.map { it.seq }.toSet())
-        // Dei tocchi in dubbio lo stato puo' essere arrivato prima della conferma, e senza l'id del blocco.
-        val giaNelloStato = bloccoInDubbio && registroMossoDalDubbio()
-        if (dopo == null && telefonoConId && !giaNelloStato) confermateSenzaStato = confermateSenzaStato + voci
+        // Dei tocchi in dubbio lo stato puo' essere arrivato prima della conferma, e senza l'id del blocco:
+        // a dire quali contiene e' il registro di prima del dubbio. Se non si sa, si crede allo stato.
+        val prima =
+            when {
+                !bloccoInDubbio || !registroMossoDalDubbio() -> lunghezzaRegistro(statoDalTelefono) ?: 0
+                else -> lunghezzaAlDubbio
+            }
+        if (dopo == null && telefonoConId && prima != null) tieniFinoAlloStato(voci, prima)
         when {
             dopo != null -> pending.confermaBatch(blocco.id, improntaDi(dopo), dopo.matchUuid)
             !telefonoConId -> pending.confermaBatch(blocco.id, pending.base, pending.partita)
@@ -1836,7 +1961,7 @@ class WearViewModel(
         if (if (batchId > 0L) batchId != inVolo.id else seq != seqUltimoBatch) return
         batchApplicato(inVolo, telefonoConId = batchId > 0L)
         // Coda vuota: l'autorita' torna al telefono, e a schermo va cio' che ha mandato per ultimo.
-        if ((pending.size == 0 && confermateSenzaStato.isEmpty()) || !rebuildLocalState()) {
+        if (!contoLocale() || !rebuildLocalState()) {
             statoDalTelefono?.let { _scoreState.value = it }
         }
         // Le voci segnate mentre il blocco era in volo non hanno altro da aspettare: partono ora (D3).
@@ -1974,13 +2099,18 @@ class WearViewModel(
             if (statoVivoVisto && registroVisto == null) {
                 null
             } else {
-                Ricevuta(seq, side, kind, registroAlTocco, tickAlle, registro, quando, chiediMarcatore).also {
+                val atteso = statoDalTelefono?.takeIf { statoVivoVisto }?.let { motoreLocale(it).log.size }
+                Ricevuta(seq, side, kind, registroAlTocco, tickAlle, registro, quando, atteso, chiediMarcatore).also {
                     ricevute.addLast(it)
                     avviaScadenza(it)
                 }
             }
         // Un tocco cambia il punteggio: SERVE? valeva per lo 0-0 di prima.
         chiudiOffertaServizio()
+        // Il punteggio cambia col dito, non con la risposta: col telefono irraggiungibile il quadrante restava
+        // fermo fino alla scadenza della ricevuta, e chi gioca ripeteva il tocco. La vibrazione della
+        // conferma resta quella che dice "il telefono ce l'ha".
+        if (ricevuta != null) rebuildLocalState()
         viewModelScope.launch {
             val payload =
                 DataMap().apply {
@@ -1999,7 +2129,7 @@ class WearViewModel(
                 // ordine rispetto a quello che il polso mostra.
                 val consegnato =
                     !(pending.size > 0 || batchAttivo()) &&
-                        inviaMessaggio(WearConstants.MSG_SCORE_INTENT, payload.toByteArray())
+                        inviaMessaggio(WearConstants.MSG_SCORE_INTENT, payload.toByteArray(), TIMEOUT_INVIO_TOCCHI_MS)
                 if (consegnato) {
                     // Consegnato non e' preso: niente vibrazione adesso. La conferma suona quando il
                     // telefono rimanda lo stato, e se non lo rimanda il tocco va in coda (avviaScadenza).
@@ -2092,13 +2222,20 @@ class WearViewModel(
                 if (!durataNota && millis > 0) updateKeeperTimerDuration(millis)
             }
 
-            // Fermo a meta' conto: e' una pausa. Fermo alla durata piena equivale a non partito.
-            durataNota && millis in 1 until durationMillis -> {
+            // Fermo a meta' conto: e' una pausa, anche col residuo piu' lungo di una durata appena accorciata.
+            // Fermo alla durata piena equivale a non partito.
+            durataNota && millis > 0L && millis != durationMillis -> {
                 setKeeperTimerState(KeeperTimerState.Paused((millis / 1000).toInt()))
             }
 
             millis <= 0L && eLaScadenza() -> {
                 contoFinito()
+            }
+
+            // Una durata nuova a conto scaduto non e' un azzeramento (quello manda zero): il cambio e'
+            // ancora da fare, e il telefono resta su CAMBIO. Cosi' i due dicono la stessa cosa.
+            millis > 0L && _keeperTimer.value is KeeperTimerState.Finished -> {
+                if (!durataNota) updateKeeperTimerDuration(millis)
             }
 
             else -> {

@@ -111,6 +111,36 @@ class MarcatoreQuadranteTest {
         idle()
     }
 
+    @Test
+    fun `la lista del marcatore propone solo i giocatori della squadra che ha segnato`() {
+        val nomi = listOf("Rossi", "Bianchi", "Verdi", "Neri", "Gialli")
+        viewModel.setAllPlayers(nomi.mapIndexed { i, nome -> PlayerData(id = i, name = nome, roles = emptyList()) })
+
+        fun proposti(lato: Int) = viewModel.marcatoriPer(lato).map { it.name }
+
+        assertEquals("senza le rose, tutti", nomi, proposti(1))
+        viewModel.applicaCoppie(CoppieDalTelefono(rosa1 = listOf("Rossi", "Bianchi"), rosa2 = listOf("Verdi", "Neri"), versione = 1))
+        assertEquals(listOf("Rossi", "Bianchi"), proposti(1))
+        assertEquals(listOf("Verdi", "Neri"), proposti(2))
+        viewModel.applicaCoppie(CoppieDalTelefono(rosa1 = emptyList(), rosa2 = listOf("Verdi", "Neri"), versione = 2))
+        assertEquals("rosa vuota: tutti tranne gli avversari", listOf("Rossi", "Bianchi", "Gialli"), proposti(1))
+
+        // E dal quadrante: la lista aperta dopo il gol porta quei nomi.
+        viewModel.applicaCoppie(CoppieDalTelefono(rosa1 = listOf("Rossi"), rosa2 = listOf("Verdi", "Neri"), versione = 3))
+        viewModel.applyStateV2(statoCalcio(0))
+        idle()
+        viewModel.incrementScore(1)
+        idle()
+        viewModel.applyStateV2(statoCalcio(1))
+        idle()
+        binding.btnMenu.performClick()
+        val lista = shadowOf(controller.get()).nextStartedActivity
+        assertEquals(
+            listOf("Rossi"),
+            PlayerData.decodeList(lista.getStringExtra(WearDataLayerService.EXTRA_PLAYERS)).map { it.name },
+        )
+    }
+
     private fun avanza(millisecondi: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millisecondi))
 
     @Test

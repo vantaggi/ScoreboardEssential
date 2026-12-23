@@ -58,6 +58,8 @@
     <string name="wear_goal_header">Gol · %1$s</string>
     <string name="wear_goal_header_plain">Gol</string>
     <string name="cd_keeper_timer">Conto alla rovescia del portiere</string>
+    <string name="wear_keeper_ends">K alle %1$s</string>
+    <string name="wear_keeper_change">CAMBIO</string>
     <string name="wear_sport">Sport</string>
     <string name="wear_sport_title">Sport</string>
     <!-- Il segno davanti si legge anche senza il colore: la riga in uso e' piena d'inchiostro, e la spunta dice la stessa cosa. -->

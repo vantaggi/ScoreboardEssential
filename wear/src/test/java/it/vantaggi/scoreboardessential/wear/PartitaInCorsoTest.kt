@@ -121,6 +121,28 @@ class PartitaInCorsoTest {
         assertTrue(serviziAvviati().contains(nomeServizio))
     }
 
+    private fun permessoChiesto() = app.getSharedPreferences("wear_partita_in_corso", Context.MODE_PRIVATE).all.isNotEmpty()
+
+    /** Chiesto al primo punto, il permesso copriva il tabellone mentre si gioca. */
+    @Test
+    fun `il permesso delle notifiche si chiede all'apertura`() {
+        controller.get().chiediPermessoNotifiche = true
+        controller.create().start().resume()
+        idle()
+
+        assertTrue(permessoChiesto())
+    }
+
+    @Test
+    fun `a partita in corso il permesso delle notifiche non si chiede`() {
+        controller.get().chiediPermessoNotifiche = true
+        applica(stato())
+        controller.create().start().resume()
+        idle()
+
+        assertFalse(permessoChiesto())
+    }
+
     @Test
     fun `senza partita in corso il servizio non parte`() {
         controller.create().start().resume()

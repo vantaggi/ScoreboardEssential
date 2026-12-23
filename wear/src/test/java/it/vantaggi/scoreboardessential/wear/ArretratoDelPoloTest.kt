@@ -1014,7 +1014,7 @@ class ArretratoDelPoloTest {
         viewModel.flushPending()
         assestati()
 
-        avanza(WearViewModel.TIMEOUT_BATCH_MS)
+        avanza(StatoFiducia.SOGLIA_NON_CONSEGNATI_MS)
 
         assertEquals(Frase.NonConsegnati(3), viewModel.statoFiducia.value)
     }
