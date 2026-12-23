@@ -9,9 +9,9 @@ import android.widget.TableLayout
 import android.widget.TableRow
 import android.widget.TextView
 import androidx.room.Room
-import com.google.android.material.card.MaterialCardView
 import it.vantaggi.scoreboardessential.FunzioniExtra
 import it.vantaggi.scoreboardessential.R
+import it.vantaggi.scoreboardessential.cartelli.FondoDelFoglio
 import it.vantaggi.scoreboardessential.core.LoggedEvent
 import it.vantaggi.scoreboardessential.core.MatchLogCodec
 import it.vantaggi.scoreboardessential.core.ScoringEvent
@@ -22,11 +22,11 @@ import it.vantaggi.scoreboardessential.database.Match
 import it.vantaggi.scoreboardessential.database.MatchPlayerCrossRef
 import it.vantaggi.scoreboardessential.database.Player
 import it.vantaggi.scoreboardessential.database.Team
+import it.vantaggi.scoreboardessential.ui.EmptyStateView
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -221,7 +221,7 @@ class ChronicleActivityTest {
         // Senza servitore non si sa cos'e' un break: la legenda non ne parla.
         assertTrue(
             sezione(cronaca, R.id.section_games)
-                .contains("La barretta dice chi ha vinto il game: Rossi a sinistra, Blu a destra. Il numero è il punteggio dopo il game."),
+                .contains("Il colore dice chi ha vinto il game: Rossi o, con la riga in fondo, Blu."),
         )
     }
 
@@ -271,19 +271,25 @@ class ChronicleActivityTest {
                 "Punti vinti",
                 "Game tenuti",
                 "Rossi",
-                "4/8  50%",
-                "1/2",
+                "50%",
+                "1 su 2",
                 "Blu",
-                "0/4  0%",
-                "0/1",
+                "0%",
+                "0 su 1",
                 "Rossi: palle break convertite 1 su 1",
                 "Blu: palle break convertite 1 su 1",
             ),
             servizio,
         )
-        assertTrue(sezione(cronaca, R.id.section_games).any { it.contains("B = break") })
+        assertTrue(sezione(cronaca, R.id.section_games).any { it.contains("B è un break") })
         // La B sta sui game vinti da chi riceveva: Blu vince il game 0 che serve Rossi e Rossi il game 1 che serve Blu.
-        assertEquals(listOf("0-1 B", "1-1 B", "2-1"), sezione(cronaca, R.id.section_games).filter { Regex("""\d-\d.*""").matches(it) })
+        assertEquals(
+            listOf("0-1" to true, "1-1" to true, "2-1" to false),
+            cartelliniDei(cronaca).map {
+                it.findViewById<TextView>(R.id.game_punteggio).text.toString() to
+                    (it.findViewById<View>(R.id.game_break).visibility == View.VISIBLE)
+            },
+        )
     }
 
     /** Senza punti resta il tabellone, che dice che cosa manca e perche'; il resto non c'e', nemmeno la riga in fondo. */
@@ -324,10 +330,25 @@ class ChronicleActivityTest {
     private fun testiDellaCronaca(activity: ChronicleActivity): List<TextView> =
         tutteLeViste(activity.findViewById(R.id.chronicle_sections)).filterIsInstance<TextView>()
 
-    /** Cifre tabulari: il testo con un numero ha `tnum`, cosi' i numeri stanno in fila. */
+    /** Le cifre dei cartelli: larghe come quelle del file di Anton, e di nessun altro carattere. */
+    private fun inAnton(vista: TextView): Boolean {
+        fun larghezza(carattere: android.graphics.Typeface?) =
+            android.graphics
+                .Paint()
+                .apply {
+                    textSize = 100f
+                    typeface = carattere
+                }.measureText("0123456789")
+        val anton =
+            androidx.core.content.res.ResourcesCompat
+                .getFont(vista.context, it.vantaggi.scoreboardessential.shared.R.font.anton)
+        return kotlin.math.abs(larghezza(vista.typeface) - larghezza(anton)) < 0.5f
+    }
+
+    /** Il testo in Inter con un numero ha `tnum`, cosi' i numeri stanno in fila; le cifre dei cartelli sono in Anton. */
     private fun cifreNonTabulari(testi: List<TextView>): List<String> =
         testi
-            .filter { v -> v.text.any { it.isDigit() } && v.fontFeatureSettings?.contains("tnum") != true }
+            .filter { v -> v.text.any { it.isDigit() } && v.fontFeatureSettings?.contains("tnum") != true && !inAnton(v) }
             .map { it.text.toString() }
 
     /** Nessun maiuscolo forzato e nessun colore fuori dai due livelli di testo. */
@@ -347,9 +368,16 @@ class ChronicleActivityTest {
         return salva(games + tieBreak, serveOrder = "1,3,2,4", stepMs = 20_000L)
     }
 
+    private fun cartelliniDei(activity: ChronicleActivity): List<View> =
+        tutteLeViste(activity.findViewById(R.id.section_games)).filter {
+            it.findViewById<View?>(R.id.game_punteggio) != null &&
+                it.background is FondoDelFoglio
+        }
+
     private fun graficoDi(activity: ChronicleActivity): MomentumView =
         tutteLeViste(activity.findViewById(R.id.section_momentum)).filterIsInstance<MomentumView>().single()
 
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test
     fun `i numeri della Cronaca sono tabulari e il testo e' sui due livelli senza maiuscolo`() {
         val cronaca = apri(tieBreakDiRossi())
@@ -357,7 +385,11 @@ class ChronicleActivityTest {
 
         assertTrue("pochi testi: ${testi.size}", testi.size > 40)
         assertEquals(emptyList<String>(), cifreNonTabulari(testi))
-        assertEquals(emptyList<String>(), testiFuoriRegola(testi, cronaca))
+        // Nei cartellini dei game il testo e' nell'inchiostro del foglio (nero o bianco), fuori nei due livelli.
+        val neiCartellini = cartelliniDei(cronaca).flatMap { tutteLeViste(it) }.filterIsInstance<TextView>()
+        assertTrue("cartellini senza testo", neiCartellini.isNotEmpty())
+        assertTrue(neiCartellini.all { !it.isAllCaps && it.currentTextColor in setOf(TeamInk.NERO, TeamInk.BIANCO) })
+        assertEquals(emptyList<String>(), testiFuoriRegola(testi - neiCartellini.toSet(), cronaca))
         // Falsificazione: un testo con un numero senza `tnum`, o col grigio di prima, o in maiuscolo, viene trovato.
         val storto =
             TextView(cronaca).apply {
@@ -375,37 +407,47 @@ class ChronicleActivityTest {
     }
 
     @Test
-    fun `le sei sezioni sono gruppi tonali nell'ordine della dashboard, senza ombra`() {
+    fun `le sei sezioni stanno sulla pagina nell'ordine della dashboard, e solo il servizio ha il fondo del gruppo`() {
         // Una partita con tutto: servizio, tempi, tie-break. Senza un dato la sua sezione non c'e'.
         val cronaca = apri(tieBreakDiRossi())
         val sezioni = cronaca.findViewById<ViewGroup>(R.id.chronicle_sections)
+        val figli = (0 until sezioni.childCount).map { sezioni.getChildAt(it) }
 
-        val titoli =
-            (0 until sezioni.childCount).map {
-                sezioni
-                    .getChildAt(it)
-                    .findViewById<TextView>(R.id.section_title)
-                    .text
-                    .toString()
-            }
-        assertEquals(listOf("Tabellone", "Andamento", "Game per game", "Servizio", "Tempi", "Momenti chiave"), titoli)
-        for (i in 0 until sezioni.childCount) {
-            val gruppo = tutteLeViste(sezioni.getChildAt(i)).filterIsInstance<MaterialCardView>().single()
-            assertEquals(cronaca.getColor(R.color.background_surface), gruppo.cardBackgroundColor.defaultColor)
-            assertEquals(cronaca.getColor(R.color.border_group), gruppo.strokeColor)
-            assertEquals("la sezione $i ha un'ombra", 0f, gruppo.cardElevation, 0f)
+        val titoli = figli.map { it.findViewById<TextView>(R.id.section_title) }
+        assertEquals(
+            listOf("Tabellone", "Andamento", "Game per game", "Servizio", "Tempi", "Momenti chiave"),
+            titoli.map { it.text.toString() },
+        )
+        assertEquals("il tabellone non ripete il suo nome", View.GONE, titoli.first().visibility)
+        assertEquals(
+            listOf(R.id.section_serve),
+            figli.filter { it.findViewById<View>(R.id.section_body).background != null }.map { it.id },
+        )
+    }
+
+    /** Ogni game e' un cartellino nel colore di chi l'ha vinto; il lato 2 ha la riga in fondo, il lato 1 no. */
+    @Test
+    fun `i cartellini dei game hanno il colore del vincitore e il segno del lato 2`() {
+        val cartellini = cartelliniDei(apri(salva(game(1) + game(2), serveOrder = "", stepMs = null)))
+        val fondi = cartellini.map { it.background as FondoDelFoglio }
+        assertEquals(listOf(0xFFFFD600.toInt(), 0xFF1A237E.toInt()), fondi.map { it.corpo })
+        assertEquals(listOf(0, 1), fondi.map { it.fasce.size })
+        assertEquals(listOf("1-0, game a Rossi", "1-1, game a Blu"), cartellini.map { it.contentDescription.toString() })
+        // Il numero regge su qualunque colore scelto.
+        cartellini.zip(fondi).forEach { (vista, fondo) ->
+            assertTrue(TeamInk.contrast(vista.findViewById<TextView>(R.id.game_punteggio).currentTextColor, fondo.corpo) >= 4.5)
         }
     }
 
-    /** Righe e linee: la linea sta fra una riga e l'altra, rientrata al testo, e non c'e' ne' prima ne' dopo. */
+    /** Le righe della tabella del servizio: la linea sta fra una riga e l'altra, rientrata al testo, mai ai bordi. */
     @Test
-    fun `fra le righe di un gruppo ci sono linee sottili rientrate e non prima ne' dopo`() {
+    fun `fra le righe del servizio ci sono linee sottili rientrate e non prima ne' dopo`() {
         val cronaca = apri(tieBreakDiRossi())
         val densita = cronaca.resources.displayMetrics.density
         val sottile = cronaca.resources.getDimensionPixelSize(R.dimen.border_width)
-        val tempi = cronaca.findViewById<View>(R.id.section_times).findViewById<ViewGroup>(R.id.section_body)
+        val tabella = tutteLeViste(cronaca.findViewById(R.id.section_serve)).filterIsInstance<TableLayout>().single()
 
-        val figli = (0 until tempi.childCount).map { tempi.getChildAt(it) }
+        val figli = (0 until tabella.childCount).map { tabella.getChildAt(it) }
         assertTrue("righe e linee alternate: ${figli.size}", figli.size >= 5 && figli.size % 2 == 1)
         figli.forEachIndexed { i, v ->
             val linea = i % 2 == 1
@@ -414,8 +456,6 @@ class ChronicleActivityTest {
                 assertEquals(16f, (v.layoutParams as ViewGroup.MarginLayoutParams).marginStart / densita, 0.5f)
             }
         }
-        // Falsificazione: la riga di un gruppo non e' alta come una linea.
-        assertNotEquals(sottile, figli.first().layoutParams.height)
     }
 
     @Test
@@ -435,21 +475,18 @@ class ChronicleActivityTest {
         assertFalse(sezione(senzaPunti, R.id.section_scoreboard).any { it.contains("!") })
     }
 
-    /** I lati col colore con cui si e' giocato: lime e ciano (chart-1 e chart-2) restano tali; gli altri si schiariscono a 3:1. */
+    /** Nessun ritocco: il grafico e' nei colori con cui si e' giocato, e la forma la tiene la linea d'inchiostro. */
     @Test
-    fun `il grafico dei lati e' lime e ciano con i predefiniti e leggibile con gli altri colori`() {
-        val gruppo = 0xFF161618.toInt()
+    fun `l'andamento usa i colori con cui si e' giocato`() {
         val punti = (1..3).flatMap { game(1) } + (1..2).flatMap { game(2) }
+        assertEquals(0xFFFFD600.toInt() to 0xFF1A237E.toInt(), graficoDi(apri(salva(punti, serveOrder = "", stepMs = null))).sideColors)
+    }
 
-        val predefiniti = apri(salva(punti, serveOrder = "", stepMs = null, team1Id = 3, team2Id = 4))
-        assertEquals(0xFFC8F135.toInt() to 0xFF00E5FF.toInt(), graficoDi(predefiniti).sideColors)
-
-        // Colori scelti dall'utente: il giallo regge da solo, il blu notte si schiarisce fino a 3:1 sul gruppo.
-        val scelti = apri(salva(punti, serveOrder = "", stepMs = null))
-        val (giallo, blu) = graficoDi(scelti).sideColors
-        assertEquals(0xFFFFD600.toInt(), giallo)
-        assertTrue(TeamInk.contrast(blu, gruppo) >= 3.0)
-        assertNotEquals(0xFF1A237E.toInt(), blu)
+    @Test
+    fun `dalla cronaca che non si legge si torna allo storico`() {
+        val cronaca = apri(matchId = 999)
+        cronaca.findViewById<EmptyStateView>(R.id.chronicle_unavailable).actionButton.performClick()
+        assertTrue(cronaca.isFinishing)
     }
 
     @Test

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Bordo della card: border-subtle a riposo; selezionata, lime. -->
+<!-- Bordo della card: border-subtle a riposo; selezionata, inchiostro. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:color="?attr/colorAccentDefault" android:state_checked="true" />
     <item android:color="?attr/colorBorderSubtle" />

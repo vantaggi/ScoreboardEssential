@@ -80,6 +80,11 @@ data class Match(
      */
     @ColumnInfo(defaultValue = "''")
     val deuceRule: String = "",
+    /**
+     * Il tempo del cronometro alla chiusura, in millisecondi. Null se non e' mai partito, dove lo sport non ha il
+     * cronometro e per le partite salvate prima della versione 17 dello schema.
+     */
+    val elapsedMillis: Long? = null,
 ) {
     /** Le regole con cui si e' giocata questa partita: sport, ordine di servizio e regola del 40-40. */
     fun regole(): SportRules = SportRegistry.forMatch(sportId, decodeServeOrder(serveOrder), DeuceRule.daNome(deuceRule))

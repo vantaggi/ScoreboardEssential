@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.view.ViewCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -20,6 +21,7 @@ import it.vantaggi.scoreboardessential.utils.setRoles
 class PlayersManagementAdapter(
     private val onPlayerClick: (PlayerWithRoles) -> Unit,
     contaIGol: Boolean = true,
+    private val onElimina: (PlayerWithRoles) -> Unit = {},
 ) : ListAdapter<PlayerWithRoles, PlayersManagementAdapter.PlayerViewHolder>(PlayerDiffCallback()) {
     var contaIGol: Boolean = contaIGol
         set(valore) {
@@ -56,6 +58,8 @@ class PlayersManagementAdapter(
     ) {
         val item = getItem(position)
         holder.bind(item, contaIGol, partite?.let { it[item.player.playerId] ?: 0 })
+        // Lo scorrimento non si puo' fare con TalkBack ne' con un interruttore: la stessa azione sta nel menu della riga.
+        azioneElimina(holder.itemView) { onElimina(item) }
     }
 
     class PlayerViewHolder(
@@ -64,6 +68,7 @@ class PlayersManagementAdapter(
     ) : RecyclerView.ViewHolder(itemView) {
         private val rowView: View = itemView.findViewById(R.id.player_card)
         private val nameTextView: TextView = itemView.findViewById(R.id.player_name)
+        private val matchesTextView: TextView = itemView.findViewById(R.id.player_matches)
         private val valueTextView: TextView = itemView.findViewById(R.id.player_value)
         private val rolesGroup: ChipGroup = itemView.findViewById(R.id.player_roles_group)
 
@@ -74,7 +79,13 @@ class PlayersManagementAdapter(
         ) {
             val player = playerWithRoles.player
             nameTextView.text = player.playerName
-            valueTextView.text = valoreDelGiocatore(itemView.resources, player, contaIGol, partite ?: player.appearances)
+            val giocate = partite ?: player.appearances
+            matchesTextView.text = giocate.toString()
+            // Il numero da solo non dice niente a chi non vede il titolo dell'elenco: TalkBack sente «3 partite».
+            matchesTextView.contentDescription =
+                itemView.resources.getQuantityString(R.plurals.player_value_matches, giocate, giocate)
+            valueTextView.text = itemView.resources.getQuantityString(R.plurals.stats_goals, player.goals, player.goals)
+            valueTextView.visibility = if (contaIGol && player.goals > 0) View.VISIBLE else View.GONE
 
             // Le viste si riciclano: i ruoli si scrivono in entrambi i casi.
             rolesGroup.setRoles(if (contaIGol) playerWithRoles.roles else emptyList())
@@ -100,18 +111,16 @@ class PlayersManagementAdapter(
     }
 }
 
-/**
- * «3 partite», e nel calcio «3 partite · 5 gol»: il valore che conta, sotto il nome. Le [partite] sono
- * quelle dello sport in uso; senza, il totale della colonna.
- */
-internal fun valoreDelGiocatore(
-    resources: Resources,
-    player: Player,
-    contaIGol: Boolean,
-    partite: Int = player.appearances,
-): String {
-    val partiteGiocate = resources.getQuantityString(R.plurals.player_value_matches, partite, partite)
-    if (!contaIGol) return partiteGiocate
-    val gol = resources.getQuantityString(R.plurals.stats_goals, player.goals, player.goals)
-    return resources.getString(R.string.player_value_with_goals, partiteGiocate, gol)
+/** Le viste si riciclano: l'azione della riga di prima si toglie, altrimenti eliminerebbe il giocatore sbagliato. */
+private fun azioneElimina(
+    riga: View,
+    elimina: () -> Unit,
+) {
+    (riga.getTag(R.id.player_card) as? Int)?.let { ViewCompat.removeAccessibilityAction(riga, it) }
+    val id =
+        ViewCompat.addAccessibilityAction(riga, riga.context.getString(R.string.delete)) { _, _ ->
+            elimina()
+            true
+        }
+    riga.setTag(R.id.player_card, id)
 }

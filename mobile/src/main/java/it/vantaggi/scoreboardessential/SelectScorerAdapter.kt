@@ -11,7 +11,9 @@ import com.google.android.material.chip.ChipGroup
 import it.vantaggi.scoreboardessential.database.PlayerWithRoles
 import it.vantaggi.scoreboardessential.utils.setRoles
 
+/** La rosa di chi ha segnato. [gol] sono i gol di ognuno in questa partita, per id. */
 class SelectScorerAdapter(
+    private val gol: Map<Int, Int>,
     private val onScorerClicked: (PlayerWithRoles) -> Unit,
 ) : ListAdapter<PlayerWithRoles, SelectScorerAdapter.ScorerViewHolder>(PlayerWithRolesDiffCallback()) {
     override fun onCreateViewHolder(
@@ -37,16 +39,23 @@ class SelectScorerAdapter(
         position: Int,
     ) {
         val player = getItem(position)
-        holder.bind(player)
+        holder.bind(player, gol[player.player.playerId] ?: 0)
     }
 
     class ScorerViewHolder(
         itemView: View,
     ) : RecyclerView.ViewHolder(itemView) {
+        private val goalsTextView: TextView = itemView.findViewById(R.id.scorer_goals)
         private val nameTextView: TextView = itemView.findViewById(R.id.player_name_textview)
         private val roleBadgeGroup: ChipGroup = itemView.findViewById(R.id.role_badge_group)
 
-        fun bind(playerWithRoles: PlayerWithRoles) {
+        fun bind(
+            playerWithRoles: PlayerWithRoles,
+            segnati: Int,
+        ) {
+            goalsTextView.text = segnati.toString()
+            goalsTextView.contentDescription =
+                goalsTextView.resources.getQuantityString(R.plurals.scorer_goals_description, segnati, segnati)
             nameTextView.text = playerWithRoles.player.playerName
             roleBadgeGroup.setRoles(playerWithRoles.roles)
         }

@@ -137,11 +137,11 @@ class MatchRepositoryTest {
         }
 
     @Test
-    fun `deleteMatch calls dao`() =
+    fun `deleteMatch passa i gol dei marcatori letti dal registro`() =
         runTest {
-            val match = mock(Match::class.java)
+            val match = Match(team1Id = 1, team2Id = 2, team1Score = 2, team2Score = 1, timestamp = 0L, eventLog = "1|1:7,2:8,1:7")
             matchRepository.deleteMatch(match)
-            verify(matchDao).delete(match)
+            verify(matchDao).deleteClosedMatch(match, mapOf(7 to 2, 8 to 1))
         }
 
     @Test

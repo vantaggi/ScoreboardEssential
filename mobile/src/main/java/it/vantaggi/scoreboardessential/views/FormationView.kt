@@ -1,6 +1,7 @@
 package it.vantaggi.scoreboardessential.views
 
 import android.content.Context
+import android.graphics.drawable.LayerDrawable
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.widget.FrameLayout
@@ -27,7 +28,7 @@ class FormationView
 
         init {
             // Imposta il background del campo
-            background = ContextCompat.getDrawable(context, R.drawable.bg_football_field)
+            background = ContextCompat.getDrawable(context, R.drawable.bg_football_field)?.mutate()
         }
 
         fun setFormation(formation: Formation) {
@@ -52,6 +53,17 @@ class FormationView
             }
         }
 
+        // Il primo e l'ultimo segnaposto non toccano la linea del campo.
+        private val bordo = resources.getDimensionPixelSize(R.dimen.space_8)
+
+        /** Quanto e' alto un segnaposto col carattere di adesso: decide l'altezza minima del campo. */
+        private val altezzaDelSegnaposto: Int by lazy {
+            val campione = LayoutInflater.from(context).inflate(R.layout.view_formation_player_marker, this, false)
+            val libera = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+            campione.measure(libera, libera)
+            campione.measuredHeight
+        }
+
         private fun updateViews() {
             // Se la view non ha ancora dimensioni, aspetta
             if (width == 0 || height == 0) return
@@ -59,15 +71,15 @@ class FormationView
             val currentFormation = formation ?: return
 
             removeAllViews()
+            mostraIlCerchioSeCiSta()
 
-            // Definisci le linee (percentuali dall'alto)
-            // GK: 90%, DEF: 75%, MID: 50%, FWD: 25%
-            // Nota: Il campo è disegnato dall'alto (0) al basso (height).
-            // Normalmente il portiere è in basso in una visualizzazione tattica verticale.
-            val gkY = 0.90f
-            val defY = 0.75f
-            val midY = 0.50f
-            val fwdY = 0.25f
+            // Quattro fasce uguali, l'attacco in alto e il portiere in basso; il campo e' alto almeno quanto i
+            // quattro segnaposto (onMeasure). Con le percentuali di prima (90 e 75) il difensore copriva il
+            // portiere, e il nome del portiere finiva sotto il bordo.
+            val fwdY = 0.125f
+            val midY = 0.375f
+            val defY = 0.625f
+            val gkY = 0.875f
 
             val inflater = LayoutInflater.from(context)
 
@@ -75,6 +87,13 @@ class FormationView
             addPlayersRow(currentFormation.defenders, defY, inflater)
             addPlayersRow(currentFormation.midfielders, midY, inflater)
             addPlayersRow(currentFormation.forwards, fwdY, inflater)
+        }
+
+        /** Il cerchio sta fra la fascia di centrocampo e quella della difesa: se non c'e' spazio, passava dietro i nomi. */
+        private fun mostraIlCerchioSeCiSta() {
+            val spazioFraLeFasce = (height - 2 * bordo) / LINEE - altezzaDelSegnaposto
+            val ciSta = spazioFraLeFasce >= resources.getDimensionPixelSize(R.dimen.cerchio_di_centrocampo)
+            (background as? LayerDrawable)?.findDrawableByLayerId(R.id.cerchio_di_centrocampo)?.alpha = if (ciSta) OPACO else 0
         }
 
         private fun addPlayersRow(
@@ -85,8 +104,9 @@ class FormationView
             if (players.isEmpty()) return
 
             val count = players.size
-            // Spaziatura orizzontale
-            val spacing = width.toFloat() / (count + 1)
+            // Una casella uguale per giocatore: nome e avatar non la superano, cosi' i nomi lunghi finiscono coi
+            // puntini invece di scriversi uno sopra l'altro.
+            val casella = width.toFloat() / count
 
             players.forEachIndexed { index, player ->
                 val playerView = inflater.inflate(R.layout.view_formation_player_marker, this, false)
@@ -110,7 +130,7 @@ class FormationView
 
                 // Misura la view per centrarla correttamente
                 playerView.measure(
-                    MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST),
+                    MeasureSpec.makeMeasureSpec(casella.toInt(), MeasureSpec.AT_MOST),
                     MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
                 )
 
@@ -118,13 +138,13 @@ class FormationView
                 val viewHeight = playerView.measuredHeight
 
                 // Calcola posizione
-                val cx = spacing * (index + 1)
-                val cy = height * yPercent
+                val cx = casella * (index + 0.5f)
+                val cy = bordo + (height - 2 * bordo) * yPercent
 
                 val left = (cx - viewWidth / 2).toInt()
                 val top = (cy - viewHeight / 2).toInt()
 
-                val params = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+                val params = LayoutParams(viewWidth, viewHeight)
                 params.leftMargin = left
                 params.topMargin = top
 
@@ -143,11 +163,16 @@ class FormationView
 
             val desiredWidth = widthSize
             // Se width è UNSPECIFIED (es. ScrollView), potremmo avere problemi, ma assumiamo MATCH_PARENT o fisso
-            val desiredHeight = (desiredWidth * 1.5f).toInt()
+            val desiredHeight = maxOf((desiredWidth * 1.5f).toInt(), LINEE * altezzaDelSegnaposto + 2 * bordo)
 
             val newWidthSpec = MeasureSpec.makeMeasureSpec(desiredWidth, MeasureSpec.EXACTLY)
             val newHeightSpec = MeasureSpec.makeMeasureSpec(desiredHeight, MeasureSpec.EXACTLY)
 
             super.onMeasure(newWidthSpec, newHeightSpec)
+        }
+
+        private companion object {
+            const val LINEE = 4
+            const val OPACO = 255
         }
     }

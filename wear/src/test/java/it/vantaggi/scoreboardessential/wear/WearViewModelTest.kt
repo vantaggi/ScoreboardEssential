@@ -360,7 +360,9 @@ class WearViewModelTest {
     private fun aspettaChe(condizione: () -> Boolean) {
         val limite = System.currentTimeMillis() + 5_000
         while (!condizione() && System.currentTimeMillis() < limite) {
-            testDispatcher.scheduler.advanceUntilIdle()
+            // runCurrent e non advanceUntilIdle: il tempo finto saltava oltre la scadenza del tocco prima che
+            // l'invio, su un thread vero, rispondesse, e il tocco partiva anche come arretrato.
+            testDispatcher.scheduler.runCurrent()
             Thread.sleep(10)
         }
         assertTrue("L'esito dell'invio non e' tornato in tempo", condizione())
@@ -512,6 +514,21 @@ class WearViewModelTest {
         viewModel.toggleKeeperTimer()
         assertEquals(KeeperTimerState.Running(300), viewModel.keeperTimer.value)
         viewModel.resetKeeperTimer(fromRemote = true)
+    }
+
+    /** Durata cambiata sul telefono a conto in corso: arriva il residuo con la durata nuova. */
+    @Test
+    fun `la durata nuova a conto in corso o in pausa non fa saltare il conto`() {
+        viewModel.applyKeeperFromPhone(300_000L, running = true, durationMillis = 300_000L)
+        listOf(120_000L, 600_000L).forEach { nuova ->
+            viewModel.applyKeeperFromPhone(299_000L, running = true, durationMillis = nuova)
+            assertEquals(KeeperTimerState.Running(300), viewModel.keeperTimer.value)
+            assertEquals((nuova / 1000).toInt(), viewModel.keeperDurationSeconds.value)
+        }
+
+        // In pausa con piu' tempo della durata nuova: resta in pausa, non si azzera.
+        viewModel.applyKeeperFromPhone(299_000L, running = false, durationMillis = 120_000L)
+        assertEquals(KeeperTimerState.Paused(299), viewModel.keeperTimer.value)
     }
 
     /** Dalla pausa il tocco riprende dal residuo, come il service del telefono. */

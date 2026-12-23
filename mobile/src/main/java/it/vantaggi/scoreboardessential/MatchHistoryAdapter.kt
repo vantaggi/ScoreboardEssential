@@ -1,10 +1,12 @@
 package it.vantaggi.scoreboardessential
 
 import android.content.Context
+import android.graphics.Typeface
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.recyclerview.widget.DiffUtil
@@ -12,6 +14,8 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import androidx.transition.AutoTransition
 import androidx.transition.TransitionManager
+import it.vantaggi.scoreboardessential.cartelli.Cartelli
+import it.vantaggi.scoreboardessential.cartelli.vesti
 import it.vantaggi.scoreboardessential.core.DeuceRule
 import it.vantaggi.scoreboardessential.core.EtichettaSquadra
 import it.vantaggi.scoreboardessential.core.RacketRules
@@ -22,11 +26,11 @@ import it.vantaggi.scoreboardessential.ui.GiorniDelloStorico
 import it.vantaggi.scoreboardessential.ui.MatchHistoryUiState
 import it.vantaggi.scoreboardessential.ui.RigaDelloStorico
 import it.vantaggi.scoreboardessential.ui.chronicle.ChronicleText
-import it.vantaggi.scoreboardessential.utils.etichettaDiSquadra
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.util.Date
 import java.util.Locale
+import it.vantaggi.scoreboardessential.shared.R as SharedR
 
 class MatchHistoryAdapter(
     private val onDeleteClicked: (MatchWithTeams) -> Unit,
@@ -128,21 +132,21 @@ class MatchHistoryAdapter(
             val context = itemView.context
             val match = matchWithTeams.match
 
-            // L'etichetta porta il colore con cui si e' giocato (Team.color), con l'inchiostro di
-            // TeamInk: non piu' giallo e verde fissi. Se la squadra non c'e' piu' ripiega sui
-            // predefiniti.
             team1NameTextView.text = EtichettaSquadra.mostrato(matchWithTeams.team1?.name, context.getString(R.string.label_team_1))
             team2NameTextView.text = EtichettaSquadra.mostrato(matchWithTeams.team2?.name, context.getString(R.string.label_team_2))
-            team1NameTextView.etichettaDiSquadra(matchWithTeams.team1?.color ?: context.getColor(R.color.team_side_1))
-            team2NameTextView.etichettaDiSquadra(matchWithTeams.team2?.color ?: context.getColor(R.color.team_side_2))
             team1ScoreTextView.text = match.team1Score.toString()
             team2ScoreTextView.text = match.team2Score.toString()
 
-            // Chi ha vinto si legge senza il colore: testo primario contro secondario. Un pareggio li
-            // lascia tutti e due primari.
+            // I cartellini portano il colore con cui si e' giocato (Team.color); se la squadra non c'e' piu', i predefiniti.
+            // Chi ha vinto si legge anche senza colore: nome a 600 contro 400. Un pareggio li tiene pieni tutti e due.
             val vincitore = item.winnerSide
-            team1ScoreTextView.setTextColor(context.getColor(coloreDelPunteggio(vincitore, 1)))
-            team2ScoreTextView.setTextColor(context.getColor(coloreDelPunteggio(vincitore, 2)))
+            val cartelli = Cartelli(context)
+            val colore1 = matchWithTeams.team1?.color ?: context.getColor(R.color.team_side_1)
+            val colore2 = matchWithTeams.team2?.color ?: context.getColor(R.color.team_side_2)
+            team1ScoreTextView.vesti(cartelli, colore1, 1, spento = vincitore == 2)
+            team2ScoreTextView.vesti(cartelli, colore2, 2, spento = vincitore == 1)
+            team1NameTextView.vintoOPerso(vincitore == null || vincitore == 1)
+            team2NameTextView.vintoOPerso(vincitore == null || vincitore == 2)
 
             timestampTextView.text = metaDellaPartita(context, item)
             mostraDettaglio(match.matchId in aperte)
@@ -217,15 +221,15 @@ class MatchHistoryAdapter(
     }
 }
 
-/**
- * Il colore del risultato di un lato: testo primario per chi ha vinto, secondario per chi ha perso
- * (4,9:1 sulla scheda rialzata, leggibile). Con un pareggio, [vincitore] null, tutti e due restano
- * primari.
- */
-internal fun coloreDelPunteggio(
-    vincitore: Int?,
-    lato: Int,
-): Int = if (vincitore == null || vincitore == lato) R.color.text_primary else R.color.text_secondary
+/** Il nome di chi ha vinto e' a 600 e in testo primario, quello di chi ha perso a 400 e in secondario. */
+private fun TextView.vintoOPerso(vinto: Boolean) {
+    typeface =
+        Typeface.create(ResourcesCompat.getFont(context, SharedR.font.inter), if (vinto) PESO_DI_CHI_VINCE else PESO_DI_CHI_PERDE, false)
+    setTextColor(context.getColor(if (vinto) R.color.text_primary else R.color.text_secondary))
+}
+
+private const val PESO_DI_CHI_VINCE = 600
+private const val PESO_DI_CHI_PERDE = 400
 
 /**
  * «Padel · 18:30 · 47 min»: sport, ora d'inizio e, se c'e', durata. Il giorno e' il titolo sopra la scheda

@@ -12,11 +12,13 @@
 
     <dimen name="face_dot_inset">14dp</dimen>
     <dimen name="face_digits_outer">12dp</dimen>
-    <dimen name="face_stripe_inset">38dp</dimen>
+    <dimen name="face_stripe_inset">32dp</dimen>
 
     <!-- Liste del polso sul quadrato: nessun cerchio che taglia, un margine piccolo e uguale su ogni lato. -->
     <dimen name="lista_margine_lati">8dp</dimen>
     <dimen name="lista_margine_alto">8dp</dimen>
+    <dimen name="lista_titolo_rientro">0dp</dimen>
+    <dimen name="lista_avviso_rientro">0dp</dimen>
     <dimen name="lista_margine_basso">16dp</dimen>
     <dimen name="voce_padding_verticale">8dp</dimen>
     <bool name="voce_rientro_angolo">true</bool>

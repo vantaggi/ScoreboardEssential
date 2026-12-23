@@ -20,15 +20,18 @@ import java.util.WeakHashMap
 /**
  * Come `enableEdgeToEdge()`, ma le icone delle barre di sistema seguono l'aspetto dell'app e non la notte del
  * sistema: il valore di base le sceglie dalla modalita' del telefono, e con l'app chiara su un telefono scuro
- * l'orologio e la batteria sarebbero bianchi sul bianco.
+ * l'orologio e la batteria sarebbero bianchi sul bianco. Con [sulNero] le icone sono sempre chiare: la schermata di
+ * partita e' nera in ogni tema.
  */
-fun ComponentActivity.enableEdgeToEdgeConAspetto() {
-    val stato = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { !Aspetto.chiaro(this) }
+fun ComponentActivity.enableEdgeToEdgeConAspetto(sulNero: Boolean = false) {
+    val scure = { _: Resources -> sulNero || !Aspetto.chiaro(this) }
+    val stato = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT, scure)
     val navigazione =
         SystemBarStyle.auto(
             ContextCompat.getColor(this, R.color.scrim_barre_luminose),
             ContextCompat.getColor(this, R.color.scrim_barre_scure),
-        ) { !Aspetto.chiaro(this) }
+            scure,
+        )
     enableEdgeToEdge(statusBarStyle = stato, navigationBarStyle = navigazione)
 }
 
@@ -42,12 +45,12 @@ enum class ScelteAspetto(
 }
 
 /**
- * L'aspetto dell'app (DESIGN.md, "Tema chiaro"): scuro, chiaro o come il telefono. Il tema e' scuro di base e il
- * chiaro e' un tema AGGIUNTO ([R.style.ThemeOverlay_App_Chiaro]) che cambia solo i colori: lo applica
+ * L'aspetto dell'app (DESIGN.md, "Tema chiaro"): scuro, chiaro o come il telefono. Le risorse sono quelle dello
+ * scuro e il chiaro e' un tema AGGIUNTO ([R.style.ThemeOverlay_App_Chiaro]) che cambia solo i colori: lo applica
  * [registra] a ogni activity prima che gonfi i layout, come l'alto contrasto e il movimento ridotto.
  *
- * Chi decide: la scelta dell'utente; di base e' [ScelteAspetto.SCURO], com'e' sempre stata l'app (chi aggiorna non
- * si trova un'altra app). "Come il telefono" segue la modalita' notte del sistema. L'alto contrasto e' solo scuro e
+ * Chi decide: la scelta dell'utente; di base e' [ScelteAspetto.CHIARO], quello dei cartelli pieni (scelta del
+ * proprietario, 23-12-2026: l'app non e' ancora pubblicata, nessuno se la trova cambiata). "Come il telefono" segue la modalita' notte del sistema. L'alto contrasto e' solo scuro e
  * vince: con lui acceso il chiaro non si applica (la riga delle impostazioni lo dice).
  *
  * Al cambio, di scelta o di notte/giorno del sistema, ogni activity aperta si ricrea al ritorno in primo piano.
@@ -59,9 +62,9 @@ object Aspetto {
     private fun preferenze(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(NOME_PREFERENZE, Context.MODE_PRIVATE)
 
-    /** La scelta salvata; senza scelta, scuro. */
+    /** La scelta salvata; senza scelta, chiaro. */
     fun scelta(context: Context): ScelteAspetto =
-        ScelteAspetto.entries.firstOrNull { it.chiave == preferenze(context).getString(CHIAVE, null) } ?: ScelteAspetto.SCURO
+        ScelteAspetto.entries.firstOrNull { it.chiave == preferenze(context).getString(CHIAVE, null) } ?: ScelteAspetto.CHIARO
 
     fun scegli(
         context: Context,

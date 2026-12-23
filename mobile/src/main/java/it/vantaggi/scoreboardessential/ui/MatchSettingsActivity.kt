@@ -4,21 +4,16 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.view.View
-import android.widget.TextView
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-import com.skydoves.colorpickerview.ColorPickerView
-import com.skydoves.colorpickerview.listeners.ColorEnvelopeListener
-import com.skydoves.colorpickerview.sliders.BrightnessSlideBar
 import it.vantaggi.scoreboardessential.DurataPortiere
 import it.vantaggi.scoreboardessential.R
 import it.vantaggi.scoreboardessential.ScoreboardEssentialApplication
+import it.vantaggi.scoreboardessential.cartelli.Cartelli
+import it.vantaggi.scoreboardessential.cartelli.FogliInMostra
+import it.vantaggi.scoreboardessential.cartelli.vesti
 import it.vantaggi.scoreboardessential.core.DeuceRule
 import it.vantaggi.scoreboardessential.core.EtichettaSquadra
 import it.vantaggi.scoreboardessential.core.RacketRules
@@ -26,16 +21,12 @@ import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.databinding.ActivityMatchSettingsBinding
 import it.vantaggi.scoreboardessential.deuceLabel
 import it.vantaggi.scoreboardessential.padelelite.PadelEliteActivity
-import it.vantaggi.scoreboardessential.shared.HapticFeedbackManager
 import it.vantaggi.scoreboardessential.sportLabel
 import it.vantaggi.scoreboardessential.sportRulesLine
-import it.vantaggi.scoreboardessential.ui.TavolozzaDiSquadra
 import it.vantaggi.scoreboardessential.utils.AltoContrasto
 import it.vantaggi.scoreboardessential.utils.Aspetto
 import it.vantaggi.scoreboardessential.utils.LocaleHelper
 import it.vantaggi.scoreboardessential.utils.ScelteAspetto
-import it.vantaggi.scoreboardessential.utils.anteprimaDiSquadra
-import it.vantaggi.scoreboardessential.utils.dipingiDiSquadra
 
 class MatchSettingsActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMatchSettingsBinding
@@ -84,6 +75,7 @@ class MatchSettingsActivity : AppCompatActivity() {
      */
     private fun setupPadelElite() {
         if (!padelElite.isEnabled) return
+        binding.padelEliteTitle.visibility = View.VISIBLE
         binding.padelEliteCard.visibility = View.VISIBLE
         binding.padelEliteRow.setOnClickListener { startActivity(PadelEliteActivity.intent(this)) }
     }
@@ -104,25 +96,25 @@ class MatchSettingsActivity : AppCompatActivity() {
     }
 
     /**
-     * L'aspetto: scuro, chiaro o come il telefono. Il valore e' la scelta; con l'alto contrasto acceso (solo scuro) il
+     * L'aspetto: chiaro, scuro o come il telefono, ognuno coi suoi fogli. Con l'alto contrasto acceso (solo scuro) il
      * chiaro resta sospeso e la riga lo dice. Cambiare ricrea la schermata col tema nuovo; le altre activity le ricrea
      * chi applica il tema ([Aspetto]) quando tornano in primo piano.
      */
     private fun setupAspetto() {
-        val scelte = ScelteAspetto.entries
-
-        fun nome(scelta: ScelteAspetto) = getString(Aspetto.nomeDi(scelta))
-
-        fun valore(): String {
-            val scelta = Aspetto.scelta(this)
-            val sospeso = AltoContrasto.attivo(this) && scelta != ScelteAspetto.SCURO
-            return if (sospeso) getString(R.string.appearance_value_suspended, nome(scelta)) else nome(scelta)
-        }
-        binding.appearanceValue.text = valore()
-        binding.appearanceRow.setOnClickListener {
-            scegliDaElenco(getString(R.string.appearance_title), scelte.map(::nome), scelte.indexOf(Aspetto.scelta(this))) { posizione ->
-                if (scelte[posizione] != Aspetto.scelta(this)) {
-                    Aspetto.scegli(this, scelte[posizione])
+        val scelta = Aspetto.scelta(this)
+        val sospeso = AltoContrasto.attivo(this) && scelta != ScelteAspetto.SCURO
+        binding.appearanceValue.text = getString(R.string.appearance_value_suspended, getString(Aspetto.nomeDi(scelta)))
+        binding.appearanceValue.visibility = if (sospeso) View.VISIBLE else View.GONE
+        mapOf(
+            binding.appearanceLight to ScelteAspetto.CHIARO,
+            binding.appearanceDark to ScelteAspetto.SCURO,
+            binding.appearanceSystem to ScelteAspetto.COME_IL_TELEFONO,
+        ).forEach { (casella, aspetto) ->
+            (casella.getChildAt(0) as FogliInMostra).mostraLAspetto(aspetto)
+            casella.comeOpzione(aspetto == scelta)
+            casella.setOnClickListener {
+                if (aspetto != Aspetto.scelta(this)) {
+                    Aspetto.scegli(this, aspetto)
                     recreate()
                 }
             }
@@ -171,7 +163,8 @@ class MatchSettingsActivity : AppCompatActivity() {
         val lingue = listOf("en" to "English", "it" to "Italiano")
         // La riga mostra la lingua che la schermata sta davvero usando, anche quando nessuno
         // l'ha scelta e viene dal sistema: non c'e' una seconda copia salvata che possa smentirla.
-        binding.languageValue.text = lingue.first { it.first == LocaleHelper.currentLanguage(this) }.second
+        // Su un telefono in una terza lingua i testi sono quelli inglesi (values/): la riga dice inglese.
+        binding.languageValue.text = (lingue.firstOrNull { it.first == LocaleHelper.currentLanguage(this) } ?: lingue.first()).second
 
         binding.languageRow.setOnClickListener {
             val corrente = lingue.indexOfFirst { it.first == LocaleHelper.currentLanguage(this) }
@@ -189,9 +182,7 @@ class MatchSettingsActivity : AppCompatActivity() {
     private fun setupSportDropdown() {
         val sportIds = SportRegistry.selectable().map { it.id }
         binding.sportRow.setOnClickListener {
-            val corrente = sportIds.indexOf(viewModel.activeSport.value)
-            scegliDaElenco(getString(R.string.settings_sport_title), sportIds.map { sportLabel(this, it) }, corrente) { posizione ->
-                val selectedSport = sportIds[posizione]
+            scegliLoSport(sportIds, viewModel.activeSport.value, viewModel.deuceRule.value) { selectedSport ->
                 if (viewModel.activeSport.value != selectedSport) {
                     viewModel.saveActiveSport(selectedSport)
                 }
@@ -230,14 +221,14 @@ class MatchSettingsActivity : AppCompatActivity() {
             }
         }
 
-        // Sfondo, scritta e icona insieme: lo sfondo da solo lasciava il testo quasi bianco sul
-        // giallo e sul verde predefiniti.
+        // Il cartellino di ogni squadra, col suo numero e il suo segno.
+        val cartelli = Cartelli(this)
         viewModel.team1Color.observe(this) { color ->
-            binding.team1ColorButton.dipingiDiSquadra(color)
+            binding.team1ColorButton.vesti(cartelli, color, 1, spento = false)
         }
 
         viewModel.team2Color.observe(this) { color ->
-            binding.team2ColorButton.dipingiDiSquadra(color)
+            binding.team2ColorButton.vesti(cartelli, color, 2, spento = false)
         }
 
         viewModel.keeperTimerDuration.observe(this) { duration ->
@@ -278,8 +269,9 @@ class MatchSettingsActivity : AppCompatActivity() {
             binding.sportValue.text = sportLabel(this, sportId)
             binding.sportRulesText.text = sportRulesLine(this, sportId, viewModel.deuceRule.value)
             // Il 40-40 esiste solo negli sport con racchetta.
-            binding.deuceRuleLayout.visibility =
-                if (SportRegistry.byId(sportId) is RacketRules) android.view.View.VISIBLE else android.view.View.GONE
+            val conIlQuaranta = if (SportRegistry.byId(sportId) is RacketRules) android.view.View.VISIBLE else android.view.View.GONE
+            binding.deuceRuleLayout.visibility = conIlQuaranta
+            binding.deuceRuleDivider.visibility = conIlQuaranta
             // Le stesse capacita' che la schermata principale usa per spegnere il cronometro:
             // nel padel non c'e' un portiere da cambiare, quindi non c'e' niente da impostare.
             // Prima il campo restava li' a chiedere un numero che nessuno avrebbe mai usato.
@@ -367,79 +359,17 @@ class MatchSettingsActivity : AppCompatActivity() {
         salvaCampi()
     }
 
-    /**
-     * Il colore della squadra (passo 7): prima otto colori gia' provati, con la spunta su quello in uso;
-     * "Usa questo colore" e' l'unico primario. La ruota resta dietro "Altro colore".
-     */
+    /** Il colore della squadra: il foglio che cambia, gli otto colori e la ruota ([scegliIlColore]). */
     private fun showColorPickerDialog(team: Int) {
-        val vista = layoutInflater.inflate(R.layout.dialog_team_palette, null)
-        val attuale = (if (team == 1) viewModel.team1Color.value else viewModel.team2Color.value) ?: getColor(R.color.team_side_1)
-        // Un colore della ruota fuori dalla tavolozza non ha cerchio segnato: "Usa questo colore" lo conferma com'e'.
-        var scelto = attuale
-        val cerchi = TavolozzaDiSquadra.cerchi.map { vista.findViewById<MaterialButton>(it) }
-        val segnaIlScelto = {
-            cerchi.forEachIndexed { i, cerchio -> TavolozzaDiSquadra.segna(cerchio, getColor(TavolozzaDiSquadra.colori[i]) == scelto) }
-        }
-        cerchi.forEachIndexed { i, cerchio ->
-            val colore = getColor(TavolozzaDiSquadra.colori[i])
-            cerchio.dipingiDiSquadra(colore)
-            cerchio.setOnClickListener {
-                scelto = colore
-                segnaIlScelto()
-            }
-        }
-        segnaIlScelto()
-
-        val dialogo =
-            MaterialAlertDialogBuilder(this)
-                .setTitle(getString(R.string.choose_team_color, team))
-                .setView(vista)
-                .setPositiveButton(getString(R.string.team_color_use)) { _, _ -> salvaColore(team, scelto) }
-                .setNegativeButton(getString(R.string.cancel), null)
-                .create()
-        vista.findViewById<View>(R.id.team_color_other_button).setOnClickListener {
-            dialogo.dismiss()
-            showColorWheelDialog(team)
-        }
-        dialogo.show()
-    }
-
-    private fun salvaColore(
-        team: Int,
-        colore: Int,
-    ) {
-        if (team == 1) viewModel.saveTeam1Color(colore) else viewModel.saveTeam2Color(colore)
-    }
-
-    /** La ruota di tutti i colori, dietro "Altro colore". */
-    private fun showColorWheelDialog(team: Int) {
-        val dialogView = layoutInflater.inflate(R.layout.dialog_color_picker, null)
-        val colorPickerView = dialogView.findViewById<ColorPickerView>(R.id.colorPickerView)
-        val brightnessSlideBar = dialogView.findViewById<BrightnessSlideBar>(R.id.brightnessSlide)
-
-        colorPickerView.attachBrightnessSlider(brightnessSlideBar)
-
-        // L'anteprima parte dal colore attuale e segue la ruota a ogni movimento.
-        val anteprima = dialogView.findViewById<TextView>(R.id.colorPreview)
         val nome =
             EtichettaSquadra.mostrato(
                 if (team == 1) viewModel.team1Name.value else viewModel.team2Name.value,
                 getString(if (team == 1) R.string.label_team_1 else R.string.label_team_2),
             )
-        val attuale = (if (team == 1) viewModel.team1Color.value else viewModel.team2Color.value) ?: getColor(R.color.team_side_1)
-        anteprima.anteprimaDiSquadra(attuale, nome)
-        colorPickerView.setColorListener(
-            ColorEnvelopeListener { envelope, _ -> anteprima.anteprimaDiSquadra(envelope.color, nome) },
-        )
-        // Senza un colore di partenza la ruota, alla prima misura, sceglie il centro e manda il
-        // bianco al listener: anteprima e colore salvato partirebbero da bianco, non dalla squadra.
-        colorPickerView.setInitialColor(attuale)
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.choose_team_color, team)) // Format string
-            .setView(dialogView)
-            .setPositiveButton(getString(R.string.team_color_use)) { _, _ -> salvaColore(team, colorPickerView.color) }
-            .setNegativeButton(getString(R.string.cancel), null)
-            .show()
+        val colori = listOf(viewModel.team1Color.value, viewModel.team2Color.value)
+        val attuale = colori[team - 1] ?: getColor(if (team == 1) R.color.team_side_1 else R.color.team_side_2)
+        scegliIlColore(team, nome, attuale, altro = colori[2 - team]) { colore ->
+            if (team == 1) viewModel.saveTeam1Color(colore) else viewModel.saveTeam2Color(colore)
+        }
     }
 }

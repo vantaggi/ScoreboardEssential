@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Storico (G-4). Il compito: ritrovare una partita. Il valore: squadre, punteggio e data, una scheda
-    per partita (ogni partita e' un elemento indipendente: si apre, si invia, si elimina). Il conteggio
+    Storico (G-4). Il compito: ritrovare una partita. Il valore: squadre, punteggio e data, una riga
+    per partita coi due cartellini del risultato (si apre, si invia, si elimina). Il conteggio
     "partite totali" che ripeteva la lista e' tolto. Vuoto: dice cosa manca, perche' e cosa fare.
 -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -27,8 +27,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingHorizontal="@dimen/space_16"
-        android:paddingVertical="@dimen/space_8"
+        android:paddingBottom="@dimen/space_16"
         app:layout_constraintTop_toBottomOf="@id/toolbar"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -39,12 +38,14 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:visibility="gone"
+        app:emptySheets="true"
         app:emptyAction="@string/empty_action_back_to_match"
         app:emptyReason="@string/history_empty_reason"
         app:emptyTitle="@string/no_matches_found"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/toolbar" />
+        app:layout_constraintTop_toBottomOf="@id/toolbar"
+            app:layout_constraintVertical_bias="0" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

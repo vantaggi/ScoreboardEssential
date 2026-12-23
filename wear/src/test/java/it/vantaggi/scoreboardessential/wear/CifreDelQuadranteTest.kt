@@ -4,9 +4,7 @@ import android.graphics.Typeface
 import android.os.Looper
 import android.os.SystemClock
 import android.text.TextPaint
-import android.util.TypedValue
 import android.view.ViewGroup
-import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -15,7 +13,6 @@ import it.vantaggi.scoreboardessential.shared.communication.OptimizedWearDataSyn
 import it.vantaggi.scoreboardessential.wear.databinding.ActivityMainBinding
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,33 +26,19 @@ import org.robolectric.annotation.GraphicsMode
 import it.vantaggi.scoreboardessential.shared.R as SharedR
 
 /**
- * La misura che decide il carattere delle cifre del quadrante (DESIGN.md, Adattamento alla UI
- * Constitution, G-1b).
- *
- * La regola del proprietario (6 ottobre 2026): i numeri sono Inter 600 con cifre tabulari (tnum), ma
- * sul quadrante SOLO se "AV" e "40" restano nella colonna alla dimensione fissa (58dp sul tondo da
- * 192dp, 68dp sul 227dp); se no, le cifre tengono il condensato e Inter va sul resto. Qui la misura
- * e' fatta sul quadrante vero, con la grafica nativa e le metriche vere dei file in res/font.
- *
- * Esito: Inter NON entra, e non per poco. Con tnum ogni cifra e' larga circa 0,65 em e la "A" e la "V"
- * 0,73 em meno la crenatura: "AV" misura 80dp a 58dp contro i 68dp della colonna e 94dp a 68dp contro
- * gli 80,5dp. Per entrare servirebbe un corpo di 49dp sul 192dp e di 58dp sul 227dp, cioe' il 15% in
- * meno. Le cifre restano condensate. Se un giorno le colonne si allargano o il corpo scende, il test
- * fallisce e dice di rifare la scelta: e' la falsificazione di G-1b, non un valore da ritoccare.
+ * Le cifre del quadrante sono in Anton, come sui cartelli del telefono, a dimensione fissa: qui si misura che
+ * ogni punteggio stia nella sua colonna, sul quadrante vero, con la grafica nativa e il file vero del carattere.
+ * Fino al 23 dicembre 2026 erano nel condensato di sistema, perche' Inter non entrava (G-1b): Anton e' stretto
+ * quanto quello, con la dimensione piena, e in piu' e' lo stesso segno su telefono e polso.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CifreDelQuadranteTest {
-    private class Misura(
-        val disponibile: Float,
-        val interAV: Float,
-        val inter40: Float,
-        val condensatoAV: Float,
-        val condensato40: Float,
-        val dellaVista: Float,
-    )
-
-    private fun misura(dp: Float): Misura {
+    private fun verifica(
+        conCronometro: Boolean,
+        dp: Float,
+        testi: List<String>,
+    ) {
         val app = RuntimeEnvironment.getApplication()
         val telefono = Mockito.mock(OptimizedWearDataSync::class.java)
         Mockito.`when`(telefono.connectionState).thenReturn(MutableStateFlow(ConnectionState.Disconnected))
@@ -69,74 +52,53 @@ class CifreDelQuadranteTest {
         ViewModelProvider(controller.get(), fabbrica)[WearViewModel::class.java]
         controller.create().start().visible()
         shadowOf(Looper.getMainLooper()).idle()
+        val stato = statoPadel(emptyList())
+        viewModel.applyStateV2(if (conCronometro) stato.copy(hasClock = true, sportId = "football", servingSide = 0) else stato)
+        shadowOf(Looper.getMainLooper()).idle()
         val contenuto = controller.get().findViewById<ViewGroup>(android.R.id.content)
-        val cifre: TextView = ActivityMainBinding.bind(contenuto.getChildAt(0)).team1Score
+        val binding = ActivityMainBinding.bind(contenuto.getChildAt(0))
+        val cifra = binding.team1Score
+        val densita = app.resources.displayMetrics.density
 
-        val inter = ResourcesCompat.getFont(app, SharedR.font.inter)
-        assertNotNull("Inter non e' in res/font", inter)
-        val semibold = Typeface.create(inter!!, PESO_SEMIBOLD, false)
-        val condensato = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-        val metriche = app.resources.displayMetrics
-
-        fun larghezza(
-            carattere: Typeface?,
-            testo: String,
-            tabulare: Boolean = false,
-        ): Float {
-            val penna = TextPaint(cifre.paint)
-            if (carattere != null) penna.typeface = carattere
-            if (tabulare) penna.fontFeatureSettings = "tnum"
-            penna.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, metriche)
-            return penna.measureText(testo)
+        assertEquals("il corpo delle cifre", dp, cifra.textSize / densita, 0.01f)
+        // La vista le disegna davvero in Anton: la stessa larghezza del file, diversa dal carattere di sistema.
+        val anton = TextPaint(cifra.paint).apply { typeface = ResourcesCompat.getFont(app, SharedR.font.anton_cifre) }
+        val sistema = TextPaint(cifra.paint).apply { typeface = Typeface.DEFAULT_BOLD }
+        assertEquals("le cifre non sono in Anton", anton.measureText("40"), cifra.paint.measureText("40"), 0.01f)
+        assertTrue(cifra.paint.measureText("40") < sistema.measureText("40") * 0.9f)
+        testi.forEach {
+            val largo = cifra.paint.measureText(it)
+            assertTrue("$it e' largo ${largo / densita}dp nella colonna da ${cifra.width / densita}dp", largo <= cifra.width)
         }
-        return Misura(
-            disponibile = (cifre.width - cifre.paddingLeft - cifre.paddingRight).toFloat(),
-            interAV = larghezza(semibold, "AV", tabulare = true),
-            inter40 = larghezza(semibold, "40", tabulare = true),
-            condensatoAV = larghezza(condensato, "AV"),
-            condensato40 = larghezza(condensato, "40"),
-            dellaVista = larghezza(null, "AV"),
-        )
+        // La cifra sta in piedi per intero nel suo foglio, che in volo deve contenerla tutta.
+        val alta = cifra.paint.fontMetrics.let { it.descent - it.ascent }
+        assertTrue("la cifra e' alta ${alta / densita}dp nel foglio da ${cifra.height / densita}dp", alta <= cifra.height)
     }
 
-    private fun verifica(
-        dp: Float,
-        colonnaDp: Float,
-    ) {
-        val m = misura(dp)
-        val densita =
-            RuntimeEnvironment
-                .getApplication()
-                .resources.displayMetrics.density
-        val colonna = m.disponibile / densita
-        assertEquals("la colonna delle cifre non e' quella attesa (${colonna}dp)", colonnaDp, colonna, 0.6f)
-        val informa = "Inter 600 tnum: AV ${m.interAV / densita}dp, 40 ${m.inter40 / densita}dp; colonna ${colonna}dp"
-        val piuLarga = maxOf(m.interAV, m.inter40)
-        assertTrue("Inter 600 tabulare ora entra ($informa): si puo' passare alle cifre in Inter", piuLarga > m.disponibile)
-        // Non e' un fuori-misura per un soffio: il corpo che farebbe entrare Inter e' oltre il 10% piu' piccolo.
-        val corpoCheEntra = dp * m.disponibile / piuLarga
-        assertTrue("Inter entrerebbe a ${corpoCheEntra}dp, a un soffio dai ${dp}dp: rifare la scelta ($informa)", corpoCheEntra < dp * 0.9f)
-        assertTrue(
-            "il condensato non entra piu' (AV ${m.condensatoAV}px, 40 ${m.condensato40}px, colonna ${m.disponibile}px)",
-            maxOf(m.condensatoAV, m.condensato40) <= m.disponibile,
-        )
-        // E la vista le disegna davvero col condensato, non con Inter.
-        assertEquals("le cifre non sono nel condensato", m.condensatoAV, m.dellaVista, 0.5f)
-    }
+    private val racchetta = listOf("0", "15", "30", "40", "AV", "PV", "10", "88")
+    private val calcio = listOf("0", "7", "10", "12", "20", "88")
 
     @Test
     @Config(qualifiers = "w192dp-h192dp-round-notnight-xhdpi")
-    fun `tondo da 192dp, AV e 40 a 58dp in Inter 600 tabulare non stanno nella colonna e il condensato si`() {
-        verifica(dp = 58f, colonnaDp = 68f)
-    }
+    fun `tondo da 192dp, ogni punteggio sta nella colonna`() = verifica(false, 58f, racchetta)
+
+    @Test
+    @Config(qualifiers = "w192dp-h192dp-round-notnight-xhdpi")
+    fun `tondo da 192dp nel calcio, ogni punteggio sta nella colonna`() = verifica(true, 66f, calcio)
 
     @Test
     @Config(qualifiers = "w227dp-h227dp-round-notnight-xhdpi")
-    fun `tondo da 227dp, AV e 40 a 68dp in Inter 600 tabulare non stanno nella colonna e il condensato si`() {
-        verifica(dp = 68f, colonnaDp = 81f)
-    }
+    fun `tondo da 227dp, ogni punteggio sta nella colonna`() = verifica(false, 68f, racchetta)
 
-    private companion object {
-        const val PESO_SEMIBOLD = 600
-    }
+    @Test
+    @Config(qualifiers = "w227dp-h227dp-round-notnight-xhdpi")
+    fun `tondo da 227dp nel calcio, ogni punteggio sta nella colonna`() = verifica(true, 78f, calcio)
+
+    @Test
+    @Config(qualifiers = "w180dp-h180dp-notround-notnight-xhdpi")
+    fun `quadrato da 180dp, ogni punteggio sta nella colonna`() = verifica(false, 58f, racchetta)
+
+    @Test
+    @Config(qualifiers = "w180dp-h180dp-notround-notnight-xhdpi")
+    fun `quadrato da 180dp nel calcio, ogni punteggio sta nella colonna`() = verifica(true, 66f, calcio)
 }

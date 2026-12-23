@@ -160,21 +160,6 @@ internal fun testoDelDialogoDiFine(
     return TestoDelDialogoDiFine(titolo, (listOf(intestazione) + dettagli).joinToString(SEPARATORE_DEI_SET), salva = false)
 }
 
-/**
- * Il colore del numero di un lato. A partita finita lo sconfitto passa dal bianco al grigio
- * (#9E9E9E, 7,84:1 sul nero: si legge chi ha perso senza spegnere la cifra); il vincitore e chi
- * non ha un vincitore restano bianchi. I due colori arrivano dal chiamante, che li legge dalle risorse.
- */
-internal fun coloreDelNumero(
-    lato: Int,
-    display: ScoreDisplay?,
-    bianco: Int,
-    grigio: Int,
-): Int {
-    val vincitore = vincitoreDellaPartita(display)
-    return if (vincitore != null && vincitore != lato) grigio else bianco
-}
-
 /** Che riscontro al polpastrello da' un punto dato col telefono, oltre al colpo del tocco. */
 internal enum class RiscontroDelPunto { NESSUNO, GAME_CHIUSO, PARTITA_FINITA }
 

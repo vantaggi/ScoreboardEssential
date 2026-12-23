@@ -7,8 +7,8 @@ import android.graphics.Color
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -47,13 +47,14 @@ class StatoOrologioTest {
         assertNotNull("manca la card dell'arretrato", card)
         assertEquals("di norma la card non si vede", View.GONE, card.visibility)
 
-        val rose = foglio.findViewById<View>(R.id.rosters_card).layoutParams as ConstraintLayout.LayoutParams
-        // Il gruppo Serata (R-2) sta fra la card e le rose: l'avviso resta il primo gruppo sotto la testata.
-        val serata = foglio.findViewById<View>(R.id.serata_card).layoutParams as ConstraintLayout.LayoutParams
-        assertEquals("il gruppo Serata sta sotto la card dell'orologio", R.id.watch_notice_card, serata.topToBottom)
-        assertEquals("le rose stanno sotto il gruppo Diretta", R.id.diretta_card, rose.topToBottom)
-        val params = card.layoutParams as ConstraintLayout.LayoutParams
-        assertEquals("la card sta sotto la testata del foglio", R.id.match_sheet_close_button, params.topToBottom)
+        // Il primo gruppo sotto la testata: sopra la serata, la diretta e le rose.
+        val gruppi = card.parent as ViewGroup
+        val dallAlto = (0 until gruppi.childCount).map { gruppi.getChildAt(it) }
+
+        fun posto(id: Int) = dallAlto.indexOfFirst { it.findViewById<View?>(id) != null }
+        listOf(R.id.serata_card, R.id.diretta_card, R.id.rosters_card).forEach { id ->
+            assertTrue("${app.resources.getResourceEntryName(id)} sopra l'avviso", posto(id) > posto(R.id.watch_notice_card))
+        }
 
         assertEquals(
             app.getString(R.string.watch_batch_rejected),
@@ -78,7 +79,7 @@ class StatoOrologioTest {
     }
 
     /**
-     * Il badge e' disegnato: #FF1744 di 12dp in alto a destra, con un anello di 2dp #000000 fuori, e
+     * Il badge e' disegnato: status_error di 12dp in alto a destra, con un anello di 2dp del fondo, e
      * il resto dell'icona resta trasparente (il glifo si vede sotto). E' il foreground dell'icona,
      * quindi non prende il tint grigio o chiaro del glifo.
      */
@@ -98,8 +99,8 @@ class StatoOrologioTest {
         ) = bitmap.getPixel((xDp * densita).toInt(), (yDp * densita).toInt())
 
         // Centro del badge: 4dp dal bordo destro e dall'alto, 16dp di diametro totale.
-        assertEquals("il centro e' status_error", 0xFFE05252.toInt(), pixel(36f, 12f))
-        assertEquals("l'anello e' background_canvas", 0xFF0D0D0F.toInt(), pixel(36f + 7.5f, 12f))
+        assertEquals("il centro e' status_error", 0xFFF2736B.toInt(), pixel(36f, 12f))
+        assertEquals("l'anello e' background_canvas", 0xFF0F0D0C.toInt(), pixel(36f + 7.5f, 12f))
         assertEquals("fuori dal badge e' trasparente", 0, Color.alpha(pixel(6f, 42f)))
         assertTrue("il badge sta in alto, non in basso", Color.alpha(pixel(36f, 12f)) == 255 && Color.alpha(pixel(36f, 40f)) == 0)
     }

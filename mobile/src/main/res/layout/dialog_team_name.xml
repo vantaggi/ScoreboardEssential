@@ -1,65 +1,100 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Nome squadra (G-4). Un campo con il suo testo-guida e i suggerimenti sotto; il titolo del dialogo
-    dice gia' quale squadra e' ("Rinomina squadra 1"), quindi niente etichetta che lo ripete e niente
-    anteprima: il nome si vede in gioco. Un solo primario, quello del dialogo.
+    Una squadra, aperta dal suo nome in partita: il foglio che cambia mentre si scrive, il nome coi suggerimenti e il
+    colore. Il titolo del dialogo dice quale squadra e'. Un solo primario, quello del dialogo.
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="@dimen/space_24">
+    android:layout_height="wrap_content">
 
-    <com.google.android.material.textfield.TextInputLayout
-        style="@style/Widget.App.TextInputLayout"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="@string/team_name_hint"
-        app:counterEnabled="true"
-        app:counterMaxLength="15">
+        android:orientation="vertical"
+        android:paddingTop="@dimen/space_8"
+        android:paddingBottom="@dimen/space_8">
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/team_name_input"
+        <include layout="@layout/view_foglio_squadra" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.App.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="textCapWords"
-            android:maxLength="15" />
-    </com.google.android.material.textfield.TextInputLayout>
+            android:layout_marginHorizontal="@dimen/space_24"
+            android:layout_marginTop="@dimen/space_24"
+            android:hint="@string/team_name_hint"
+            app:counterEnabled="true"
+            app:counterMaxLength="@integer/team_name_max">
 
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/suggestions_chips"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_12"
-        app:singleSelection="false">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/team_name_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapWords"
+                android:maxLength="@integer/team_name_max" />
+        </com.google.android.material.textfield.TextInputLayout>
 
-        <com.google.android.material.chip.Chip
-            style="@style/Widget.App.Chip"
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/suggestions_chips"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/space_24"
+            android:layout_marginTop="@dimen/space_4"
+            app:chipSpacingVertical="0dp"
+            app:singleSelection="false">
+
+            <com.google.android.material.chip.Chip
+                style="@style/Widget.App.Chip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="false"
+                android:text="@string/team_name_suggestion_1" />
+
+            <com.google.android.material.chip.Chip
+                style="@style/Widget.App.Chip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="false"
+                android:text="@string/team_name_suggestion_2" />
+
+            <com.google.android.material.chip.Chip
+                style="@style/Widget.App.Chip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="false"
+                android:text="@string/team_name_suggestion_3" />
+
+            <com.google.android.material.chip.Chip
+                style="@style/Widget.App.Chip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="false"
+                android:text="@string/team_name_suggestion_4" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <TextView
+            style="@style/Widget.App.TitoloDelGruppo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_24"
+            android:layout_marginEnd="@dimen/space_24"
+            android:layout_marginTop="@dimen/space_16"
+            android:text="@string/team_color_title" />
+
+        <it.vantaggi.scoreboardessential.ui.TavolozzaDiSquadra
+            android:id="@+id/tavolozza"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/space_16"
+            android:layout_marginTop="@dimen/space_4" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/team_color_other_button"
+            style="@style/Widget.App.Button.Text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:checkable="false"
-            android:text="@string/team_name_suggestion_1" />
-
-        <com.google.android.material.chip.Chip
-            style="@style/Widget.App.Chip"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:checkable="false"
-            android:text="@string/team_name_suggestion_2" />
-
-        <com.google.android.material.chip.Chip
-            style="@style/Widget.App.Chip"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:checkable="false"
-            android:text="@string/team_name_suggestion_3" />
-
-        <com.google.android.material.chip.Chip
-            style="@style/Widget.App.Chip"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:checkable="false"
-            android:text="@string/team_name_suggestion_4" />
-    </com.google.android.material.chip.ChipGroup>
-</LinearLayout>
+            android:layout_marginStart="@dimen/space_12"
+            android:text="@string/team_color_other" />
+    </LinearLayout>
+</ScrollView>

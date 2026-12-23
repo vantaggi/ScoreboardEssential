@@ -14,6 +14,7 @@ import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import it.vantaggi.scoreboardessential.shared.communication.NodoLocale
+import it.vantaggi.scoreboardessential.shared.communication.RitardoDelMessaggio
 import it.vantaggi.scoreboardessential.shared.communication.WearConstants
 import it.vantaggi.scoreboardessential.shared.utils.WearDataValidator
 import kotlinx.coroutines.CoroutineScope
@@ -71,6 +72,18 @@ class SimplifiedDataLayerListenerService : WearableListenerService() {
                 is Int -> valore.toLong()
                 else -> 0L
             }
+
+        /** L'arretrato senza le voci la cui sequenza (quarto campo) e' fra le [viste]. Una voce senza sequenza resta. */
+        internal fun senzaGiaVisti(
+            batch: String,
+            viste: Set<Long>,
+        ): String =
+            batch
+                .split(WearConstants.BATCH_SEPARATOR)
+                .filter { voce ->
+                    val seq = voce.split(WearConstants.BATCH_FIELD_SEPARATOR).getOrNull(3)?.toLongOrNull()
+                    seq == null || seq !in viste
+                }.joinToString(WearConstants.BATCH_SEPARATOR)
 
         /** Il nodo che ha mandato l'arretrato: il ViewModel ci tiene l'ultimo id applicato (L5). */
         const val EXTRA_NODE_ID = "node_id"
@@ -218,8 +231,15 @@ class SimplifiedDataLayerListenerService : WearableListenerService() {
             }
 
             WearConstants.PATH_TIMER_STATE -> {
-                val millis = dataMap.getLong(WearConstants.KEY_TIMER_MILLIS, 0L)
                 val isRunning = dataMap.getBoolean(WearConstants.KEY_TIMER_RUNNING, false)
+                // Avviato al polso col telefono lontano: il DataItem arriva al ricollegamento.
+                val millis =
+                    RitardoDelMessaggio.cronometro(
+                        dataMap.getLong(WearConstants.KEY_TIMER_MILLIS, 0L),
+                        isRunning,
+                        dataMap.getLong(WearConstants.KEY_TIMESTAMP, 0L),
+                        System.currentTimeMillis(),
+                    )
 
                 if (!WearDataValidator.isValidTimer(millis)) {
                     Log.w(TAG, "Invalid timer value received. Ignoring.")
@@ -243,8 +263,16 @@ class SimplifiedDataLayerListenerService : WearableListenerService() {
             }
 
             WearConstants.PATH_KEEPER_TIMER -> {
-                val millis = dataMap.getLong(WearConstants.KEY_KEEPER_MILLIS, 0L)
-                val isRunning = dataMap.getBoolean(WearConstants.KEY_KEEPER_RUNNING, false)
+                val correva = dataMap.getBoolean(WearConstants.KEY_KEEPER_RUNNING, false)
+                val millis =
+                    RitardoDelMessaggio.portiere(
+                        dataMap.getLong(WearConstants.KEY_KEEPER_MILLIS, 0L),
+                        correva,
+                        dataMap.getLong(WearConstants.KEY_TIMESTAMP, 0L),
+                        System.currentTimeMillis(),
+                    )
+                // Finito durante il viaggio: non corre piu'.
+                val isRunning = correva && millis > 0L
 
                 if (!WearDataValidator.isValidTimer(millis)) {
                     Log.w(TAG, "Invalid keeper timer value received. Ignoring.")
@@ -383,6 +411,8 @@ class SimplifiedDataLayerListenerService : WearableListenerService() {
                 }
             }
         val preso = inoltra(intent)
+        // Preso: se il polso non vede la conferma in tempo lo rimanda nell'arretrato, e la' si riconosce.
+        if (preso && !senzaLato) SequenzeViste(this).segna(sourceNodeId, seq)
         // Nessun ricevitore: il ViewModel non c'e' (app chiusa con indietro, uno swipe, processo ucciso)
         // e il broadcast e' andato nel vuoto. L'orologio non ha vibrato la conferma (aspetta lo stato) ma
         // non rimanda il tocco, quindi il punto si metteva da parte qui e lo applica il ViewModel alla
@@ -394,6 +424,7 @@ class SimplifiedDataLayerListenerService : WearableListenerService() {
             // tocco, e alla riapertura i due si applicherebbero. Si dice "preso in custodia" SOLO se la
             // voce e' davvero da parte: oltre il tetto no, e NON CONFERMATO e' la verita'.
             if (tenuto) {
+                SequenzeViste(this).segna(sourceNodeId, seq)
                 rispondi(
                     this,
                     sourceNodeId,
@@ -423,10 +454,10 @@ class SimplifiedDataLayerListenerService : WearableListenerService() {
             return
         }
         val dataMap = DataMap.fromByteArray(data)
-        val batch = dataMap.getString(WearConstants.KEY_INTENT_BATCH, "")
+        val spedito = dataMap.getString(WearConstants.KEY_INTENT_BATCH, "")
         val seq = leggiSeq(dataMap)
         val batchId = leggiLong(dataMap, WearConstants.KEY_BATCH_ID)
-        if (batch.isBlank() || seq <= 0L) {
+        if (spedito.isBlank() || seq <= 0L) {
             Log.w(TAG, "Invalid intent-batch fields (seq=$seq). Ignoring.")
             return
         }
@@ -439,6 +470,25 @@ class SimplifiedDataLayerListenerService : WearableListenerService() {
             return
         }
         lastSeqByNode[sourceNodeId] = seq
+
+        // I tocchi che il polso ha rimesso in coda senza aver visto la conferma, e che invece erano
+        // arrivati: contarli di nuovo sarebbe un punto inventato. Se c'erano tutti non resta niente da
+        // applicare, e al polso si dice che ci sono: su una partita che nel frattempo e' andata avanti la
+        // base potrebbe non coincidere piu', e un rifiuto direbbe persi dei punti gia' contati.
+        val batch = senzaGiaVisti(spedito, SequenzeViste(this).di(sourceNodeId))
+        if (batch.isEmpty()) {
+            rispondi(
+                this,
+                sourceNodeId,
+                WearConstants.MSG_BATCH_ACK,
+                DataMap()
+                    .apply {
+                        putLong(WearConstants.KEY_SEQ, seq)
+                        putLong(WearConstants.KEY_BATCH_ID, batchId)
+                    }.toByteArray(),
+            )
+            return
+        }
 
         val preso =
             inoltra(

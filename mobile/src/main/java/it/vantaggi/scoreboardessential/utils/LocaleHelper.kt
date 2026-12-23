@@ -61,7 +61,7 @@ object LocaleHelper {
     }
 
     /**
-     * Il contesto di un Service con la lingua scelta nell'app.
+     * Il contesto di un Service, o dell'applicazione, con la lingua scelta nell'app.
      *
      * Da API 33 la lingua la applica il sistema a tutto il processo e non serve nulla. Sotto,
      * AppCompat la applica solo alle Activity: senza questo le notifiche del cronometro

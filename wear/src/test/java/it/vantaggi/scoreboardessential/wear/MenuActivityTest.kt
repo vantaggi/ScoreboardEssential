@@ -55,6 +55,25 @@ class MenuActivityTest {
     @After
     fun ripristina() {
         MenuActivity.orologio = SystemClock::uptimeMillis
+        MenuActivity.apriIlNegozio = AppDelTelefono::apriIlNegozio
+    }
+
+    @Test
+    fun `l'invito apre Google Play sul telefono e dice com'e' andata senza chiudere il menu`() {
+        var rispondi: ((Boolean) -> Unit)? = null
+        MenuActivity.apriIlNegozio = { _, esito -> rispondi = esito }
+        val activity = apri(base.copy(collegato = false, appTelefonoManca = true))
+        val invito = card(activity, 0)
+        assertEquals(activity.getString(R.string.wear_menu_phone_app_install), sottotitolo(invito).text.toString())
+
+        invito.performClick()
+        rispondi!!(false)
+        assertEquals(activity.getString(R.string.wear_menu_phone_app_failed), sottotitolo(invito).text.toString())
+
+        invito.performClick()
+        rispondi!!(true)
+        assertEquals(activity.getString(R.string.wear_menu_phone_app_opened), sottotitolo(invito).text.toString())
+        assertFalse(activity.isFinishing)
     }
 
     private fun apri(input: InputMenu = base): MenuActivity {
@@ -81,6 +100,25 @@ class MenuActivityTest {
     private fun colore(id: Int) = RuntimeEnvironment.getApplication().getColor(id)
 
     private fun azione(activity: MenuActivity) = shadowOf(activity).resultIntent?.getStringExtra(MenuActivity.EXTRA_AZIONE)
+
+    /** Rosso se due voci sono piene insieme, o se resta piena una voce che non si puo' toccare. */
+    @Test
+    fun `una voce sola e' piena d'inchiostro, la prima da fare fra quelle accese`() {
+        fun piene(input: InputMenu): List<String> {
+            val gruppo = apri(input).findViewById<LinearLayout>(R.id.menu_voci)
+            return (0 until gruppo.childCount)
+                .map { gruppo.getChildAt(it) as MaterialCardView }
+                .filter { it.cardBackgroundColor.defaultColor == colore(R.color.accent_default) }
+                .map(::titolo)
+        }
+        val app = RuntimeEnvironment.getApplication()
+        assertEquals(listOf(app.getString(R.string.wear_menu_end)), piene(base))
+        assertEquals("a coda piena niente da fare qui", emptyList<String>(), piene(base.copy(inCoda = 2)))
+        assertEquals(
+            listOf(app.getString(R.string.wear_next_match)),
+            piene(base.copy(partitaIniziata = false, tempoAvviato = true, prossima = "VAN/BIA - GLO/ROS")),
+        )
+    }
 
     @Test
     fun `un tocco solo non chiude niente e la card diventa rossa piena`() {
@@ -135,8 +173,8 @@ class MenuActivityTest {
         avanza(ConfermaSulPosto.SCADENZA_MS)
 
         assertEquals(prima, titolo(fine(activity)))
-        assertEquals(colore(R.color.background_surface), fine(activity).cardBackgroundColor.defaultColor)
-        assertEquals(colore(R.color.status_error), fine(activity).findViewById<TextView>(R.id.sport_name).currentTextColor)
+        assertEquals(colore(R.color.accent_default), fine(activity).cardBackgroundColor.defaultColor)
+        assertEquals(colore(R.color.on_accent), fine(activity).findViewById<TextView>(R.id.sport_name).currentTextColor)
 
         // Con la card com'era, il tocco non puo' valere come conferma: arma di nuovo.
         fine(activity).performClick()
@@ -324,9 +362,9 @@ class MenuActivityTest {
 
     @Test
     fun `le due lingue sono davvero due e il design dice questo in italiano`() {
-        assertEquals("Prima consegna 2 punti", SottotitoloVoce.PrimaConsegna(2).testo(contesto("it")))
-        assertEquals("Prima consegna 1 punto", SottotitoloVoce.PrimaConsegna(1).testo(contesto("it")))
-        assertEquals("Deliver 2 points first", SottotitoloVoce.PrimaConsegna(2).testo(contesto("en")))
+        assertEquals("Prima consegna 2\u00A0punti", SottotitoloVoce.PrimaConsegna(2).testo(contesto("it")))
+        assertEquals("Prima consegna 1\u00A0punto", SottotitoloVoce.PrimaConsegna(1).testo(contesto("it")))
+        assertEquals("Deliver 2\u00A0points first", SottotitoloVoce.PrimaConsegna(2).testo(contesto("en")))
         assertEquals("Serve il telefono", SottotitoloVoce.ServeIlTelefono.testo(contesto("it")))
         assertEquals("Niente da salvare", SottotitoloVoce.NienteDaSalvare.testo(contesto("it")))
         assertEquals("Nothing to save", SottotitoloVoce.NienteDaSalvare.testo(contesto("en")))

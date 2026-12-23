@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    I colori dell'icona, uguali su telefono e orologio e nelle due versioni. Valori pieni: il launcher disegna
+    senza il tema dell'app. Lato 1 e lato 2 sono i colori di partenza delle squadre (team_side_1 e team_side_2).
+-->
+<resources>
+    <color name="icona_fondo">#0E0C0B</color>
+    <color name="icona_ferro">#DAD5D0</color>
+    <color name="icona_inchiostro">#0B0B0B</color>
+    <color name="icona_foglio">#FFFFFF</color>
+    <color name="icona_lato_1">#FF8A1F</color>
+    <color name="icona_lato_2">#86CDF2</color>
+</resources>

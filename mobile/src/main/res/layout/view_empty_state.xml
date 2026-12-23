@@ -1,33 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Stato vuoto (UI Constitution, EmptyState): titolo che dice cosa e' vuoto, motivo e cosa fare, piu'
-    il comando. L'icona (icon-prominent) c'e' solo se aiuta; non e' un'illustrazione.
+    il comando. Allineato a sinistra come le pagine. Sopra, l'icona (icon-prominent) o, nello Storico, i due
+    fogli ancora a zero.
 -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <it.vantaggi.scoreboardessential.cartelli.FogliInMostra
+        android:id="@+id/empty_sheets"
+        android:layout_width="match_parent"
+        android:layout_height="180dp"
+        android:visibility="gone"
+        app:conAnelli="true" />
 
     <ImageView
         android:id="@+id/empty_icon"
         android:layout_width="@dimen/icon_prominent"
         android:layout_height="@dimen/icon_prominent"
+        android:layout_marginHorizontal="@dimen/space_16"
         android:importantForAccessibility="no"
-        app:tint="@color/text_secondary" />
+        app:tint="@color/text_primary" />
 
     <TextView
         android:id="@+id/empty_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/space_16"
         android:layout_marginTop="@dimen/space_16"
         android:accessibilityHeading="true"
-        android:gravity="center"
-        android:textAppearance="@style/TextAppearance.App.SectionHeading" />
+        android:textAppearance="@style/TextAppearance.App.Titolo" />
 
     <TextView
         android:id="@+id/empty_reason"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/space_16"
         android:layout_marginTop="@dimen/space_8"
-        android:gravity="center"
         android:textAppearance="@style/TextAppearance.App.Caption.Ampia" />
 
     <com.google.android.material.button.MaterialButton
@@ -35,5 +44,6 @@
         style="@style/Widget.App.Button.Primary"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/space_16"
         android:layout_marginTop="@dimen/space_24" />
 </merge>

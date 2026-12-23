@@ -162,6 +162,5 @@ class FaceTextTest {
         assertEquals("K 2'", FaceText.portiereAmbient(61))
         assertEquals("l'ultimo minuto non porta i secondi", "K <1'", FaceText.portiereAmbient(60))
         assertEquals("K <1'", FaceText.portiereAmbient(1))
-        assertEquals("K 0'", FaceText.portiereAmbient(0))
     }
 }

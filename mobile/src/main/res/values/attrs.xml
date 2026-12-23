@@ -17,6 +17,7 @@
     <attr name="colorTextSecondary" format="color" />
     <attr name="colorTextDisabled" format="color" />
     <attr name="colorOnAccent" format="color" />
+    <attr name="colorStatusSuccess" format="color" />
     <attr name="colorStatusWarning" format="color" />
     <attr name="colorStatusError" format="color" />
     <attr name="colorStatusInfo" format="color" />
@@ -26,17 +27,28 @@
     <attr name="colorStatusInfoSubtle" format="color" />
     <attr name="colorStatePressed" format="color" />
     <attr name="colorFocusRing" format="color" />
-    <!-- L'accento: lime sul nero, un verde oliva scuro sul chiaro (il lime su bianco fa 1,3:1). -->
+    <!-- L'accento, l'inchiostro: bianco sullo scuro, quasi nero sul chiaro. -->
     <attr name="colorAccentDefault" format="color" />
     <!-- Il fondo e l'inchiostro del gioco: nero e bianco nel tema scuro, bianco e quasi nero nel chiaro. -->
     <attr name="colorBackgroundWatch" format="color" />
     <attr name="colorTextOnWatch" format="color" />
+    <!--
+        I cartelli (DESIGN.md, "I cartelli"). colorFoglio e' il foglio nero del tema scuro e dell'alto
+        contrasto; con cartelliPieni il foglio e' tutto del colore della squadra e colorFoglio resta per chi
+        ha perso. bordoDelFoglio e' il contorno dei fogli: zero, tranne nell'alto contrasto. temaDelGioco e'
+        l'overlay della schermata di gioco, sempre su nero.
+    -->
+    <attr name="colorFoglio" format="color" />
+    <attr name="cartelliPieni" format="boolean" />
+    <attr name="bordoDelFoglio" format="dimension" />
+    <attr name="temaDelGioco" format="reference" />
 
     <!--
         Lo stato vuoto (G-4): che cosa e' vuoto, perche', che fare. L'azione e' facoltativa, ma una
         schermata vuota senza una strada davanti non dice abbastanza.
     -->
     <declare-styleable name="EmptyStateView">
+        <attr name="emptySheets" format="boolean" />
         <attr name="emptyIcon" format="reference" />
         <attr name="emptyTitle" format="string" />
         <attr name="emptyReason" format="string" />
@@ -48,5 +60,17 @@
         <attr name="minimo" format="dimension" />
         <attr name="aCapoSeNonBasta" format="boolean" />
         <attr name="massimoADueRighe" format="dimension" />
+    </declare-styleable>
+    <!-- Gli anelli dei fogli (cartelli/AnelliView.kt): quanti fogli stanno affiancati e con che stacco. -->
+    <declare-styleable name="AnelliView">
+        <attr name="fogli" format="integer" />
+        <attr name="staccoFraIFogli" format="dimension" />
+        <attr name="coloreDegliAnelli" format="color" />
+    </declare-styleable>
+
+    <!-- FogliInMostra: con l'asta e gli anelli (benvenuto, storico vuoto) o solo con l'asta sottile (scelte). -->
+    <declare-styleable name="FogliInMostra">
+        <attr name="conAnelli" format="boolean" />
+        <attr name="conNome" format="boolean" />
     </declare-styleable>
 </resources>

@@ -389,7 +389,9 @@ class OfflineScoreTest {
     private fun aspettaChe(condizione: () -> Boolean) {
         val limite = System.currentTimeMillis() + 5_000
         while (!condizione() && System.currentTimeMillis() < limite) {
-            testDispatcher.scheduler.advanceUntilIdle()
+            // runCurrent e non advanceUntilIdle: il tempo finto saltava oltre la scadenza del tocco prima che
+            // l'invio, su un thread vero, rispondesse, e il tocco partiva anche come arretrato.
+            testDispatcher.scheduler.runCurrent()
             Thread.sleep(10)
         }
         assertTrue("L'esito dell'invio non e' tornato in tempo", condizione())

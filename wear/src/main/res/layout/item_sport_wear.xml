@@ -23,6 +23,15 @@
         android:paddingHorizontal="@dimen/space_12"
         android:paddingVertical="@dimen/voce_padding_verticale">
 
+        <!-- La barra della coppia, solo nella scelta di chi serve (SceltaDelServizioActivity). -->
+        <View
+            android:id="@+id/voce_barra"
+            android:layout_width="@dimen/team_bar_width"
+            android:layout_height="@dimen/team_bar_height"
+            android:layout_marginEnd="@dimen/space_8"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
+
         <!-- Decorativa: il nome accanto dice gia' tutto. Il colore e' quello del nome (MenuActivity). -->
         <ImageView
             android:id="@+id/voce_icona"

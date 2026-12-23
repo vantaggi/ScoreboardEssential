@@ -85,7 +85,7 @@ class ProssimaPartitaActivityTest {
 
     private fun apri(collegato: Boolean = true): ProssimaPartitaActivity {
         ProssimaPartitaActivity.creaSync = telefono(collegato)
-        val intent = ProssimaPartitaActivity.intent(RuntimeEnvironment.getApplication(), coppie, 0xFFC8F135.toInt(), 0xFF00E5FF.toInt())
+        val intent = ProssimaPartitaActivity.intent(RuntimeEnvironment.getApplication(), coppie, 0xFFFF8A1F.toInt(), 0xFF86CDF2.toInt())
         return Robolectric.buildActivity(ProssimaPartitaActivity::class.java, intent).setup().get()
     }
 
@@ -117,6 +117,17 @@ class ProssimaPartitaActivityTest {
                 .putExtra(WearDataLayerService.EXTRA_PAIRS_PAYLOAD, ProssimaPartitaActivity.comeDataMap(nuove).toByteArray()),
         )
         shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    /** Rosso se la riga scelta non si distingue dalle altre, o se il nome resta bianco sul bianco. */
+    @Test
+    fun `il nome scelto per lo scambio e' pieno d'inchiostro e gli altri no`() {
+        val activity = apri()
+        riga(activity, 1).performClick()
+
+        assertEquals(activity.getColor(R.color.accent_default), riga(activity, 1).backgroundTintList?.defaultColor)
+        assertEquals(activity.getColor(R.color.on_accent), riga(activity, 1).findViewById<TextView>(R.id.player_name).currentTextColor)
+        listOf(0, 2, 3).forEach { assertEquals(null, riga(activity, it).backgroundTintList) }
     }
 
     @Test

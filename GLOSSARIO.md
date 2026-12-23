@@ -23,10 +23,13 @@ Regole:
 | La serata di padel con gironi e rotazione delle coppie | Serata | Evening | |
 | La partita pubblicata in tempo reale sulla dashboard | Diretta | Live | |
 | Il tempo del portiere nel calcio | Portiere | Keeper | |
+| Il posto in campo di un giocatore nel calcio | Ruolo; i nomi e le sigle sono in `role_*` (Portiere POR, Terzino sinistro TS) | Role (Goalkeeper GK, Left back LB) | Il nome salvato nel database, che e' sempre italiano |
 | Chi ha segnato un gol | Marcatore | Scorer | |
 | Il punto nel calcio | Gol | Goal | |
 | La sequenza delle azioni nel foglio Partita | Registro | Log | |
 | Il punteggio dopo il 40-40 | Vantaggio ("AV" sulle cifre) | Advantage | |
+| La squadra che ha vinto | Vince ("Vince Rossi") | wins ("Reds wins") | |
+| Il game vinto da chi rispondeva | Break ("B" nei cartellini della Cronaca) | Break | |
 | L'app che collega i giocatori alla dashboard | Padel Elite | Padel Elite | |
 
 Una parola che non c'e' qui si aggiunge in questa tabella nella stessa PR che la porta a schermo.

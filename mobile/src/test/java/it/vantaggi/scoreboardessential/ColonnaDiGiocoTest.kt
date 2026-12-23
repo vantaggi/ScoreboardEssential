@@ -3,7 +3,6 @@ package it.vantaggi.scoreboardessential
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Rect
-import android.graphics.drawable.ColorDrawable
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
@@ -13,7 +12,9 @@ import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import it.vantaggi.scoreboardessential.cartelli.Cartelli
 import it.vantaggi.scoreboardessential.core.TeamInk
+import it.vantaggi.scoreboardessential.core.dettaglioDelLato
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -240,8 +241,9 @@ class ColonnaDiGiocoTest {
                 R.id.team2_subtract_button_card,
                 R.id.last_action_text,
                 R.id.undo_goal_button,
-                R.id.score_detail_value,
-                R.id.score_detail_caption,
+                R.id.team1_detail_textview,
+                R.id.team2_detail_textview,
+                R.id.esito_titolo,
             )
         val normale = gonfia(1f)
         val enorme = gonfia(2f)
@@ -257,13 +259,20 @@ class ColonnaDiGiocoTest {
     }
 
     @Test
-    fun la_didascalia_del_dettaglio_a_partita_finita_e_SET() {
-        assertEquals(R.string.caption_set_game, didascaliaDelDettaglio("6-4 · 3-2", partitaFinita = false))
-        assertEquals(R.string.caption_game, didascaliaDelDettaglio("3-2", partitaFinita = false))
-        // A partita finita c'e' solo la sequenza dei set chiusi, senza separatore.
-        assertEquals(R.string.caption_set, didascaliaDelDettaglio("6-4 6-3", partitaFinita = true))
-        assertEquals(null, didascaliaDelDettaglio("", partitaFinita = true))
-        assertEquals(null, didascaliaDelDettaglio(null, partitaFinita = false))
+    fun il_dettaglio_di_un_lato_dice_set_e_game_e_a_partita_finita_i_set_giocati() {
+        val vista = gonfia(1f).findViewById<TextView>(R.id.team1_detail_textview)
+
+        fun scritto(
+            secondario: String?,
+            finita: Boolean,
+            aPiuSet: Boolean,
+        ) = testoDelDettaglio(vista, dettaglioDelLato(secondario, finita, aPiuSet), aPiuSet).toString().replace(Regex("[\\s\u2002]+"), " ")
+        assertEquals("Game 3", scritto("3-2", finita = false, aPiuSet = false))
+        assertEquals("Set 1 Game 3", scritto("6-4 · 3-2", finita = false, aPiuSet = true))
+        assertEquals("Set 6 3 7", scritto("6-4 · 3-6 · 7-5", finita = true, aPiuSet = true))
+        // A set unico finito il numero grande e' gia' il risultato; nel calcio non c'e' niente.
+        assertEquals("", scritto("6-4", finita = true, aPiuSet = false))
+        assertEquals("", scritto(null, finita = false, aPiuSet = false))
     }
 
     @Test
@@ -351,7 +360,7 @@ class ColonnaDiGiocoTest {
      * Dal giro di prove del 28 ottobre 2026: nel calcio a 360dp col testo al 200% il nome lungo
      * «Polisportiva Sangiorgese» diventava «Polisporti…» in alto e «Gol Polisportiva Sangiorge…»
      * nella striscia. Il nome si stringe fino a 14dp e poi va su due righe fra le parole, sempre
-     * dentro la riga dei nomi con la barretta; la frase della striscia si stringe fino a 13dp.
+     * dentro la testata del foglio; la frase della striscia si stringe fino a 13dp.
      * Rosso se torna un puntino, se si perde una lettera o se un nome va a capo dentro una parola.
      */
     @Test
@@ -360,7 +369,7 @@ class ColonnaDiGiocoTest {
         val altezzeDelNome = mutableListOf<Int>()
         for (scala in listOf(1f, 2f)) {
             val radice = gonfia(scala)
-            mostraGliSlotDelServizio(radice.findViewById(R.id.names_row), sportConServizio = false)
+            mostraGliSlotDelServizio(radice.findViewById(R.id.score_row), sportConServizio = false)
             val nome1 = radice.findViewById<TextView>(R.id.team1_name_textview)
             val nome2 = radice.findViewById<TextView>(R.id.team2_name_textview)
             nome1.text = nome
@@ -376,13 +385,8 @@ class ColonnaDiGiocoTest {
             assertTuttoIlTesto("il nome corto a scala $scala", nome2, righeMassime = 1)
             assertEquals("il nome corto resta a 20dp", 20 * densita, nome2.textSize, 0.5f)
             assertTrue("il nome lungo scende sotto i 14dp: ${nome1.textSize / densita}dp", nome1.textSize >= 14 * densita - 0.5f)
-            // Il nome e la barretta stanno nella riga dei nomi da 48dp.
-            val riga = radice.findViewById<View>(R.id.names_row)
-            val barretta = radice.findViewById<View>(R.id.team1_color_bar)
-            val fondo = cimaNellaRadice(barretta) + barretta.height
-            val cima = cimaNellaRadice(riga)
-            assertTrue("a scala $scala la barretta esce dalla riga dei nomi", fondo - cima <= riga.height)
-            assertNomeIntero("a scala $scala", nome1, barretta)
+            // Il nome sta nella testata del foglio, sopra il numero.
+            assertNomeIntero("a scala $scala", nome1, radice.findViewById(R.id.team1_score_box))
             altezzeDelNome += nome1.layout.height
 
             assertTuttoIlTesto("la striscia a scala $scala", striscia, righeMassime = 2)
@@ -398,7 +402,7 @@ class ColonnaDiGiocoTest {
 
     /**
      * La cima della vista nella radice gonfiata. Non getLocationInWindow: senza finestra da' sempre
-     * 0, e il confronto fra barretta e riga dei nomi passava comunque.
+     * 0, e il confronto fra nome e numero passava comunque.
      */
     private fun cimaNellaRadice(vista: View): Int {
         var cima = 0
@@ -412,20 +416,20 @@ class ColonnaDiGiocoTest {
 
     /**
      * Il nome si legge intero: la vista e' alta quanto le sue righe (la «g» di «Sangiorgese» non e'
-     * tagliata in fondo) e finisce prima della barretta, che ha il suo margine sopra.
+     * tagliata in fondo) e finisce prima della scatola del numero.
      */
     private fun assertNomeIntero(
         quando: String,
         nome: TextView,
-        barretta: View,
+        numero: View,
     ) {
         val righe = nome.layout.height + nome.totalPaddingTop + nome.totalPaddingBottom
         assertTrue("$quando il nome ha righe alte ${righe}px in una vista di ${nome.height}px", righe <= nome.height)
         val fondoDelNome = cimaNellaRadice(nome) + nome.height
-        val cimaDellaBarretta = cimaNellaRadice(barretta)
+        val cimaDelNumero = cimaNellaRadice(numero)
         assertTrue(
-            "$quando il nome finisce a ${fondoDelNome}px e la barretta comincia a ${cimaDellaBarretta}px",
-            fondoDelNome <= cimaDellaBarretta,
+            "$quando il nome finisce a ${fondoDelNome}px e il numero comincia a ${cimaDelNumero}px",
+            fondoDelNome <= cimaDelNumero,
         )
     }
 
@@ -440,7 +444,7 @@ class ColonnaDiGiocoTest {
         val nome = "Polisportiva Sangiorgese"
         for (scala in listOf(1f, 2f)) {
             val radice = gonfia(scala)
-            mostraGliSlotDelServizio(radice.findViewById(R.id.names_row), sportConServizio = true)
+            mostraGliSlotDelServizio(radice.findViewById(R.id.score_row), sportConServizio = true)
             // Negli sport a set il -1 non c'e'.
             for (id in listOf(R.id.team1_subtract_button_card, R.id.team2_subtract_button_card)) {
                 radice.findViewById<View>(id).visibility = View.GONE
@@ -454,7 +458,7 @@ class ColonnaDiGiocoTest {
             val densita = radice.resources.displayMetrics.density
 
             assertTuttoIlTesto("il nome col servizio a scala $scala", nome1, righeMassime = 2)
-            assertNomeIntero("col servizio a scala $scala", nome1, radice.findViewById(R.id.team1_color_bar))
+            assertNomeIntero("col servizio a scala $scala", nome1, radice.findViewById(R.id.team1_score_box))
             assertTuttoIlTesto("la striscia del padel a scala $scala", striscia, righeMassime = 2)
             assertTrue("la striscia scende sotto i 13dp: ${striscia.textSize / densita}dp", striscia.textSize >= 13 * densita - 0.5f)
             assertTrue(
@@ -464,26 +468,21 @@ class ColonnaDiGiocoTest {
         }
     }
 
-    /**
-     * Padel al 200%: la didascalia «Game» sotto il 3-2 spariva, perche' valore e didascalia erano in
-     * sp e il dettaglio e' alto 48dp. Ora sono in dp come gli altri testi del gioco. Rosso se la
-     * didascalia esce dal dettaglio.
-     */
+    /** Rosso se il dettaglio in fondo al foglio esce dai suoi 60dp, su uno schermo stretto e col testo grande. */
     @Test
-    fun nelPadel_la_didascalia_del_dettaglio_resta_dentro_anche_a_testo_grande() {
+    fun ilDettaglio_resta_intero_dentro_il_foglio_anche_a_testo_grande() {
         for (scala in listOf(1f, 2f)) {
             val radice = gonfia(scala)
-            val dettaglio = radice.findViewById<ViewGroup>(R.id.score_detail_container)
+            val dettaglio = radice.findViewById<TextView>(R.id.team1_detail_textview)
             dettaglio.visibility = View.VISIBLE
-            radice.findViewById<TextView>(R.id.score_detail_value).text = "3-2"
-            val didascalia = radice.findViewById<TextView>(R.id.score_detail_caption)
-            didascalia.text = radice.context.getString(R.string.caption_game)
-            misura(radice, larghezzaDp = 360)
-            assertTrue("a scala $scala la didascalia comincia sopra il dettaglio", didascalia.top >= 0)
-            assertTrue(
-                "a scala $scala la didascalia finisce a ${didascalia.bottom}px, il dettaglio e' alto ${dettaglio.height}px",
-                didascalia.bottom <= dettaglio.height,
-            )
+            for (secondario in listOf("6-4 · 5-4", "6-4 · 6-7 · 7-6")) {
+                val finita = secondario.count { it == '·' } == 2
+                dettaglio.text = testoDelDettaglio(dettaglio, dettaglioDelLato(secondario, finita, aPiuSet = true), aPiuSet = true)
+                misura(radice, larghezzaDp = 320)
+                assertEquals("a scala $scala '${dettaglio.text}' va a capo", 1, dettaglio.layout.lineCount)
+                assertEquals("a scala $scala '${dettaglio.text}' ha i puntini", 0, dettaglio.layout.getEllipsisCount(0))
+                assertTrue("a scala $scala esce in altezza", dettaglio.layout.height <= dettaglio.height)
+            }
         }
     }
 
@@ -496,66 +495,93 @@ class ColonnaDiGiocoTest {
         for (id in listOf(R.id.team1_add_button_card, R.id.team2_add_button_card)) {
             val zona = radice.findViewById<View>(id)
             assertTrue("la zona e' larga ${zona.width}px, sotto i 48dp", zona.width >= 48 * densita)
-            assertEquals("la zona e' alta 112dp", 112 * densita, zona.height.toFloat(), 1f)
+            assertEquals("la zona e' alta 120dp", 120 * densita, zona.height.toFloat(), 1f)
         }
     }
 
-    private fun applica(colore: Int): Triple<MaterialCardView, ImageView, View> {
+    private fun applica(colore: Int): Pair<MaterialCardView, ImageView> {
         val radice = gonfia(1f)
         val zona = radice.findViewById<MaterialCardView>(R.id.team2_add_button_card)
         val glifo = radice.findViewById<ImageView>(R.id.team2_plus_icon)
-        val barretta = radice.findViewById<View>(R.id.team2_color_bar)
-        applicaColoreDiSquadra(zona, glifo, barretta, colore)
-        return Triple(zona, glifo, barretta)
+        applicaColoreDiSquadra(Cartelli(zona.context), zona, glifo, colore)
+        return zona to glifo
     }
 
     @Test
-    fun unColoreScuroSulNero_prende_lo_stroke_e_il_glifo_bianco() {
+    fun unColoreScuroSulNero_prende_il_filo_di_ferro_e_il_glifo_bianco() {
         // #1A237E sul nero fa 1,59:1: senza contorno la zona quasi non si vede.
-        val (zona, glifo, _) = applica(0xFF1A237E.toInt())
-        assertTrue("manca lo stroke sulla zona scura", zona.strokeWidth > 0)
-        assertEquals("lo stroke e' il testo primario", 0xFFD1D1D8.toInt(), zona.strokeColor)
+        val (zona, glifo) = applica(0xFF1A237E.toInt())
+        assertTrue("manca il filo sulla zona scura", zona.strokeWidth > 0)
+        assertEquals("il filo e' il ferro", zona.context.getColor(R.color.ferro), zona.strokeColor)
+        assertTrue("il ferro si vede sul nero", TeamInk.contrast(zona.strokeColor, TeamInk.NERO) >= 3.0)
         assertEquals("il glifo e' bianco su un blu notte", TeamInk.BIANCO, glifo.imageTintList?.defaultColor)
         assertEquals("la zona ha il colore vero", 0xFF1A237E.toInt(), zona.cardBackgroundColor.defaultColor)
     }
 
     @Test
-    fun aPartitaFinita_la_zona_si_spegne_ma_resta_toccabile_e_la_barra_porta_il_colore() {
-        val radice = gonfia(1f)
-        val zona = radice.findViewById<MaterialCardView>(R.id.team1_add_button_card)
-        val glifo = radice.findViewById<ImageView>(R.id.team1_plus_icon)
-        val barretta = radice.findViewById<View>(R.id.team1_color_bar)
-        val barra = radice.findViewById<View>(R.id.team1_zone_bar)
-        val blu = 0xFF1A237E.toInt()
-        assertEquals("in gioco la barra non si vede", 0f, barra.alpha, 0f)
-
-        applicaStatoDellaZona(zona, glifo, barretta, barra, blu, finita = true)
-        assertEquals("la zona spenta e' la superficie rialzata", 0xFF1E1E22.toInt(), zona.cardBackgroundColor.defaultColor)
-        assertEquals("la zona spenta ha la sua linea da 1dp", zona.resources.getDimensionPixelSize(R.dimen.border_width), zona.strokeWidth)
-        assertEquals("il glifo sparisce", 0f, glifo.alpha, 0f)
-        assertEquals("la barra si accende", 1f, barra.alpha, 0f)
-        // La barra sta sulla zona spenta (#1E1E22): il 3:1 si misura li', non contro il nero.
-        val colorBarra = (barra.background as ColorDrawable).color
-        val grigio = 0xFF1E1E22.toInt()
-        assertTrue(
-            "la barra di #1A237E sulla zona spenta fa %.2f".format(TeamInk.contrast(colorBarra, grigio)),
-            TeamInk.contrast(colorBarra, grigio) >= 3.0,
-        )
-        assertEquals("la barra porta il colore della squadra, schiarito per il grigio", TeamInk.graphicOn(blu, grigio), colorBarra)
-        assertTrue("la zona spenta risponde ancora al tocco", zona.isClickable)
-
-        applicaStatoDellaZona(zona, glifo, barretta, barra, blu, finita = false)
-        assertEquals("riaperta, la zona riprende il colore vero", blu, zona.cardBackgroundColor.defaultColor)
-        assertEquals("il glifo torna", 1f, glifo.alpha, 0f)
-        assertEquals("la barra si spegne", 0f, barra.alpha, 0f)
+    fun unColoreChiaro_non_ha_filo_e_il_glifo_e_nero() {
+        val (zona, glifo) = applica(0xFFFFD600.toInt())
+        assertEquals("un giallo sul nero non ha bisogno del filo", 0, zona.strokeWidth)
+        assertEquals("il glifo e' nero sul giallo", TeamInk.NERO, glifo.imageTintList?.defaultColor)
     }
 
+    /** Rosso se a partita finita le zone si toccano ancora, se le due viste si vedono insieme o se la riga cambia misura. */
     @Test
-    fun unColoreChiaro_non_ha_stroke_e_il_glifo_nero() {
-        val (zona, glifo, barretta) = applica(0xFFFFD600.toInt())
-        assertEquals("un giallo sul nero non ha bisogno dello stroke", 0, zona.strokeWidth)
-        assertEquals("il glifo e' nero sul giallo", TeamInk.NERO, glifo.imageTintList?.defaultColor)
-        val coloreBarretta = (barretta.background as ColorDrawable).color
-        assertEquals("la barretta di un colore che regge resta com'e'", 0xFFFFD600.toInt(), coloreBarretta)
+    fun aPartitaFinita_chi_ha_vinto_prende_il_posto_delle_zone_e_annullando_tornano() {
+        val radice = gonfia(1f)
+        misura(radice)
+        val zone = radice.findViewById<View>(R.id.zones_row)
+        val esito = radice.findViewById<View>(R.id.esito)
+        val prima = zone.height to radice.findViewById<View>(R.id.team1_foglio).height
+        assertEquals("in gioco l'esito non c'e'", View.INVISIBLE, esito.visibility)
+
+        scambiaZoneEdEsito(zone, esito, finita = true)
+        misura(radice)
+        assertEquals(View.INVISIBLE, zone.visibility)
+        assertEquals(View.VISIBLE, esito.visibility)
+        assertEquals("niente cambia misura", prima, zone.height to radice.findViewById<View>(R.id.team1_foglio).height)
+        assertEquals("l'esito occupa lo stesso spazio", zone.height, esito.height)
+
+        scambiaZoneEdEsito(zone, esito, finita = false)
+        assertEquals(View.VISIBLE, zone.visibility)
+        assertEquals(View.INVISIBLE, esito.visibility)
+    }
+
+    /**
+     * L'inchiostro di ogni scritta del foglio sul fondo su cui cade, coi colori della tavolozza e i casi peggiori:
+     * 4,5:1 i testi, 3:1 la cifra gigante. Rosso se un colore di squadra rende illeggibile qualcosa.
+     */
+    @Test
+    fun ogni_scritta_del_foglio_si_legge_su_ogni_colore() {
+        val radice = gonfia(1f)
+        val contesto = radice.context
+        val casi =
+            listOf(
+                0xFFFF8A1F,
+                0xFF86CDF2,
+                0xFFE5383B,
+                0xFFFFC21A,
+                0xFF3FBF6B,
+                0xFF3D6FE0,
+                0xFFF07ABF,
+                0xFFFFFFFF,
+                0xFF000000,
+                0xFF1A237E,
+                0xFF808080,
+            ).map { it.toInt() }
+        for (tema in listOf(0, R.style.ThemeOverlay_App_Chiaro)) {
+            val cartelli = Cartelli(android.view.ContextThemeWrapper(contesto, tema))
+            val foglio = cartelli.foglioDiGioco(casi[0], 1, perso = true).corpo
+            for (colore in casi) {
+                val nome = "#%08X tema $tema".format(colore)
+                val corpo = if (cartelli.pieni) colore else foglio
+                assertTrue("cifra $nome", TeamInk.contrast(cartelli.inchiostroDellaCifra(colore), corpo) >= 3.0)
+                assertTrue("dettaglio $nome", TeamInk.contrast(cartelli.inchiostroDelTesto(colore), corpo) >= 4.5)
+                assertTrue("testata 1 $nome", TeamInk.contrast(cartelli.inchiostroDellaTestata(colore, 1), colore) >= 4.5)
+                val fondo2 = if (cartelli.pieni) contesto.getColor(R.color.fascia) else colore
+                assertTrue("testata 2 $nome", TeamInk.contrast(cartelli.inchiostroDellaTestata(colore, 2), fondo2) >= 4.5)
+                assertTrue("chi ha perso $nome", TeamInk.contrast(cartelli.inchiostroDellaCifra(colore, perso = true), foglio) >= 4.5)
+            }
+        }
     }
 }

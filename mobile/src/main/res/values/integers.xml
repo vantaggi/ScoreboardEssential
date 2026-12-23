@@ -10,6 +10,11 @@
     <integer name="duration_fast">160</integer>
     <!-- duration-standard: apertura di un dialogo o di un foglio, il segno di spunta. -->
     <integer name="duration_standard">240</integer>
+    <!--
+        duration-flip: SOLO il foglio che gira (FoglioCheGira). Piu' lunga di duration_standard per scelta di Cioti,
+        che ha provato 240, 320 e 400 sul prototipo (23 dicembre 2026). Conflitto dichiarato in DESIGN.md.
+    -->
+    <integer name="duration_flip">400</integer>
 
     <!--
         Quanto resta un messaggio con "Annulla" (Serata, "Usa i presenti" e i gironi). Non e' un'animazione:
@@ -17,4 +22,7 @@
         campo il telefono si guarda di sfuggita. Con TalkBack Material lo allunga ancora se serve.
     -->
     <integer name="undo_window">8000</integer>
+
+    <!-- Il nome della squadra, nel dialogo e nelle Impostazioni: di piu' non entra nella meta' del tabellone. -->
+    <integer name="team_name_max">15</integer>
 </resources>

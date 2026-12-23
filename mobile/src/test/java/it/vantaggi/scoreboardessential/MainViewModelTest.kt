@@ -309,13 +309,13 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `al primo avvio le squadre sono lime e ciano, non giallo e verde`() {
+    fun `al primo avvio le squadre sono arancio e celeste, i due fogli dell'icona`() {
         val predefiniti = ColorRepository(ApplicationProvider.getApplicationContext<Application>())
 
         assertEquals(predefiniti.getTeam1DefaultColor(), viewModel.team1Color.value)
         assertEquals(predefiniti.getTeam2DefaultColor(), viewModel.team2Color.value)
-        assertEquals(0xFFC8F135.toInt(), viewModel.team1Color.value)
-        assertEquals(0xFF00E5FF.toInt(), viewModel.team2Color.value)
+        assertEquals(0xFFFF8A1F.toInt(), viewModel.team1Color.value)
+        assertEquals(0xFF86CDF2.toInt(), viewModel.team2Color.value)
     }
 
     @Test
@@ -1029,6 +1029,40 @@ class MainViewModelTest {
             }
         }
 
+    /**
+     * Visto sugli emulatori: 14 minuti nello Storico col cronometro a 03:25. Rosso se la durata del calcio torna
+     * quella fra il primo e l'ultimo gol, o se a cronometro mai partito ne compare una.
+     */
+    @Test
+    fun `la durata del calcio nello storico e' quella del cronometro`() =
+        runTest {
+            val db = databaseInMemoria()
+            try {
+                usaDao(matchDao = db.matchDao())
+                shadowOf(Looper.getMainLooper()).idle()
+                advanceUntilIdle()
+
+                @Suppress("UNCHECKED_CAST")
+                val cronometro = campo("_matchTimerValue") as androidx.lifecycle.MutableLiveData<Long>
+
+                suspend fun giocaEChiudi(tempo: Long): Match {
+                    cronometro.value = tempo
+                    viewModel.addScore(1)
+                    advanceUntilIdle()
+                    val id = db.matchDao().getActiveMatchOnce()!!.matchId
+                    assertEquals(true, viewModel.endMatch())
+                    advanceUntilIdle()
+                    return db.matchDao().getMatchById(id)!!
+                }
+                assertEquals(205_000L, durataDellaCard(giocaEChiudi(205_000L)))
+                val senza = giocaEChiudi(0L).copy(eventLog = "1|1@0,2@840000")
+                assertEquals(null, durataDellaCard(senza))
+                assertEquals("il padel resta sul registro", 840_000L, durataDellaCard(senza.copy(sportId = SportRegistry.PADEL)))
+            } finally {
+                chiudiDatabase(db)
+            }
+        }
+
     /** La durata come la legge la card dello storico per questa riga chiusa. */
     private fun durataDellaCard(match: Match): Long? {
         val squadra = Team(id = 1, name = "A", color = 0, logoUri = null)
@@ -1371,7 +1405,46 @@ class MainViewModelTest {
             assertEquals(true, viewModel.selectSport(SportRegistry.FOOTBALL))
             advanceUntilIdle()
             viewModel.setKeeperTimer(45)
-            assertTrue(righeDelRegistro().contains("Keeper timer set to 45 seconds"))
+            assertTrue(righeDelRegistro().contains("Keeper timer set to 00:45"))
+            viewModel.matchEvents.removeObserver(eventiObserver)
+        }
+
+    /**
+     * Visto sull'emulatore: chiusa a forza e riaperta l'app, i gol di prima perdevano il minuto. Rosso se il
+     * ripristino non lo riprende, o se prende quello di un'altra partita.
+     */
+    @Test
+    fun `dopo la riapertura i gol tengono il loro minuto`() =
+        runTest {
+            val eventiObserver = Observer<List<MatchEvent>> {}
+            viewModel.matchEvents.observeForever(eventiObserver)
+            shadowOf(Looper.getMainLooper()).idle()
+            advanceUntilIdle()
+
+            @Suppress("UNCHECKED_CAST")
+            val cronometro = campo("_matchTimerValue") as androidx.lifecycle.MutableLiveData<Long>
+            cronometro.value = 130_000L
+            viewModel.addScore(1)
+            cronometro.value = 610_000L
+            viewModel.addScore(2)
+            advanceUntilIdle()
+            assertEquals(listOf("11'", "3'"), righeDiPunto().map { it.timestamp })
+            val uuid = viewModel.currentMatchUuid
+            val registro = MatchLogCodec.encode(motore().log)
+
+            fun riapri(identita: String?) {
+                val nuova = MainViewModel::class.java.getDeclaredMethod("startNewMatch")
+                nuova.isAccessible = true
+                nuova.invoke(viewModel)
+                advanceUntilIdle()
+                partitaSalvata(registro, matchUuid = identita)
+                advanceUntilIdle()
+            }
+            riapri(uuid)
+            assertEquals(listOf("11'", "3'"), righeDiPunto().map { it.timestamp })
+
+            riapri("un'altra partita")
+            assertEquals(listOf("", ""), righeDiPunto().map { it.timestamp })
             viewModel.matchEvents.removeObserver(eventiObserver)
         }
 
@@ -2975,6 +3048,51 @@ class MainViewModelTest {
             assertEquals("il tocco toglie SCADUTO", false, viewModel.isKeeperTimerExpired.value)
         }
 
+    /**
+     * Cambiare la durata non vuol dire aver cambiato il portiere: CAMBIO resta, come al polso. Rosso se il telefono
+     * lo toglie, o se il messaggio e' un azzeramento (zero): quello lo toglierebbe al polso.
+     */
+    @Test
+    fun `cambiare la durata a portiere scaduto lascia CAMBIO sui due lati`() =
+        runTest {
+            collegaIlService()
+            advanceUntilIdle()
+            portiereScaduto.emit(Unit)
+            advanceUntilIdle()
+            org.mockito.Mockito.clearInvocations(mockConnectionManager)
+
+            viewModel.setKeeperTimer(360)
+            advanceUntilIdle()
+
+            assertEquals(true, viewModel.isKeeperTimerExpired.value)
+            verify(mockMatchTimerService, never()).resetKeeperTimer(any())
+            val messaggio = org.mockito.kotlin.argumentCaptor<Map<String, Any>>()
+            verify(mockConnectionManager).sendData(eq(WearConstants.PATH_KEEPER_TIMER), messaggio.capture(), any())
+            assertEquals(false, messaggio.firstValue[WearConstants.KEY_KEEPER_RUNNING])
+            assertEquals(360_000L, messaggio.firstValue[WearConstants.KEY_KEEPER_MILLIS])
+        }
+
+    /** Rosso se cambiare la durata a conto in corso dice al polso "fermo" mentre il telefono continua. */
+    @Test
+    fun `cambiare la durata a portiere in corso non ferma il conto del polso`() =
+        runTest {
+            collegaIlService()
+            advanceUntilIdle()
+            portiereValore.value = 120_000L
+            portiereInCorso.value = true
+            advanceUntilIdle()
+            org.mockito.Mockito.clearInvocations(mockConnectionManager)
+
+            viewModel.setKeeperTimer(360)
+            advanceUntilIdle()
+
+            val messaggio = org.mockito.kotlin.argumentCaptor<Map<String, Any>>()
+            verify(mockConnectionManager).sendData(eq(WearConstants.PATH_KEEPER_TIMER), messaggio.capture(), any())
+            assertEquals(true, messaggio.firstValue[WearConstants.KEY_KEEPER_RUNNING])
+            assertEquals(120_000L, messaggio.firstValue[WearConstants.KEY_KEEPER_MILLIS])
+            assertEquals(360_000L, messaggio.firstValue[WearConstants.KEY_KEEPER_DURATION])
+        }
+
     @Test
     fun `l'azzeramento e la partita nuova tolgono lo stato scaduto`() =
         runTest {
@@ -4158,7 +4276,7 @@ class MainViewModelTest {
         }
 
     @Test
-    fun `nel calcio il registro del foglio e' quello dei punti, com'era`() =
+    fun `nel calcio il registro del foglio e' quello dei punti, col punteggio di ogni gol`() =
         runTest {
             val foglioObserver = Observer<List<MatchEvent>> {}
             val eventiObserver = Observer<List<MatchEvent>> {}
@@ -4169,7 +4287,9 @@ class MainViewModelTest {
             viewModel.addScore(2)
             advanceUntilIdle()
 
-            assertEquals(viewModel.matchEvents.value, righeDelFoglio())
+            // Le stesse righe, piu' il punteggio di quel momento, che nel foglio sta nel cartellino.
+            assertEquals(viewModel.matchEvents.value, righeDelFoglio().map { it.copy(dopo = null) })
+            assertEquals(listOf(1 to 1, 1 to 0), righeDelFoglio().filter { it.type == MatchEventType.SCORE }.map { it.dopo })
             assertEquals(2, righeDiPunto().size)
             assertEquals(0, righeDeiGame().size)
 
@@ -5140,7 +5260,7 @@ class MainViewModelTest {
             assertEquals(2, viewModel.scoreDisplay.value?.servingSide)
             assertEquals(4, viewModel.scoreDisplay.value?.servingPlayerId)
             val riga = viewModel.matchEvents.value?.first()
-            assertEquals("Serve Neri", riga?.event)
+            assertEquals("Neri serves", riga?.event)
             assertEquals(MatchEventType.SERVE, riga?.type)
 
             viewModel.annullaUltimaAzione()
@@ -5217,5 +5337,100 @@ class MainViewModelTest {
             advanceUntilIdle()
             assertEquals("l'annullamento da solo no", 2, volte)
             viewModel.fineGame.removeObserver(osservatore)
+        }
+
+    // --- Controllo prima di Google Play (23 dicembre 2026) ---
+
+    /** I gol di Mario nel database, dopo che le scritture del ViewModel sono finite. */
+    private suspend fun golDi(
+        db: AppDatabase,
+        id: Int,
+    ): Int =
+        db
+            .playerDao()
+            .getAllPlayers()
+            .first()
+            .single { it.player.playerId == id }
+            .player.goals
+
+    /** Rosso se SCARTA lascia nelle statistiche i gol di una partita che non esiste piu'. */
+    @Test
+    fun `scartare una partita toglie i gol che aveva contato`() =
+        runTest {
+            val db = databaseInMemoria()
+            try {
+                usaDao(playerDao = db.playerDao(), matchDao = db.matchDao())
+                val id = db.playerDao().insert(Player(playerName = "Mario", appearances = 2, goals = 5)).toInt()
+                val mario = PlayerWithRoles(Player(id, "Mario", 2, 5), emptyList())
+                viewModel.addPlayerToTeam(mario, 1)
+                viewModel.addScore(1)
+                viewModel.addScore(2)
+                advanceUntilIdle()
+                viewModel.attributeScorer(0, mario)
+                advanceUntilIdle()
+                assertEquals("il gol e' contato quando si sceglie il marcatore", 6, golDi(db, id))
+
+                assertEquals(true, viewModel.discardMatch())
+                advanceUntilIdle()
+
+                assertEquals(5, golDi(db, id))
+            } finally {
+                chiudiDatabase(db)
+            }
+        }
+
+    /**
+     * Rosso se l'arretrato rifa' tutte le righe invece di accodare le sue: i gol segnati al telefono prima comparivano
+     * due volte nel registro e nel report, e con il minuto della consegna.
+     */
+    @Test
+    fun `l'arretrato accoda le sue righe e non ripete quelle del telefono`() =
+        runTest {
+            rispondeAgliAck()
+            val osservatore = Observer<List<MatchEvent>> {}
+            viewModel.matchEvents.observeForever(osservatore)
+            viewModel.addScore(1)
+            advanceUntilIdle()
+            val primaRiga = righeDiPunto().single()
+
+            ricevi(arretratoConBase(voceDiArretrato(WearConstants.INTENT_POINT, 2, 1000), 4L, 91L, improntaDelMotore()))
+            advanceUntilIdle()
+
+            assertEquals(2, motore().log.size)
+            assertEquals(listOf(1, 0), righeDiPunto().map { it.engineIndex })
+            assertEquals("la riga del telefono e' quella di prima, col suo minuto", primaRiga, righeDiPunto().last())
+            assertEquals("quando e' stato segnato al polso il cronometro non lo dice", "", righeDiPunto().first().timestamp)
+            viewModel.matchEvents.removeObserver(osservatore)
+        }
+
+    /** Rosso se il gol tolto dal polso resta al suo marcatore, o se la sua riga resta nel registro. */
+    @Test
+    fun `un annullamento nell'arretrato toglie il gol al marcatore scelto sul telefono`() =
+        runTest {
+            val db = databaseInMemoria()
+            try {
+                usaDao(playerDao = db.playerDao(), matchDao = db.matchDao())
+                rispondeAgliAck()
+                val osservatore = Observer<List<MatchEvent>> {}
+                viewModel.matchEvents.observeForever(osservatore)
+                val id = db.playerDao().insert(Player(playerName = "Mario", appearances = 2, goals = 5)).toInt()
+                val mario = PlayerWithRoles(Player(id, "Mario", 2, 5), emptyList())
+                viewModel.addPlayerToTeam(mario, 1)
+                viewModel.addScore(1)
+                advanceUntilIdle()
+                viewModel.attributeScorer(0, mario)
+                advanceUntilIdle()
+                assertEquals(6, golDi(db, id))
+
+                ricevi(arretratoConBase(voceDiArretrato(WearConstants.INTENT_UNDO, 1, 1000), 4L, 92L, improntaDelMotore()))
+                advanceUntilIdle()
+
+                assertEquals(0, motore().log.size)
+                assertEquals(5, golDi(db, id))
+                assertEquals(emptyList<MatchEvent>(), righeDiPunto())
+                viewModel.matchEvents.removeObserver(osservatore)
+            } finally {
+                chiudiDatabase(db)
+            }
         }
 }

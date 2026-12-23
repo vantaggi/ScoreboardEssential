@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 
 /**
- * Le sigle delle due coppie sopra le cifre, sempre, con chi batte in lime (bozza A di chi batte,
+ * Le sigle delle due coppie sopra le cifre, sempre, con chi batte in bianco (bozza A di chi batte,
  * 3 novembre 2026): al posto dei pallini, e in ambient senza colore.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -49,9 +49,9 @@ class SigleDelleCoppieTest {
 
     private fun colore(id: Int) = ContextCompat.getColor(RuntimeEnvironment.getApplication(), id)
 
-    /** Rosso se una coppia non ha le sue sigle, se il lime non e' su chi batte o se tocca un altro. */
+    /** Rosso se una coppia non ha le sue sigle, se il bianco non e' su chi batte o se tocca un altro. */
     @Test
-    fun `le due coppie sempre, chi batte in lime e gli altri in grigio`() {
+    fun `le due coppie sempre, chi batte in bianco e gli altri in grigio`() {
         val radice = gonfia()
         assertTrue(mostraLeCoppie(radice, coppie, servingSide = 2, servingSlot = 2, ambient = false))
         val uno = radice.findViewById<TextView>(R.id.team1ServeNext)
@@ -61,16 +61,16 @@ class SigleDelleCoppieTest {
         assertEquals("ROS BIA", due.text.toString())
         val grigio = colore(R.color.text_secondary)
         assertEquals("la coppia che non batte e' tutta grigia", listOf(grigio, grigio), colori(uno))
-        assertEquals("batte Bianchi, il secondo", listOf(grigio, colore(R.color.accent_default)), colori(due))
+        assertEquals("batte Bianchi, il secondo", listOf(grigio, colore(R.color.text_on_watch)), colori(due))
     }
 
-    /** Rosso se in ambient resta il lime, o se chi batte non si distingue piu' dagli altri. */
+    /** Rosso se in ambient il grigio ha una tinta, o se chi batte non si distingue piu' dagli altri. */
     @Test
     fun `in ambient chi batte e' bianco`() {
         val radice = gonfia()
         mostraLeCoppie(radice, coppie, servingSide = 1, servingSlot = 1, ambient = true)
         assertEquals(
-            listOf(colore(R.color.text_on_watch), colore(R.color.text_secondary)),
+            listOf(colore(R.color.text_on_watch), colore(R.color.text_ambient)),
             colori(radice.findViewById(R.id.team1ServeNext)),
         )
     }
@@ -137,7 +137,7 @@ class SigleDelleCoppieTest {
         assertEquals(View.VISIBLE, sigle.visibility)
         // Dopo il primo game serve la coppia 2 col suo primo giocatore: Verdi.
         assertEquals("VER NER", sigle.text.toString())
-        assertEquals(colore(R.color.accent_default), colori(sigle).first())
+        assertEquals(colore(R.color.text_on_watch), colori(sigle).first())
         assertEquals(View.INVISIBLE, activity.findViewById<View>(R.id.team2ServeDot).visibility)
 
         viewModel.applyStateV2(statoPadel(game(1) + ScoringEvent.Point(1)).copy(hasClock = true, sportId = "football", servingSide = 0))

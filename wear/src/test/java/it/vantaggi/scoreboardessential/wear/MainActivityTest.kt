@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Looper
 import android.os.SystemClock
@@ -229,8 +228,8 @@ class MainActivityTest {
         viewModel.setTeamColor(2, 0xFFFFD600.toInt())
         idle()
 
-        assertEquals(0xFF4F4FA7.toInt(), (binding.team1Stripe.background as ColorDrawable).color)
-        assertEquals(0xFFFFD600.toInt(), (binding.team2Stripe.background as ColorDrawable).color)
+        assertEquals(0xFF4F4FA7.toInt(), (binding.team1Stripe.background as BarraDiSquadra).colore)
+        assertEquals(0xFFFFD600.toInt(), (binding.team2Stripe.background as BarraDiSquadra).colore)
         assertEquals(colore(R.color.text_on_watch), binding.team1Score.currentTextColor)
         assertEquals(colore(R.color.text_on_watch), binding.team2Score.currentTextColor)
     }
@@ -303,6 +302,28 @@ class MainActivityTest {
         idle()
 
         assertEquals("K 4:12", binding.keeperTimer.text.toString())
+    }
+
+    /** Scelta di Cioti (23 dicembre 2026): da fermo la K dice la durata che parte al tocco, in grigio. */
+    @Test
+    fun `il K fermo dice la durata scelta in grigio`() {
+        applica(stato(hasClock = true))
+        assertEquals("K 5:00", binding.keeperTimer.text.toString())
+        assertEquals(colore(R.color.text_secondary), binding.keeperTimer.currentTextColor)
+
+        viewModel.applyKeeperFromPhone(270_000L, running = false, durationMillis = 270_000L)
+        idle()
+        assertEquals("K 4:30", binding.keeperTimer.text.toString())
+    }
+
+    /** La durata arriva anche con lo stato: il messaggio del portiere puo' perdersi. */
+    @Test
+    fun `il K fermo prende la durata dallo stato del telefono`() {
+        applica(stato(hasClock = true).copy(keeperSeconds = 600L))
+        assertEquals("K 10:00", binding.keeperTimer.text.toString())
+
+        viewModel.toggleKeeperTimer()
+        assertEquals(KeeperTimerState.Running(600), viewModel.keeperTimer.value)
     }
 
     /** L8: l'anello aveva il massimo fisso a 300, e con 600 s restava pieno per cinque minuti. */

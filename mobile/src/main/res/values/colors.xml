@@ -7,39 +7,39 @@
         dell'orologio ha il suo colors.xml e qui non si tocca (G-7).
     -->
     <!-- Fondi: pagina, card, superficie rialzata (dialoghi, campi), hover. -->
-    <color name="background_canvas_standard">#0D0D0F</color>
-    <color name="background_surface_standard">#161618</color>
-    <color name="background_elevated_standard">#1E1E22</color>
-    <color name="state_hover_standard">#2A2A2E</color>
+    <color name="background_canvas_standard">#0F0D0C</color>
+    <color name="background_surface_standard">#1F1B19</color>
+    <color name="background_elevated_standard">#2A2522</color>
+    <color name="state_hover_standard">#3A332F</color>
     <!--
         Bordi della dashboard: servono a separare le card, non a farsi trovare. Contro i fondi
         valgono 1,1:1 e 1,4:1, quindi NON bastano come contorno di un comando o di un campo
         (WCAG 1.4.11 chiede 3:1): per quello c'e' border_strong.
     -->
-    <color name="border_group_standard">#1E1E22</color>
-    <color name="border_subtle_standard">#2A2A2E</color>
+    <color name="border_group_standard">#2E2926</color>
+    <color name="border_subtle_standard">#3A332F</color>
     <!--
         Contorno di campi e pulsanti secondari, una scelta dell'app e non della dashboard: la tinta
         del testo secondario scurita fino a 3,3:1 sulla superficie rialzata (3,6 sulla superficie,
         3,9 sul fondo). E' il ruolo colorOutline del tema.
     -->
-    <color name="border_strong_standard">#6E6E7E</color>
+    <color name="border_strong_standard">#8D857E</color>
     <!-- Testi: primario e secondario. La Constitution non ha un terzo livello leggibile (tolto in G-4). -->
-    <color name="text_primary_standard">#D1D1D8</color>
-    <color name="text_secondary_standard">#8A8A9A</color>
-    <!-- Marchio: l'unico accento del contorno. Il testo sopra il lime e' il fondo, mai il bianco (1,3:1). -->
-    <color name="accent_default_standard">#C8F135</color>
-    <color name="on_accent_standard">#0D0D0F</color>
+    <color name="text_primary_standard">#FFFFFF</color>
+    <color name="text_secondary_standard">#ABA39C</color>
+    <!-- L'accento e' l'inchiostro: il testo sopra e' il fondo. Il colore pieno e' solo delle squadre. -->
+    <color name="accent_default_standard">#FFFFFF</color>
+    <color name="on_accent_standard">#0F0D0C</color>
     <!-- Il campo di gioco: nel tema scuro nero puro e cifre bianche (DESIGN.md, Colori); i valori stanno piu' sotto. -->
-    <!-- Anello di fuoco: lime nel tema standard, bianco in quello ad alto contrasto (G-10). -->
+    <!-- Anello di fuoco: d'inchiostro, come l'accento. -->
     <color name="focus_ring_standard">@color/accent_default_standard</color>
-    <!-- Successo = lime, come nella dashboard. -->
-    <color name="status_success">@color/accent_default_standard</color>
-    <!-- Ciano: SOLO visualizzazioni e grafici (Cronaca, momentum), mai nel contorno dei comandi. -->
-    <color name="chart_2">#00E5FF</color>
+    <!-- Successo: un verde suo, da quando l'accento e' l'inchiostro. -->
+    <color name="status_success_standard">#5FCB86</color>
+    <!-- Il secondo dato dei grafici: il lato 2. -->
+    <color name="chart_2">@color/team_side_2</color>
     <color name="status_warning_standard">#E09A35</color>
     <!-- Errore: testo e icone su fondo e superficie (4,7:1 sulla superficie, 4,3:1 sulla rialzata). -->
-    <color name="status_error_standard">#E05252</color>
+    <color name="status_error_standard">#F2736B</color>
     <!-- Velo dei dialoghi: nero all'85%. -->
     <color name="scrim">#D9000000</color>
 
@@ -48,23 +48,31 @@
         ogni token dice il ruolo; l'origine (P, C, A) e i contrasti sono nella tabella del documento.
     -->
     <!-- text-disabled: solo etichette di comandi disattivati, sotto 4,5 per scelta della Constitution. -->
-    <color name="text_disabled_standard">#6B7077</color>
+    <color name="text_disabled_standard">#7D756F</color>
     <!-- status-info: avviso informativo, sempre con una parola o un'icona (mai solo la tinta). -->
     <color name="status_info_standard">#7FBDEA</color>
     <!-- status-*-subtle: fondo degli avvisi; l'etichetta e' il colore di stato, il testo e' text-primary. -->
-    <color name="status_success_subtle_standard">#15291F</color>
+    <color name="status_success_subtle_standard">#16291D</color>
     <color name="status_warning_subtle_standard">#2E2410</color>
-    <color name="status_error_subtle_standard">#2A1415</color>
+    <color name="status_error_subtle_standard">#331917</color>
     <color name="status_info_subtle_standard">#14262F</color>
     <!-- state-pressed: il testo primario al 12%, l'overlay delle righe premute col movimento ridotto. -->
-    <color name="state_pressed_standard">#1FD1D1D8</color>
-    <!-- chart-3, chart-4, chart-5: i lati 1 e 2 sono lime e ciano; questi servono dal terzo dato. -->
+    <color name="state_pressed_standard">#1FFFFFFF</color>
+    <!-- chart-3, chart-4, chart-5: i lati 1 e 2 hanno i colori delle squadre; questi servono dal terzo dato. -->
     <color name="chart_3">#F0A36B</color>
     <color name="chart_4">#D79BDB</color>
     <color name="chart_5">#A4A9B0</color>
 
     <!-- Cifre del punteggio e pallino del servizio: il bianco PURO, mai altrove (DESIGN.md, Colori). -->
     <color name="text_on_watch_standard">#FFFFFF</color>
+    <!-- Il foglio nero dei cartelli e il ferro (asta e anelli), uguale in ogni tema. -->
+    <color name="foglio_standard">#1B1816</color>
+    <color name="ferro">#8D857E</color>
+    <!-- Il nero dei fogli: la fascia del lato 2 e la sua testata. -->
+    <color name="fascia">#0B0B0B</color>
+    <!-- Gli anelli sul nero del gioco e la cifra di chi ha perso, sul foglio nero (11:1). -->
+    <color name="anelli_del_gioco">#DAD5D0</color>
+    <color name="cifra_di_chi_ha_perso">#CFC8C2</color>
     <!-- background-watch: il nero del gioco sul telefono e del quadrante. -->
     <color name="background_watch_standard">#000000</color>
 
@@ -78,46 +86,38 @@
     <!--
         CARTA (report PDF, G-8): gli stessi ruoli del tema scuro, nei valori chiari della Constitution.
         Sono alias dei valori del tema chiaro (colors_chiaro.xml): un valore solo, due usi.
-        Il PDF esce dal telefono e si stampa: pagina bianca, testo quasi nero, gruppi in un grigio
-        appena piu' scuro della carta. Il lime e il ciano di squadra non sono mai testo qui (1,31:1 e
-        1,54:1 sul bianco): sono barrette, scurite da TeamInk.graphicOnLight fino a 3:1.
-        Contrasti: testo primario 17,08:1 sulla carta e 15,65:1 sul gruppo; secondario 6,43:1 e 5,90:1.
+        Il PDF esce dal telefono e si stampa: pagina bianca, testo quasi nero. I colori di squadra non sono mai testo qui: riempiono i fogli e le barre.
+        Contrasti: testo primario 17,08:1 sulla carta; secondario 6,43:1.
     -->
     <!-- background-canvas su carta. -->
-    <color name="background_canvas_print">@color/background_canvas_chiaro</color>
-    <!-- background-surface su carta: il gruppo tonale. -->
-    <color name="background_surface_print">@color/background_surface_chiaro</color>
-    <!-- border-group su carta: la linea sottile fra le righe e il bordo del gruppo (decorativa). -->
-    <color name="border_subtle_print">@color/border_subtle_chiaro</color>
+    <color name="background_canvas_print">#FFFFFF</color>
     <!-- text-primary su carta. -->
     <color name="text_primary_print">@color/text_primary_chiaro</color>
     <!-- text-secondary su carta: didascalie e stati vuoti. -->
     <color name="text_secondary_print">@color/text_secondary_chiaro</color>
 
     <!--
-        Colori predefiniti delle squadre (G-6, decisione G2): lato 1 lime e lato 2 ciano, gli stessi della
-        Cronaca e della dashboard di Padel Elite. Restano personalizzabili: contano solo finche' l'utente
-        non sceglie un colore (le preferenze salvano solo la scelta), e TeamInk garantisce il contrasto
-        di cio' che sta sopra. I colori Street non ci sono piu': l'ultimo uso, l'icona dell'app, e' passato
-        ai token con G-9 (fondo background_canvas_standard, colonne accent_default_standard e text_primary_standard).
+        Colori predefiniti delle squadre: lato 1 arancio e lato 2 celeste, i due fogli dell'icona. Restano
+        personalizzabili: contano solo finche' l'utente non sceglie un colore (le preferenze salvano solo la
+        scelta), e TeamInk garantisce il contrasto di cio' che sta sopra.
     -->
-    <color name="team_side_1">@color/accent_default_standard</color>
-    <color name="team_side_2">@color/chart_2</color>
+    <color name="team_side_1">#FF8A1F</color>
+    <color name="team_side_2">#86CDF2</color>
 
     <!--
         Colori di squadra user-1..user-8 (UI Constitution, UserColors; PR 6, bozza B scelta dal
         proprietario il 31 ottobre 2026): gli otto cerchi del dialogo del colore, prima della ruota (che
         resta dietro "Altro colore"). Sono quelli del sistema, nel suo ordine, con un cambio solo: i due
-        predefiniti dei lati vengono per primi, e il ciano del lato 2 prende il posto del verde acqua
+        predefiniti dei lati vengono per primi, e il celeste del lato 2 prende il posto del verde acqua
         (#2EC4B6), della stessa famiglia. Uguali in ogni tema; testo nero sopra (TeamInk), contorno di
         border_strong sulle superfici chiare (i cerchi lo hanno gia').
     -->
     <color name="user_1">@color/team_side_1</color>
     <color name="user_2">@color/team_side_2</color>
-    <color name="user_3">#4DA3FF</color>
-    <color name="user_4">#FF7A59</color>
-    <color name="user_5">#F15BB5</color>
-    <color name="user_6">#FFBE0B</color>
-    <color name="user_7">#A78BFA</color>
-    <color name="user_8">#F2F2F2</color>
+    <color name="user_3">#E5383B</color>
+    <color name="user_4">#FFC21A</color>
+    <color name="user_5">#3FBF6B</color>
+    <color name="user_6">#3D6FE0</color>
+    <color name="user_7">#F07ABF</color>
+    <color name="user_8">#FFFFFF</color>
 </resources>

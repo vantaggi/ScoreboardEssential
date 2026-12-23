@@ -26,7 +26,7 @@ android {
         // (l'esenzione Wear vale solo per il salto ad API 36 richiesto al telefono).
         targetSdk 35
         // Wear version codes use a 2000+ offset so they never collide with the phone APK.
-        versionCode 2002
+        versionCode 2003
         versionName "1.0.0"
     }
 
@@ -58,12 +58,17 @@ android {
             includeAndroidResources = true
         }
         unitTests.all {
+            // Come in :mobile: con i test a fotogrammi i 512 MB predefiniti finiscono (OutOfMemoryError).
+            maxHeapSize = "2g"
             // Nel log della CI il messaggio dell'asserzione, non solo file e riga: il rapporto
             // dei test e' un artefatto che dal container non si scarica.
             testLogging {
                 exceptionFormat "full"
             }
         }
+    }
+    sourceSets {
+        main.res.srcDirs += rootProject.ext.marchio
     }
     buildFeatures {
         buildConfig true
@@ -103,6 +108,19 @@ if (project.hasProperty("play")) {
                 }
             }
             tasks.matching { it.name in ["assembleRelease", "bundleRelease"] }.configureEach { dependsOn(controllo) }
+            // Il nome si controlla sul pacchetto finito: li' si vede quale marchio c'e' davvero dentro.
+            def apk = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK.INSTANCE)
+            def aab = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.BUNDLE.INSTANCE)
+            def marchioApk = tasks.register("controllaMarchioApk") {
+                inputs.dir(apk)
+                doLast { fileTree(apk).matching { include "**/*.apk" }.each { rootProject.ext.controllaMarchio(it) } }
+            }
+            def marchioAab = tasks.register("controllaMarchioAab") {
+                inputs.file(aab)
+                doLast { rootProject.ext.controllaMarchio(aab.get().asFile) }
+            }
+            tasks.matching { it.name == "assembleRelease" }.configureEach { dependsOn(marchioApk) }
+            tasks.matching { it.name == "bundleRelease" }.configureEach { dependsOn(marchioAab) }
         }
     }
 }

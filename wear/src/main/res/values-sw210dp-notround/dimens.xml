@@ -11,7 +11,7 @@
 
     <dimen name="face_dot_inset">16dp</dimen>
     <dimen name="face_digits_outer">14dp</dimen>
-    <dimen name="face_stripe_inset">45dp</dimen>
+    <dimen name="face_stripe_inset">37dp</dimen>
 
     <!-- Liste del polso: sw210dp le darebbe le misure del tondo, qui tornano quelle del quadrato. -->
     <dimen name="lista_margine_lati">8dp</dimen>

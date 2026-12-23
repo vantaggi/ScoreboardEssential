@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    La Cronaca (G-5). Il compito: capire com'e' andata la partita. Il valore: il tabellone dei set, in
-    cima. Fino a sei gruppi tonali nell'ordine della dashboard, solo quelli che hanno dati (passo 5 della
-    revisione dei menu); righe e linee rientrate dentro i gruppi, nessuna card e nessuna ombra. I colori sono solo ruoli elite_*; lo sfondo
-    e' quello del tema (background-canvas), senza dipingerlo una seconda volta.
+    La Cronaca. Il compito: capire com'e' andata la partita. Il valore: il tabellone dei set, in cima. Fino a
+    sei sezioni nell'ordine della dashboard, solo quelle che hanno dati; lo sfondo e' quello del tema.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -18,7 +16,9 @@
         android:id="@+id/toolbar"
         style="@style/Widget.App.Toolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
+        android:layout_height="wrap_content"
+        android:minHeight="?attr/actionBarSize"
+        android:paddingBottom="@dimen/space_8"
         app:subtitleTextColor="@color/text_secondary"
         app:title="@string/chronicle_title" />
 
@@ -39,6 +39,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:visibility="gone"
+                app:emptyAction="@string/chronicle_back"
+                app:emptyIcon="@drawable/ic_warning"
                 app:emptyReason="@string/chronicle_unavailable_reason"
                 app:emptyTitle="@string/chronicle_unavailable" />
 
@@ -48,6 +50,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
+                android:paddingTop="@dimen/space_16"
                 android:visibility="gone">
 
                 <include

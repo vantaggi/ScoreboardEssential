@@ -11,11 +11,6 @@
     <!-- radius-control (le righe) e radius-surface (il gruppo), gli stessi del telefono. -->
     <dimen name="radius_control">8dp</dimen>
     <dimen name="radius_surface">14dp</dimen>
-    <!-- La linea sottile fra le righe di un gruppo. -->
-    <dimen name="border_width">1dp</dimen>
-    <!-- La corsa di una cifra che rotola: un quarto dell'altezza della sua scatola, la meta' del
-         telefono (50%): sull'orologio il movimento e' piu' breve (wearable.md). -->
-    <fraction name="number_roll_travel">25%</fraction>
 
     <!-- icon-compact, icon-standard, icon-prominent: le tre misure delle icone, le stesse del telefono. -->
     <dimen name="icon_compact">16dp</dimen>
@@ -59,9 +54,9 @@
     <dimen name="face_digits_outer">24dp</dimen>
 
     <!-- La striscia di squadra e il suo scarto dal bordo, centrata sotto la colonna delle cifre. -->
-    <dimen name="face_stripe_width">28dp</dimen>
+    <dimen name="face_stripe_width">40dp</dimen>
     <dimen name="face_stripe_height">4dp</dimen>
-    <dimen name="face_stripe_inset">44dp</dimen>
+    <dimen name="face_stripe_inset">38dp</dimen>
 
     <!-- Il bersaglio inferiore: il menu, e per 8s dopo un gol CHI?. -->
     <dimen name="face_menu_inset">24dp</dimen>
@@ -82,14 +77,24 @@
          punteggio sbagliato. Non e' un testo da leggere ingrandito: e' gia' la cosa piu' grande
          dello schermo, e a ingrandirsi sono gli altri livelli. -->
     <dimen name="face_score_text_size">58dp</dimen>
+    <!-- Col cronometro (calcio) sopra le cifre non ci sono le sigle: il numero prende anche quello spazio. -->
+    <dimen name="face_score_text_size_cronometro">66dp</dimen>
+    <!-- Dove comincia il foglio della cifra, dal bordo alto del lato: sotto le sigle nella racchetta, quasi in
+         cima col cronometro. In basso arriva alla fine della fascia, quindi la cifra sta vicino alla barretta. -->
+    <dimen name="face_foglio_alto">15dp</dimen>
+    <dimen name="face_foglio_alto_cronometro">4dp</dimen>
+    <!-- Il bordo del foglio in volo: 1dp, la meta' del telefono. -->
+    <dimen name="foglio_in_volo_bordo">1dp</dimen>
+    <!-- In ambient la cifra e' solo il suo contorno: pochi pixel accesi. -->
+    <dimen name="face_contorno_ambient">1dp</dimen>
     <!-- Cronometro e portiere a misura fissa, come le cifre: in sp il carattere di sistema grande
-         (fino a 1,24) allargava il gruppo fino all'anello del portiere. 18dp e non piu' 20: a 20 il
-         primo carattere del cronometro entrava nell'anello anche a misura normale. -->
-    <dimen name="face_context_text_size">18dp</dimen>
-    <dimen name="face_keeper_text_size">14dp</dimen>
+         (fino a 1,24) allargava il gruppo fino all'anello del portiere. 16dp e 13dp in Inter: piu'
+         grandi, il primo carattere del cronometro entra nell'anello. -->
+    <dimen name="face_context_text_size">16dp</dimen>
+    <dimen name="face_keeper_text_size">13dp</dimen>
     <dimen name="face_detail_text_size">13sp</dimen>
 
-    <!-- La riga di stato: dimensione massima e altezza fissa; sotto, l'autoSize arriva a 10sp. -->
+    <!-- La riga di stato: dimensione massima e altezza fissa; l'autoSize puo' scendere a 10sp, ma nessuna frase di oggi scende sotto i 12dp. -->
     <dimen name="wear_hint_text_size">12sp</dimen>
     <dimen name="wear_hint_height">16dp</dimen>
 
@@ -106,6 +111,10 @@
     -->
     <dimen name="lista_margine_lati">10dp</dimen>
     <dimen name="lista_margine_alto">16dp</dimen>
+    <!-- Il titolo di una lista sta dove il tondo e' stretto: questo rientro, in piu' del margine dei lati,
+         fa andare a capo una domanda lunga dentro il cerchio invece di tagliarla. L'avviso sta piu' in basso. -->
+    <dimen name="lista_titolo_rientro">30dp</dimen>
+    <dimen name="lista_avviso_rientro">16dp</dimen>
     <dimen name="lista_margine_basso">70dp</dimen>
     <dimen name="voce_padding_verticale">4dp</dimen>
     <bool name="voce_rientro_angolo">false</bool>
@@ -121,6 +130,8 @@
     <dimen name="team_bar_height">24dp</dimen>
     <!-- La barra sotto il titolo del marcatore: corta e orizzontale, nel colore di chi ha segnato. -->
     <dimen name="team_bar_title_width">28dp</dimen>
+    <!-- Il vuoto fra i due tratti della barra del lato 2: la forma dice il lato anche senza il colore. -->
+    <dimen name="team_bar_gap">4dp</dimen>
 
     <!-- Una riga toccabile delle liste del polso: 52dp, il minimo sicuro col polso in movimento. -->
     <dimen name="lista_riga_minima">52dp</dimen>
@@ -132,6 +143,9 @@
     <!-- La capsula CHI? del marcatore: l'aria ai lati della parola. 11dp e non 12: con "Who?" sul tondo
          da 192dp gli angoli della capsula restavano a 2,9dp dall'anello del portiere (GeometriaDelPolsoTest). -->
     <dimen name="face_chi_padding">11dp</dimen>
+    <!-- In dp come gli altri testi a misura fissa del quadrante: la capsula e' alta 20dp e col carattere
+         di sistema grande la parola toccava il bordo. -->
+    <dimen name="face_chi_text_size">13dp</dimen>
     <!-- La K del portiere: quanto sta staccata dal centro del quadrante. -->
     <dimen name="face_keeper_k_gap">5dp</dimen>
 </resources>

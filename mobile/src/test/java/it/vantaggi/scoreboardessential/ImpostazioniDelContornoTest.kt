@@ -2,18 +2,20 @@ package it.vantaggi.scoreboardessential
 
 import android.content.Context
 import android.view.ContextThemeWrapper
+import android.view.LayoutInflater
+import android.view.View
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.android.material.shape.MaterialShapeDrawable
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.core.TeamInk
-import it.vantaggi.scoreboardessential.utils.anteprimaDiSquadra
-import it.vantaggi.scoreboardessential.utils.etichettaDiSquadra
+import it.vantaggi.scoreboardessential.ui.MatchSettingsActivity
+import it.vantaggi.scoreboardessential.ui.mostraIlFoglio
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.annotation.Config
 
 /**
@@ -55,33 +57,34 @@ class ImpostazioniDelContornoTest {
         assertTrue(sportRulesLine(base, SportRegistry.TENNIS).contains("Best of ${tennis.sets} sets"))
     }
 
-    // Anteprima 96x64 nel colore che si muove: il testo sopra e' quello che ci andra' davvero.
+    /** Rosso se il foglio in mostra scrive il nome in un inchiostro che sul suo colore non si legge. */
     @Test
-    @Config(qualifiers = "it")
-    fun `l'anteprima scrive 12 e il nome con l'inchiostro del colore`() {
-        val anteprima = TextView(tema)
+    fun `il foglio in mostra scrive il nome con l'inchiostro del colore`() {
+        val chiaro = ContextThemeWrapper(base, R.style.Theme_ScoreboardEssential)
+        chiaro.theme.applyStyle(R.style.ThemeOverlay_App_Chiaro, true)
+        val foglio = LayoutInflater.from(chiaro).inflate(R.layout.view_foglio_squadra, null)
+        val nome = foglio.findViewById<TextView>(R.id.foglio_nome)
 
-        anteprima.anteprimaDiSquadra(giallo, "Rossi")
-        assertEquals("12\nRossi", anteprima.text.toString())
-        assertEquals(TeamInk.NERO, anteprima.currentTextColor)
-        assertEquals(giallo, (anteprima.background as MaterialShapeDrawable).fillColor?.defaultColor)
+        foglio.mostraIlFoglio("Rossi", giallo, 1)
+        assertEquals("Rossi", nome.text.toString())
+        assertEquals(TeamInk.NERO, nome.currentTextColor)
 
-        anteprima.anteprimaDiSquadra(bluNotte, "Blu")
-        assertEquals(TeamInk.BIANCO, anteprima.currentTextColor)
-        assertEquals(bluNotte, (anteprima.background as MaterialShapeDrawable).fillColor?.defaultColor)
-        assertTrue(TeamInk.contrast(anteprima.currentTextColor, bluNotte) >= 4.5)
+        foglio.mostraIlFoglio("Blu", bluNotte, 2)
+        assertEquals(TeamInk.BIANCO, nome.currentTextColor)
+        assertTrue(TeamInk.contrast(nome.currentTextColor, bluNotte) >= 4.5)
     }
 
-    // Un blu notte sulla scheda rialzata fa 1,2:1: senza bordo l'etichetta e' una macchia nel grigio.
+    /** Rosso se le tre scelte dell'aspetto non dicono a TalkBack quale e' in uso, o se ce n'e' piu' d'una. */
     @Test
-    fun `l'etichetta scura prende il contorno e quella chiara no`() {
-        val scura = TextView(tema).apply { etichettaDiSquadra(bluNotte) }
-        val chiara = TextView(tema).apply { etichettaDiSquadra(giallo) }
-
-        val bordoScura = (scura.background as MaterialShapeDrawable).strokeWidth
-        val bordoChiara = (chiara.background as MaterialShapeDrawable).strokeWidth
-        assertTrue("blu notte senza contorno", bordoScura > 0f)
-        assertEquals("il giallo non ne ha bisogno", 0f, bordoChiara, 0f)
-        assertEquals(base.getColor(R.color.text_secondary), (scura.background as MaterialShapeDrawable).strokeColor?.defaultColor)
+    fun `dell'aspetto ne e' in uso uno solo`() {
+        val schermata = Robolectric.buildActivity(MatchSettingsActivity::class.java).setup().get()
+        val caselle = listOf(R.id.appearance_light, R.id.appearance_dark, R.id.appearance_system)
+        val inUso =
+            caselle.map {
+                val nodo = schermata.findViewById<View>(it).createAccessibilityNodeInfo()
+                assertTrue(nodo.isCheckable)
+                nodo.isChecked
+            }
+        assertEquals(listOf(true, false, false), inUso)
     }
 }

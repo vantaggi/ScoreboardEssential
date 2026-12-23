@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     ease-standard della UI Constitution, cubic-bezier(0.2, 0, 0, 1): la curva di tutto cio' che non
-    deve rimbalzare (opacita', colore, la corsa di una cifra). Il numero che rotola la usa insieme a
-    duration_standard.
+    deve rimbalzare (opacita', colore, la corsa di una cifra). La cifra che gira la usa con
+    duration_flip.
 -->
 <pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
     android:controlX1="0.2"

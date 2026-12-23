@@ -48,7 +48,7 @@ android {
         buildConfigField "boolean", "FUNZIONI_EXTRA", "${!perPlay}"
         minSdk 30
         targetSdk 36
-        versionCode 2
+        versionCode 3
         versionName "1.0.0"
 
         testInstrumentationRunner "it.vantaggi.scoreboardessential.ProvaRunner"
@@ -102,6 +102,7 @@ android {
 
 
     sourceSets {
+        main.res.srcDirs += rootProject.ext.marchio
         // MigrationTestHelper cerca gli schemi fra gli ASSET. Sotto Robolectric gli
         // asset visibili sono quelli dell'app, non quelli del source set di test:
         // vanno quindi agganciati alla variante debug (pochi KB, mai in release).
@@ -158,6 +159,19 @@ if (project.hasProperty("play")) {
                 }
             }
             tasks.matching { it.name in ["assembleRelease", "bundleRelease"] }.configureEach { dependsOn(controllo) }
+            // Il nome si controlla sul pacchetto finito: li' si vede quale marchio c'e' davvero dentro.
+            def apk = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK.INSTANCE)
+            def aab = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.BUNDLE.INSTANCE)
+            def marchioApk = tasks.register("controllaMarchioApk") {
+                inputs.dir(apk)
+                doLast { fileTree(apk).matching { include "**/*.apk" }.each { rootProject.ext.controllaMarchio(it) } }
+            }
+            def marchioAab = tasks.register("controllaMarchioAab") {
+                inputs.file(aab)
+                doLast { rootProject.ext.controllaMarchio(aab.get().asFile) }
+            }
+            tasks.matching { it.name == "assembleRelease" }.configureEach { dependsOn(marchioApk) }
+            tasks.matching { it.name == "bundleRelease" }.configureEach { dependsOn(marchioAab) }
         }
     }
 }

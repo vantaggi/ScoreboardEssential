@@ -16,7 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputEditText
 import it.vantaggi.scoreboardessential.database.AppDatabase
@@ -27,6 +27,7 @@ import it.vantaggi.scoreboardessential.repository.PlayerRepository
 import it.vantaggi.scoreboardessential.ui.EmptyStateView
 import it.vantaggi.scoreboardessential.ui.InsetDividerDecoration
 import it.vantaggi.scoreboardessential.ui.statistics.StatisticsViewModel
+import it.vantaggi.scoreboardessential.utils.RoleUtils
 import it.vantaggi.scoreboardessential.views.PlayersManagementViewModelFactory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -35,15 +36,17 @@ class PlayersManagementActivity : AppCompatActivity() {
     private lateinit var viewModel: PlayersManagementViewModel
     private lateinit var recyclerView: RecyclerView
     private lateinit var adapter: PlayersManagementAdapter
-    private lateinit var fab: FloatingActionButton
+    private lateinit var fab: ExtendedFloatingActionButton
     private lateinit var emptyState: EmptyStateView
     private lateinit var playersGroup: View
     private lateinit var rolesFilterChipGroup: ChipGroup
     private lateinit var rolesFilter: View
+    private lateinit var searchLayout: View
     private var searchQuery: String = ""
 
     // L'ultimo elenco arrivato dal ViewModel: la ricerca lo rifiltra senza aprire un'altra raccolta.
     private var ultimi: List<PlayerWithRoles> = emptyList()
+    private var ciSonoRuoli = false
 
     /**
      * Lo sport attivo conta i gol (il calcio): solo allora ci sono gol, ruoli e i loro filtri. Si legge
@@ -115,7 +118,7 @@ class PlayersManagementActivity : AppCompatActivity() {
     private fun mostraLoSport(gol: Boolean) {
         contaIGol = gol
         adapter.contaIGol = gol
-        rolesFilter.visibility = if (gol && viewModel.allRoles.value.isNotEmpty()) View.VISIBLE else View.GONE
+        ciSonoRuoli = viewModel.allRoles.value.isNotEmpty()
         if (!gol) {
             viewModel.setRoleFilter(null)
             if (viewModel.sortOrder == SortOrder.GOALS_DESC) viewModel.sortByName()
@@ -131,6 +134,7 @@ class PlayersManagementActivity : AppCompatActivity() {
         playersGroup = findViewById(R.id.players_group)
         rolesFilterChipGroup = findViewById(R.id.roles_filter_chip_group)
         rolesFilter = findViewById(R.id.roles_filter_scrollview)
+        searchLayout = findViewById(R.id.players_search_layout)
         findViewById<TextInputEditText>(R.id.players_search_edit).doAfterTextChanged { testo ->
             searchQuery = testo?.toString().orEmpty()
             mostra()
@@ -159,6 +163,7 @@ class PlayersManagementActivity : AppCompatActivity() {
                     addEditPlayerResultLauncher.launch(intent)
                 },
                 contaIGol = contaIGol,
+                onElimina = ::elimina,
             )
         recyclerView.adapter = adapter
         recyclerView.layoutManager = LinearLayoutManager(this)
@@ -173,17 +178,21 @@ class PlayersManagementActivity : AppCompatActivity() {
             }
         }
 
+        lifecycleScope.launch { viewModel.caricati.collect { mostra() } }
+
         lifecycleScope.launch {
             viewModel.allRoles.collect { roles ->
                 setupRoleFilterChips(roles)
-                rolesFilter.visibility = if (contaIGol && roles.isNotEmpty()) View.VISIBLE else View.GONE
+                ciSonoRuoli = roles.isNotEmpty()
+                mostra()
             }
         }
     }
 
     /** L'elenco filtrato dalla ricerca, o lo stato vuoto. */
     private fun mostra() {
-        val trovati = PlayersManagementViewModel.cerca(ultimi, searchQuery, conRuoli = contaIGol)
+        if (!viewModel.caricati.value) return
+        val trovati = PlayersManagementViewModel.cerca(ultimi, searchQuery, conRuoli = contaIGol) { RoleUtils.nome(this, it) }
         adapter.submitList(trovati)
         mostraElencoOVuoto(trovati.isEmpty())
     }
@@ -202,11 +211,17 @@ class PlayersManagementActivity : AppCompatActivity() {
             emptyState.setMessage(getString(R.string.no_players_yet), getString(R.string.no_players_hint))
         }
         emptyState.actionButton.visibility = if (filtrato) View.GONE else View.VISIBLE
+        // Senza nessun giocatore non c'e' niente da cercare ne' da filtrare: resta solo la strada per aggiungerne.
+        val nessuno = vuoto && !filtrato
+        searchLayout.visibility = if (nessuno) View.GONE else View.VISIBLE
+        rolesFilter.visibility = if (!nessuno && contaIGol && ciSonoRuoli) View.VISIBLE else View.GONE
         // Un primario per volta: con lo stato vuoto e il suo bottone, il FAB sta nascosto.
-        if (vuoto && !filtrato) fab.hide() else fab.show()
+        if (nessuno) fab.hide() else fab.show()
     }
 
     private fun setupRoleFilterChips(roles: List<Role>) {
+        // Prima di svuotare: togliere il chip scelto vale come «nessuna scelta», e azzerava il filtro.
+        rolesFilterChipGroup.setOnCheckedStateChangeListener(null)
         rolesFilterChipGroup.removeAllViews()
 
         val inflater = layoutInflater
@@ -217,7 +232,8 @@ class PlayersManagementActivity : AppCompatActivity() {
                 text = getString(R.string.filter_all)
                 id = View.generateViewId()
                 isCheckable = true
-                isChecked = true
+                // Dopo una rotazione il filtro resta nel ViewModel: la spunta va sul suo, non sempre su «Tutti».
+                isChecked = viewModel.selectedRoleFilter.value == null
             }
         rolesFilterChipGroup.addView(allChip)
 
@@ -225,10 +241,11 @@ class PlayersManagementActivity : AppCompatActivity() {
         roles.forEach { role ->
             val chip =
                 (inflater.inflate(R.layout.item_chip_filter, rolesFilterChipGroup, false) as Chip).apply {
-                    text = role.name
+                    text = RoleUtils.nome(this@PlayersManagementActivity, role.name)
                     id = View.generateViewId()
                     tag = role.roleId
                     isCheckable = true
+                    isChecked = viewModel.selectedRoleFilter.value == role.roleId
                 }
             rolesFilterChipGroup.addView(chip)
         }
@@ -263,19 +280,24 @@ class PlayersManagementActivity : AppCompatActivity() {
                     viewHolder: RecyclerView.ViewHolder,
                     direction: Int,
                 ) {
-                    val playerWithRoles = adapter.currentList[viewHolder.adapterPosition]
-                    viewModel.deletePlayer(playerWithRoles)
-                    Snackbar
-                        .make(
-                            recyclerView,
-                            getString(R.string.player_deleted_named, playerWithRoles.player.playerName),
-                            Snackbar.LENGTH_LONG,
-                        ).setAction(R.string.undo) {
-                            viewModel.restorePlayer(playerWithRoles.player, playerWithRoles.roles.map { it.roleId })
-                        }.show()
+                    // La riga puo' essere uscita dall'elenco mentre lo scorrimento finiva: non c'e' piu' niente da togliere.
+                    adapter.currentList.getOrNull(viewHolder.adapterPosition)?.let(::elimina)
                 }
             }
         ItemTouchHelper(swipeHandler).attachToRecyclerView(recyclerView)
+    }
+
+    /** Elimina un giocatore, con Annulla: lo scorrimento della riga e l'azione «Elimina» di TalkBack. */
+    private fun elimina(playerWithRoles: PlayerWithRoles) {
+        viewModel.deletePlayer(playerWithRoles)
+        Snackbar
+            .make(
+                recyclerView,
+                getString(R.string.player_deleted_named, playerWithRoles.player.playerName),
+                Snackbar.LENGTH_LONG,
+            ).setAction(R.string.undo) {
+                viewModel.restorePlayer(playerWithRoles.player, playerWithRoles.roles.map { it.roleId })
+            }.show()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

@@ -1,6 +1,7 @@
 package it.vantaggi.scoreboardessential.utils
 
 import android.content.Context
+import android.content.Intent
 import android.view.ContextThemeWrapper
 import android.view.View
 import android.widget.LinearLayout
@@ -19,6 +20,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -74,8 +76,9 @@ class MatchReportUtilsTest {
     fun `un gol non attribuito non finisce nel tabellino sotto il nome della squadra`() {
         val view = MatchReportUtils.buildReportView(context, report(listOf(puntoDiSquadra("SQUADRA1"))), attributesScorer = true)
 
-        val tabellino = view.findViewById<LinearLayout>(R.id.pdf_scorers_list)
-        assertEquals(listOf(context.getString(R.string.report_pdf_no_scorers)), testi(tabellino))
+        listOf(R.id.pdf_team1_scorers_list, R.id.pdf_team2_scorers_list).forEach {
+            assertEquals(listOf(context.getString(R.string.report_pdf_no_scorers)), testi(view.findViewById(it)))
+        }
     }
 
     @Test
@@ -83,7 +86,7 @@ class MatchReportUtilsTest {
         val punti = List(3) { puntoDiSquadra("SQUADRA1") }
         val view = MatchReportUtils.buildReportView(context, report(punti), attributesScorer = false)
 
-        listOf(R.id.pdf_formations_title, R.id.pdf_formations, R.id.pdf_scorers_title, R.id.pdf_scorers_list).forEach {
+        listOf(R.id.pdf_formations_title, R.id.pdf_formations, R.id.pdf_scorers_title, R.id.pdf_scorers).forEach {
             assertEquals(context.resources.getResourceEntryName(it), View.GONE, view.findViewById<View>(it).visibility)
         }
     }
@@ -104,8 +107,10 @@ class MatchReportUtilsTest {
 
     private val pdf get() = File(context.cacheDir, "match_report.pdf")
 
+    /** Rosso anche se oggetto e testo tornano fissi nel codice: l'oggetto era in inglese e il testo in italiano, sempre. */
     @Test
-    fun `se il PDF si scrive si condivide`() {
+    @Config(qualifiers = "it")
+    fun `se il PDF si scrive si condivide, con oggetto e testo nella lingua in uso`() {
         // FileProvider confronta i percorsi cercando '/': su un host Windows non trova mai la
         // radice della cache e lancia. Il caso si prova solo dove il separatore e' quello Android.
         assumeTrue(File.separatorChar == '/')
@@ -114,6 +119,8 @@ class MatchReportUtilsTest {
 
         assertNotNull(intent)
         assertEquals(3L, pdf.length())
+        assertEquals("Report partita: SQUADRA1 - SQUADRA2", intent!!.getStringExtra(Intent.EXTRA_SUBJECT))
+        assertEquals("Ecco il report della partita tra SQUADRA1 e SQUADRA2.", intent.getStringExtra(Intent.EXTRA_TEXT))
     }
 
     @Test

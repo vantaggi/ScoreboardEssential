@@ -31,6 +31,7 @@
         <item name="colorTextSecondary">@color/text_secondary_standard</item>
         <item name="colorTextDisabled">@color/text_disabled_standard</item>
         <item name="colorOnAccent">@color/on_accent_standard</item>
+        <item name="colorStatusSuccess">@color/status_success_standard</item>
         <item name="colorStatusWarning">@color/status_warning_standard</item>
         <item name="colorStatusError">@color/status_error_standard</item>
         <item name="colorStatusInfo">@color/status_info_standard</item>
@@ -43,11 +44,15 @@
         <item name="colorAccentDefault">@color/accent_default_standard</item>
         <item name="colorBackgroundWatch">@color/background_watch_standard</item>
         <item name="colorTextOnWatch">@color/text_on_watch_standard</item>
+        <!-- I cartelli: fogli neri nel tema scuro, pieni del colore nel chiaro (ThemeOverlay.App.Chiaro). -->
+        <item name="colorFoglio">@color/foglio_standard</item>
+        <item name="cartelliPieni">false</item>
+        <item name="bordoDelFoglio">0dp</item>
+        <item name="temaDelGioco">@style/ThemeOverlay.App.Gioco</item>
         <!--
-            Colori di Padel Elite (DESIGN.md, pista "Coerenza con Padel Elite", G-0). Il lime e' l'unico
-            accento: sopra il lime il testo e' il fondo #0D0D0F (14,9:1), mai il bianco (1,3:1). Il ciano
-            della dashboard vive solo nei grafici e non ha un ruolo qui: un secondo accento nel contorno
-            sarebbe un'invenzione dell'app.
+            L'accento e' l'inchiostro (DESIGN.md, "I cartelli"): bianco sullo scuro, quasi nero sul chiaro, col testo
+            del fondo sopra. Il colore pieno appartiene alle due squadre: un comando colorato sembrerebbe di una
+            delle due.
         -->
         <item name="colorPrimary">?attr/colorAccentDefault</item>
         <item name="colorOnPrimary">?attr/colorOnAccent</item>
@@ -62,8 +67,8 @@
         <item name="colorOnSurfaceVariant">?attr/colorTextSecondary</item>
         <!--
             Niente tinta di elevazione (G-3). Material 3 mescola colorPrimary nelle superfici sollevate
-            (dialoghi, fogli, card): con il lime il fondo del dialogo diventava verde oliva invece di
-            background-elevated (#1E1E22). Le superfici si alzano di tono coi token, mai di tinta; lo
+            (dialoghi, fogli, card): un fondo mescolato con l'accento non sarebbe piu'
+            background-elevated. Le superfici si alzano di tono coi token, mai di tinta; lo
             ripetono gli overlay dei dialoghi, che hanno il loro tema.
         -->
         <item name="elevationOverlayEnabled">false</item>
@@ -77,6 +82,7 @@
         <item name="colorOnBackground">?attr/colorTextPrimary</item>
         <item name="colorPrimaryContainer">?attr/colorBackgroundElevated</item>
         <item name="colorOnPrimaryContainer">?attr/colorTextPrimary</item>
+        <item name="android:textColorHighlight">@color/testo_selezionato</item>
         <item name="colorSecondaryContainer">?attr/colorBackgroundElevated</item>
         <item name="colorOnSecondaryContainer">?attr/colorTextPrimary</item>
         <!-- Terzo accento: non esiste in Padel Elite, il ruolo segue il testo primario. -->
@@ -251,6 +257,7 @@
         <item name="colorTextSecondary">@color/text_secondary_chiaro</item>
         <item name="colorTextDisabled">@color/text_disabled_chiaro</item>
         <item name="colorOnAccent">@color/on_accent_chiaro</item>
+        <item name="colorStatusSuccess">@color/status_success_chiaro</item>
         <item name="colorStatusWarning">@color/status_warning_chiaro</item>
         <item name="colorStatusError">@color/status_error_chiaro</item>
         <item name="colorStatusInfo">@color/status_info_chiaro</item>
@@ -263,6 +270,8 @@
         <item name="colorAccentDefault">@color/accent_default_chiaro</item>
         <item name="colorBackgroundWatch">@color/background_watch_chiaro</item>
         <item name="colorTextOnWatch">@color/text_on_watch_chiaro</item>
+        <item name="colorFoglio">@color/foglio_chiaro</item>
+        <item name="cartelliPieni">true</item>
         <!-- I colori del framework che la base scura fissa chiari: senza questi i campi scrivono bianco su bianco. -->
         <item name="android:textColorPrimary">?attr/colorTextPrimary</item>
         <item name="android:textColorSecondary">?attr/colorTextSecondary</item>
@@ -296,6 +305,7 @@
         <item name="colorTextSecondary">@color/text_secondary_alto_contrasto</item>
         <item name="colorTextDisabled">@color/text_disabled_alto_contrasto</item>
         <item name="colorOnAccent">@color/on_accent_alto_contrasto</item>
+        <item name="colorStatusSuccess">@color/status_success_alto_contrasto</item>
         <item name="colorStatusWarning">@color/status_warning_alto_contrasto</item>
         <item name="colorStatusError">@color/status_error_alto_contrasto</item>
         <item name="colorStatusInfo">@color/status_info_alto_contrasto</item>
@@ -305,7 +315,35 @@
         <item name="colorStatusInfoSubtle">@color/status_info_subtle_alto_contrasto</item>
         <item name="colorStatePressed">@color/state_pressed_alto_contrasto</item>
         <item name="colorFocusRing">@color/focus_ring_alto_contrasto</item>
+        <item name="colorFoglio">@color/foglio_alto_contrasto</item>
+        <item name="bordoDelFoglio">@dimen/bordo_del_foglio_alto_contrasto</item>
+        <!-- Il gioco e' gia' sul nero e coi colori dell'alto contrasto: niente overlay del tema scuro. -->
+        <item name="temaDelGioco">@style/ThemeOverlay.App.Gioco.AltoContrasto</item>
     </style>
+
+    <!--
+        La schermata di gioco sta sempre sul nero, in ogni tema: la barra e la striscia prendono i ruoli del
+        tema scuro anche quando il resto dell'app e' chiaro. Lo applica android:theme alla radice di
+        content_scoreboard_live; nel chiaro restano pieni i cartelli, che questo overlay non tocca.
+    -->
+    <style name="ThemeOverlay.App.Gioco" parent="">
+        <item name="colorBackgroundCanvas">@color/background_canvas_standard</item>
+        <item name="colorBackgroundSurface">@color/background_surface_standard</item>
+        <item name="colorBackgroundElevated">@color/background_elevated_standard</item>
+        <item name="colorBorderSubtle">@color/border_subtle_standard</item>
+        <item name="colorBorderStrong">@color/border_strong_standard</item>
+        <item name="colorTextPrimary">@color/text_primary_standard</item>
+        <item name="colorTextSecondary">@color/text_secondary_standard</item>
+        <item name="colorTextDisabled">@color/text_disabled_standard</item>
+        <item name="colorAccentDefault">@color/accent_default_standard</item>
+        <item name="colorOnAccent">@color/on_accent_standard</item>
+        <item name="colorStatusSuccess">@color/status_success_standard</item>
+        <item name="colorStatusWarning">@color/status_warning_standard</item>
+        <item name="colorStatusError">@color/status_error_standard</item>
+        <item name="colorStatePressed">@color/state_pressed_standard</item>
+        <item name="colorFocusRing">@color/focus_ring_standard</item>
+    </style>
+    <style name="ThemeOverlay.App.Gioco.AltoContrasto" parent="" />
 
 
     <!--
@@ -315,28 +353,26 @@
         hanno perso il suffisso con G-9 (il tema li cita; DisplayLarge non si usa negli strumenti).
     -->
     <style name="TextAppearance.App.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textFontWeight">600</item>
-        <item name="android:letterSpacing">0.08</item>
+        <item name="android:fontFamily">@font/anton</item>
+        <item name="android:letterSpacing">0</item>
     </style>
     <style name="TextAppearance.App.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textFontWeight">600</item>
+        <item name="android:fontFamily">@font/anton</item>
     </style>
     <style name="TextAppearance.App.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
         <item name="android:fontFamily">@font/inter</item>
     </style>
     <style name="TextAppearance.App.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium">
-        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:fontFamily">@font/anton</item>
     </style>
     <style name="TextAppearance.App.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
-        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:fontFamily">@font/anton</item>
     </style>
     <style name="TextAppearance.App.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
-        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:fontFamily">@font/anton</item>
     </style>
     <style name="TextAppearance.App.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
-        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:fontFamily">@font/anton</item>
     </style>
     <style name="TextAppearance.App.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:fontFamily">@font/inter</item>
@@ -364,14 +400,41 @@
     </style>
 
     <!--
-        Ruoli di testo del contorno (G-4), sulla scala di M3 e sui tre pesi. section-heading: il titolo
-        della schermata e dei suoi gruppi, 600. row-title: il testo principale di una riga, 500.
+        Ruoli di testo del contorno (G-4), sulla scala di M3 e sui tre pesi. Titolo: in Anton, il nome
+        della schermata; TitoloDelGruppo quello dei gruppi. row-title: il testo di una riga, 500.
         caption: il dato che spiega, 400 in text-secondary. Il colore lo da' il tema o la vista.
     -->
-    <style name="TextAppearance.App.SectionHeading" parent="TextAppearance.Material3.TitleLarge">
+    <!-- Il titolo della pagina (barra, foglio PARTITA, stati vuoti): il carattere dei cartelli. -->
+    <style name="TextAppearance.App.Titolo" parent="android:TextAppearance">
+        <item name="android:fontFamily">@font/anton</item>
+        <item name="android:textSize">32sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+    <!-- Il titolo nella barra di una pagina: un poco piu' piccolo, accanto alla freccia. -->
+    <style name="TextAppearance.App.Titolo.Barra">
+        <item name="android:textSize">28sp</item>
+    </style>
+    <style name="TextAppearance.App.TitoloDelGruppo" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:fontFamily">@font/inter</item>
         <item name="android:textFontWeight">600</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+    <style name="TextAppearance.App.Mattonella" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textFontWeight">500</item>
         <item name="android:textColor">@color/text_primary</item>
+    </style>
+    <!-- Il nome di chi apre la sua scheda, e il titolo del benvenuto. -->
+    <style name="TextAppearance.App.Titolo.Grande">
+        <item name="android:textSize">44sp</item>
+    </style>
+    <!-- Il nome della squadra sul suo foglio in mostra: in dp, sta in un foglio alto fisso. -->
+    <style name="TextAppearance.App.Titolo.DiFoglio">
+        <item name="android:textSize">56dp</item>
+    </style>
+    <!-- Il titolo in un dialogo o nel riquadro di una squadra. -->
+    <style name="TextAppearance.App.Titolo.Medio">
+        <item name="android:textSize">24sp</item>
     </style>
     <style name="TextAppearance.App.RowTitle" parent="TextAppearance.Material3.BodyLarge">
         <item name="android:fontFamily">@font/inter</item>
@@ -390,12 +453,6 @@
     <!-- La didascalia a 16sp: la spiegazione di uno stato vuoto o di un passo, i giocatori dello storico. -->
     <style name="TextAppearance.App.Caption.Ampia">
         <item name="android:textSize">16sp</item>
-    </style>
-    <!-- L'anteprima del colore di squadra: numero e nome sul colore scelto. -->
-    <style name="TextAppearance.App.Anteprima" parent="android:TextAppearance">
-        <item name="android:textSize">16sp</item>
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textFontWeight">600</item>
     </style>
     <!-- Il segnaposto di un giocatore nella formazione: l'iniziale nel tondo e il nome sotto. -->
     <style name="TextAppearance.App.Formazione.Iniziale" parent="android:TextAppearance">
@@ -416,17 +473,30 @@
         Corpo e colore li dice la vista; un tempo piccolo chiede textFontWeight 500.
     -->
     <style name="TextAppearance.App.Punteggio" parent="android:TextAppearance">
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textFontWeight">600</item>
-        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:fontFamily">@font/anton</item>
         <item name="android:letterSpacing">0</item>
     </style>
     <!-- Il punteggio del contorno in tre misure: righe dello storico e PDF, statistiche, set. -->
     <style name="TextAppearance.App.Punteggio.Grande">
         <item name="android:textSize">32sp</item>
     </style>
+    <!-- Il numero di una mattonella e quello in testa a una riga. -->
+    <style name="TextAppearance.App.Punteggio.DiMattonella">
+        <item name="android:textSize">40sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+    <style name="TextAppearance.App.Punteggio.DiRiga">
+        <item name="android:textSize">26sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
     <style name="TextAppearance.App.Punteggio.Medio">
         <item name="android:textSize">16sp</item>
+    </style>
+    <!-- La B del break, nell'angolo di un cartellino della Cronaca. -->
+    <style name="TextAppearance.App.Cronaca.Break" parent="android:TextAppearance">
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:textSize">10sp</item>
     </style>
     <style name="TextAppearance.App.Punteggio.Piccolo">
         <item name="android:textSize">14sp</item>
@@ -452,10 +522,13 @@
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">@dimen/radius_badge</item>
     </style>
-    <!-- Il campione di un colore (squadra): un cerchio, che non si confonde coi bottoni rettangolari. -->
-    <style name="ShapeAppearance.App.Swatch" parent="ShapeAppearance.Material3.SmallComponent">
+    <!-- La zona +: il fondo del cartello, tondo solo in basso. -->
+    <style name="ShapeAppearance.App.Zona" parent="ShapeAppearance.Material3.MediumComponent">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">50%</item>
+        <item name="cornerSizeTopLeft">@dimen/foglio_raggio_alto</item>
+        <item name="cornerSizeTopRight">@dimen/foglio_raggio_alto</item>
+        <item name="cornerSizeBottomLeft">@dimen/zona_raggio_basso</item>
+        <item name="cornerSizeBottomRight">@dimen/zona_raggio_basso</item>
     </style>
     <style name="ShapeAppearance.App.MatchSheet" parent="ShapeAppearance.Material3.LargeComponent">
         <item name="cornerFamily">rounded</item>
@@ -477,14 +550,11 @@
         faceva scendere le cifre del padel e del tennis; la spaziatura stretta le riporta in alto
         (misure in DESIGN.md, G-6).
     -->
-    <style name="TextAppearance.App.Game.Score" parent="TextAppearance.Material3.DisplayLarge">
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textFontWeight">600</item>
-        <item name="android:fontFeatureSettings">tnum</item>
+    <style name="TextAppearance.App.Game.Score" parent="android:TextAppearance">
+        <item name="android:fontFamily">@font/anton_cifre</item>
         <item name="android:textSize">@dimen/score_text_max</item>
         <item name="android:textColor">@color/text_on_watch</item>
-        <item name="android:letterSpacing">-0.02</item>
-        <item name="android:includeFontPadding">false</item>
+        <item name="android:letterSpacing">0</item>
     </style>
     <!-- Cifre tabulari: il tempo non si allarga a ogni secondo. Inter 600, come il punteggio. -->
     <style name="TextAppearance.App.Game.Clock" parent="TextAppearance.Material3.HeadlineMedium">
@@ -550,6 +620,13 @@
         <item name="android:textColor">@color/accent_default</item>
     </style>
 
+    <!-- Chi ha vinto, al posto delle zone + a partita finita. -->
+    <style name="TextAppearance.App.Game.Esito" parent="android:TextAppearance">
+        <item name="android:fontFamily">@font/anton</item>
+        <item name="android:textSize">36dp</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
     <!-- Testo dei bottoni: Inter 600, senza maiuscolo forzato (i bottoni dicono l'azione). -->
     <style name="TextAppearance.App.Button" parent="TextAppearance.Material3.LabelLarge">
         <item name="android:fontFamily">@font/inter</item>
@@ -568,12 +645,34 @@
         <item name="elevationOverlayEnabled">false</item>
         <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.App.Overlay</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.App.Dialog</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.App.Titolo</item>
+        <!-- Le voci da scegliere sono comandi attivi: testo primario, non il grigio di Material, e l'accento su quella scelta. -->
+        <item name="alertDialogStyle">@style/MaterialAlertDialog.App</item>
+        <item name="android:checkedTextViewStyle">@style/Widget.App.CheckedTextView</item>
+        <item name="colorControlActivated">?attr/colorAccentDefault</item>
         <!-- M5: l'overlay di Material ha la sua animazione e vincerebbe su quella del dialogo. -->
         <item name="android:windowAnimationStyle">@style/Animazioni.Sovrapposto</item>
     </style>
 
     <style name="ThemeOverlay.App.MaterialAlertDialog.Chiaro" parent="ThemeOverlay.App.MaterialAlertDialog">
         <item name="alertDialogTheme">@style/ThemeOverlay.App.Dialog.Chiaro</item>
+    </style>
+
+    <!-- Gli elenchi dei dialoghi: Material scrive le voci come il testo del messaggio, in grigio. -->
+    <style name="MaterialAlertDialog.App" parent="MaterialAlertDialog.Material3">
+        <item name="listItemLayout">@layout/item_dialog_choice</item>
+    </style>
+
+    <!-- Il titolo del dialogo nel carattere dei cartelli. -->
+    <style name="MaterialAlertDialog.App.Titolo" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textAppearance">@style/TextAppearance.App.Titolo.Medio</item>
+        <item name="android:maxLines">3</item>
+    </style>
+
+    <style name="Widget.App.CheckedTextView" parent="Widget.Material3.CheckedTextView">
+        <item name="android:paddingTop">@dimen/space_8</item>
+        <item name="android:paddingBottom">@dimen/space_8</item>
+        <item name="android:textColor">?attr/colorTextPrimary</item>
     </style>
 
     <style name="ThemeOverlay.App.Dialog" parent="Theme.Material3.Dark.Dialog.Alert">

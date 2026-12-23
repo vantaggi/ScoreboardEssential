@@ -2,6 +2,7 @@ package it.vantaggi.scoreboardessential
 
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import com.google.android.material.textfield.TextInputLayout
@@ -54,6 +55,13 @@ class RigheDelleImpostazioniTest {
         )
     }
 
+    private fun opzioniDi(vista: View): List<View> =
+        when {
+            vista.isClickable && vista.findViewById<View>(R.id.scelta_nome) != null -> listOf(vista)
+            vista is ViewGroup -> (0 until vista.childCount).flatMap { opzioniDi(vista.getChildAt(it)) }
+            else -> emptyList()
+        }
+
     @Test
     fun `il tocco sullo sport apre il foglio con la spunta sullo sport in uso`() {
         val schermata = conLoSportCaricato()
@@ -61,15 +69,11 @@ class RigheDelleImpostazioniTest {
 
         val foglio = ShadowDialog.getLatestDialog() as AlertDialog
         val valore = schermata.findViewById<TextView>(R.id.sportValue).text.toString()
-        val spuntata = foglio.listView.checkedItemPosition
+        val righe = opzioniDi(foglio.window!!.decorView)
 
-        assertTrue("nessuna voce spuntata", spuntata >= 0)
-        assertEquals(
-            valore,
-            foglio.listView.adapter
-                .getItem(spuntata)
-                .toString(),
-        )
+        assertEquals("tre sport, tre righe", 3, righe.size)
+        val inUso = righe.single { it.isSelected }
+        assertEquals(valore, inUso.findViewById<TextView>(R.id.scelta_nome).text.toString())
     }
 
     /**
@@ -91,5 +95,14 @@ class RigheDelleImpostazioniTest {
         assertSame(gruppo, campo.parent)
         assertEquals("l'etichetta deve poter andare a capo", Int.MAX_VALUE, etichetta.maxLines)
         assertNull("l'etichetta non deve avere i puntini", etichetta.ellipsize)
+    }
+
+    /** Rosso se la pagina torna a cercare la lingua del telefono solo fra inglese e italiano: si chiudeva da sola. */
+    @Test
+    @Config(sdk = [34], qualifiers = "fr")
+    fun `su un telefono in francese le Impostazioni si aprono, in inglese`() {
+        val schermata = impostazioni()
+
+        assertEquals("English", schermata.findViewById<TextView>(R.id.languageValue).text.toString())
     }
 }

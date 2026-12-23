@@ -65,7 +65,7 @@ sealed class Frase(
 sealed class Transitorio(
     tono: Tono,
 ) : Frase(tono) {
-    /** Tocco senza ricevuta: lo dice e basta, non va in coda dopo il timeout per non contare due volte. */
+    /** Un tocco senza conferma che non si e' potuto nemmeno mettere in coda, perche' e' piena. */
     data object NonConfermato : Transitorio(Tono.ROSSO)
 
     data class Consegnati(

@@ -1,10 +1,11 @@
 package it.vantaggi.scoreboardessential
 
+import android.content.res.Configuration
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.LinearLayout
+import androidx.appcompat.view.ContextThemeWrapper
 import androidx.constraintlayout.helper.widget.Flow
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.test.core.app.ApplicationProvider
@@ -18,7 +19,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Prova a schermo del 28 ottobre 2026 sul telefono, a 360dp e al 200%: il dialogo del colore mostrava due
- * cerchi su otto e lo Storico perdeva il cestino. Le due strutture restano a pesi o a capo.
+ * colori su otto e lo Storico perdeva il cestino. Le due strutture restano a pesi o a capo.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -28,19 +29,22 @@ class LayoutAStrettoTest {
             androidx.appcompat.view.ContextThemeWrapper(it, R.style.Theme_ScoreboardEssential)
         }
 
+    /** Rosso se le otto caselle non stanno in righe da quattro (due col testo grande) di pari larghezza. */
     @Test
-    fun `i cerchi del colore stanno in otto celle di pari larghezza su due righe`() {
-        val vista = LayoutInflater.from(contesto).inflate(R.layout.dialog_team_palette, null)
-        val griglia = vista.findViewById<ViewGroup>(R.id.team_palette_grid)
+    fun `i colori stanno in caselle di pari larghezza, quattro per riga e due col testo grande`() {
+        for ((scala, perRiga) in listOf(1f to 4, 2f to 2)) {
+            val app = ApplicationProvider.getApplicationContext<android.content.Context>()
+            val configurazione = Configuration(app.resources.configuration).apply { fontScale = scala }
+            val stretto = ContextThemeWrapper(app.createConfigurationContext(configurazione), R.style.Theme_ScoreboardEssential)
+            val tavolozza = TavolozzaDiSquadra(stretto)
 
-        assertTrue("la tavolozza non e' a righe", griglia is LinearLayout)
-        assertEquals(2, griglia.childCount)
-        for (id in TavolozzaDiSquadra.cerchi) {
-            val cella = vista.findViewById<View>(id).parent as View
-            assertTrue("il cerchio non sta in una cella", cella is FrameLayout)
-            assertEquals(1f, (cella.layoutParams as LinearLayout.LayoutParams).weight, 0f)
+            assertEquals(8 / perRiga, tavolozza.childCount)
+            TavolozzaDiSquadra.caselle.forEach { id ->
+                val casella = tavolozza.findViewById<View>(id)
+                assertEquals(perRiga, (casella.parent as ViewGroup).childCount)
+                assertEquals(1f, (casella.layoutParams as LinearLayout.LayoutParams).weight, 0f)
+            }
         }
-        assertEquals(8, TavolozzaDiSquadra.cerchi.size)
     }
 
     @Test

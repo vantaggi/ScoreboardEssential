@@ -170,6 +170,7 @@ class MatchTimerService : Service() {
                         connectionManager.sendData(
                             path = WearConstants.PATH_TIMER_STATE,
                             data = data,
+                            urgent = true,
                         )
                     }
                 }
@@ -187,6 +188,8 @@ class MatchTimerService : Service() {
                                 WearConstants.KEY_TIMER_MILLIS to elapsed,
                                 WearConstants.KEY_TIMER_RUNNING to true,
                             )
+                        // Non urgente: e' un ripasso ogni minuto, il polso conta da solo. I comandi invece
+                        // lo sono: senza, il sistema puo' tenere un DataItem fermo anche mezz'ora.
                         scope.launch {
                             connectionManager.sendData(
                                 path = WearConstants.PATH_TIMER_STATE,
@@ -221,6 +224,7 @@ class MatchTimerService : Service() {
                 connectionManager.sendData(
                     path = WearConstants.PATH_TIMER_STATE,
                     data = data,
+                    urgent = true,
                 )
             }
         }
@@ -245,6 +249,7 @@ class MatchTimerService : Service() {
                 connectionManager.sendData(
                     path = WearConstants.PATH_TIMER_STATE,
                     data = data,
+                    urgent = true,
                 )
             }
         }
@@ -278,6 +283,7 @@ class MatchTimerService : Service() {
                 connectionManager.sendData(
                     path = WearConstants.PATH_TIMER_STATE,
                     data = data,
+                    urgent = true,
                 )
             }
         }
@@ -315,6 +321,7 @@ class MatchTimerService : Service() {
                             connectionManager.sendData(
                                 path = WearConstants.PATH_KEEPER_TIMER,
                                 data = keeperMessage(0L, running = false),
+                                urgent = true,
                             )
                         }
                         showKeeperTimerExpiredNotification()
@@ -337,6 +344,7 @@ class MatchTimerService : Service() {
                 connectionManager.sendData(
                     path = WearConstants.PATH_KEEPER_TIMER,
                     data = data,
+                    urgent = true,
                 )
             }
         }
@@ -356,6 +364,7 @@ class MatchTimerService : Service() {
                 connectionManager.sendData(
                     path = WearConstants.PATH_KEEPER_TIMER,
                     data = data,
+                    urgent = true,
                 )
             }
         }
@@ -374,6 +383,7 @@ class MatchTimerService : Service() {
                 connectionManager.sendData(
                     path = WearConstants.PATH_KEEPER_TIMER,
                     data = data,
+                    urgent = true,
                 )
             }
         }
@@ -424,6 +434,8 @@ class MatchTimerService : Service() {
     private fun checkStopForegroundAndWakeLock() {
         if (!_isMatchTimerRunning.value && !_isKeeperTimerRunning.value) {
             stopForeground(STOP_FOREGROUND_REMOVE)
+            // Se startForeground era stato negato la notifica non e' del servizio, e la riga sopra non la toglie.
+            NotificationManagerCompat.from(this).cancel(NOTIFICATION_ID)
             if (wakeLock?.isHeld == true) {
                 wakeLock?.release()
             }
@@ -472,7 +484,7 @@ class MatchTimerService : Service() {
             .Builder(this, ScoreboardEssentialApplication.CHANNEL_ID_TIMER)
             .setContentTitle(getString(R.string.match_timer))
             .setContentText(formattedTime)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.notifica_partita)
             .setContentIntent(pendingIntent)
             .addAction(android.R.drawable.ic_media_pause, getString(R.string.pause), pausePendingIntent)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.stop), stopPendingIntent)
@@ -481,6 +493,9 @@ class MatchTimerService : Service() {
     }
 
     private fun updateNotification(timeInMillis: Long) {
+        // A tempi fermi il servizio non e' in primo piano e nessuno toglierebbe la notifica: l'azzeramento a fine
+        // partita ne lasciava una su «00:00», anche nel padel che il cronometro non ce l'ha.
+        if (!_isMatchTimerRunning.value && !_isKeeperTimerRunning.value) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -509,10 +524,14 @@ class MatchTimerService : Service() {
                 .Builder(this, ScoreboardEssentialApplication.CHANNEL_ID_ALARM)
                 .setContentTitle(getString(R.string.keeper_timer_expired_title))
                 .setContentText(getString(R.string.keeper_timer_expired_text))
-                .setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setSmallIcon(R.drawable.notifica_partita)
                 .setContentIntent(pendingIntent)
                 .setDeleteIntent(dismissalPendingIntent) // Stop vibration on swipe away
-                .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Dismiss", dismissalPendingIntent) // Quick action
+                .addAction(
+                    android.R.drawable.ic_menu_close_clear_cancel,
+                    getString(R.string.notification_dismiss),
+                    dismissalPendingIntent,
+                ) // Quick action
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setAutoCancel(true)

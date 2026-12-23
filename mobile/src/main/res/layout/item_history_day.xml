@@ -12,6 +12,5 @@
     android:paddingHorizontal="@dimen/space_16"
     android:paddingTop="@dimen/space_16"
     android:paddingBottom="@dimen/space_4"
-    android:textAppearance="@style/TextAppearance.App.RowTitle"
-    android:textColor="@color/text_secondary"
+    android:textAppearance="@style/TextAppearance.App.TitoloDelGruppo"
     tools:text="Oggi" />

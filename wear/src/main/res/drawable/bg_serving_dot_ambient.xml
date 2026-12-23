@@ -2,7 +2,7 @@
 <!--
     Il pallino del servizio in ambient: solo il contorno sottile bianco, nessun riempimento e nessun
     colore (wearable.md: in ambient niente accento, niente superfici piene). Resta della stessa misura
-    del pallino lime, quindi nulla si sposta quando si passa dall'uno all'altro.
+    del pallino pieno, quindi nulla si sposta quando si passa dall'uno all'altro.
 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">

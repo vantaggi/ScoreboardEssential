@@ -14,6 +14,7 @@ import it.vantaggi.scoreboardessential.shared.communication.ConnectionState
 import it.vantaggi.scoreboardessential.shared.communication.OptimizedWearDataSync
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -120,6 +121,28 @@ class PartitaInCorsoTest {
         assertTrue(serviziAvviati().contains(nomeServizio))
     }
 
+    private fun permessoChiesto() = app.getSharedPreferences("wear_partita_in_corso", Context.MODE_PRIVATE).all.isNotEmpty()
+
+    /** Chiesto al primo punto, il permesso copriva il tabellone mentre si gioca. */
+    @Test
+    fun `il permesso delle notifiche si chiede all'apertura`() {
+        controller.get().chiediPermessoNotifiche = true
+        controller.create().start().resume()
+        idle()
+
+        assertTrue(permessoChiesto())
+    }
+
+    @Test
+    fun `a partita in corso il permesso delle notifiche non si chiede`() {
+        controller.get().chiediPermessoNotifiche = true
+        applica(stato())
+        controller.create().start().resume()
+        idle()
+
+        assertFalse(permessoChiesto())
+    }
+
     @Test
     fun `senza partita in corso il servizio non parte`() {
         controller.create().start().resume()
@@ -217,6 +240,32 @@ class PartitaInCorsoTest {
         } finally {
             preferenze.schermoAcceso = false
         }
+    }
+
+    @Test
+    fun `tornando in primo piano il menu sa se l'app sul telefono manca`() {
+        controller.get().cercaAppTelefono = { true }
+        controller.create().start().resume()
+        idle()
+        assertTrue(controller.get().inputMenu().appTelefonoManca)
+    }
+
+    @Test
+    fun `lo swipe chiude il tabellone solo fuori dalla partita`() {
+        controller.create().start().resume()
+        idle()
+        val radice =
+            controller
+                .get()
+                .findViewById<android.view.ViewGroup>(android.R.id.content)
+                .getChildAt(0) as androidx.wear.widget.SwipeDismissFrameLayout
+        assertTrue("senza partita si chiude come ogni app", radice.isSwipeable)
+
+        applica(stato(inCorso = true))
+        assertFalse("in partita si esce col tasto", radice.isSwipeable)
+
+        applica(stato(inCorso = true, finita = true))
+        assertTrue(radice.isSwipeable)
     }
 
     @Test

@@ -99,6 +99,24 @@ class MatchTimerServiceTest {
         service.stopTimer()
     }
 
+    /** Un comando non urgente il sistema puo' tenerlo fermo anche mezz'ora; il ripasso periodico puo' aspettare. */
+    @Test
+    fun `i comandi dei tempi sono urgenti e il ripasso periodico no`() {
+        service.startTimer()
+        passa(MatchTimerService.SYNC_INTERVAL + 500)
+        service.pauseTimer()
+        service.startKeeperTimer(2_000L)
+        passa(3_500)
+
+        val percorsi = argumentCaptor<String>()
+        val urgenti = argumentCaptor<Boolean>()
+        verifyBlocking(mockConnectionManager, times(5)) {
+            sendData(percorsi.capture(), any(), urgenti.capture())
+        }
+        // Avvio, ripasso, pausa; poi avvio e scadenza del portiere.
+        assertEquals(listOf(true, false, true, true, true), urgenti.allValues)
+    }
+
     @Test
     fun `startTimer sends data periodically (with shortened interval)`() {
         // Set short interval for testing
@@ -310,5 +328,23 @@ class MatchTimerServiceTest {
 
         // Lo stesso numero di KEEPER_TIMER_EXPIRED_NOTIFICATION_ID, che e' privato nel service.
         const val KEEPER_TIMER_EXPIRED_NOTIFICATION_ID = 2
+    }
+
+    /**
+     * Rosso se l'azzeramento a tempi fermi pubblica ancora la notifica: a fine partita ne restava una su «00:00», anche
+     * nel padel, e nessuno la toglieva.
+     */
+    @Test
+    fun `azzerare il cronometro fermo non lascia nessuna notifica`() {
+        shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val notifiche = shadowOf(service.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+        service.resetTimer()
+        assertEquals(0, notifiche.size())
+
+        service.startTimer()
+        passa(1_500)
+        assertTrue("col tempo che corre la notifica c'e'", notifiche.size() > 0)
+        service.resetTimer()
+        assertEquals(0, notifiche.size())
     }
 }

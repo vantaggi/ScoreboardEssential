@@ -1,5 +1,4 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">Scoreboard Essential</string>
 
     <!-- Il gesto lungo cambia significato con lo sport: nel calcio toglie un punto a quella
          squadra, negli sport a set annulla l'ultima azione qualunque lato l'abbia segnata. -->
@@ -28,16 +27,20 @@
     <string name="wear_menu_end_confirm">Close %1$s?</string>
     <string name="wear_menu_tap_again">Tap again</string>
     <string name="wear_menu_phone_needed">Phone needed</string>
+    <string name="wear_menu_phone_app">Phone app</string>
+    <string name="wear_menu_phone_app_install">Install from Google&#160;Play</string>
+    <string name="wear_menu_phone_app_opened">Continue on the phone</string>
+    <string name="wear_menu_phone_app_failed">Phone not reached</string>
     <string name="wear_menu_nothing_to_save">Nothing to save</string>
     <plurals name="wear_menu_deliver_first">
-        <item quantity="one">Deliver %1$d point first</item>
-        <item quantity="other">Deliver %1$d points first</item>
+        <item quantity="one">Deliver %1$d&#160;point first</item>
+        <item quantity="other">Deliver %1$d&#160;points first</item>
     </plurals>
     <string name="wear_menu_discard">Discard queue</string>
     <string name="wear_menu_discard_confirm">Discard?</string>
     <plurals name="wear_menu_rejected_points">
-        <item quantity="one">The phone rejected %1$d point</item>
-        <item quantity="other">The phone rejected %1$d points</item>
+        <item quantity="one">The phone rejected %1$d&#160;point</item>
+        <item quantity="other">The phone rejected %1$d&#160;points</item>
     </plurals>
     <string name="wear_who_scored">Who scored?</string>
     <string name="wear_no_players">No players</string>
@@ -59,13 +62,13 @@
     <string name="cd_keeper_timer">Goalkeeper countdown</string>
     <!-- Uguale nelle due lingue: K e i minuti:secondi che restano al portiere. -->
     <string name="wear_keeper_running" translatable="false">K %1$d:%2$02d</string>
-    <!-- Uguale nelle due lingue: K e l'ora in cui finisce il conto del portiere, in ambient (21:47). -->
-    <string name="wear_keeper_ends" translatable="false">K %1$s</string>
-    <!-- La K da sola, col portiere fermo. -->
-    <string name="wear_keeper_idle" translatable="false">K</string>
+    <!-- Polso abbassato: l'ora in cui finisce il conto del portiere (21:47). Con la sola ora sembrava il tempo che manca. -->
+    <string name="wear_keeper_ends">K at %1$s</string>
+    <!-- Polso abbassato, conto finito: la stessa parola del telefono (label_keeper_change). -->
+    <string name="wear_keeper_change">CHANGE</string>
     <string name="wear_sport">Sport</string>
     <string name="wear_sport_title">Sport</string>
-    <!-- Il segno davanti si legge anche senza il colore: in uso e' ciano, ma la spunta dice la stessa cosa. -->
+    <!-- Il segno davanti si legge anche senza il colore: la riga in uso e' piena d'inchiostro, e la spunta dice la stessa cosa. -->
     <string name="wear_sport_current">in use</string>
     <string name="wear_sport_locked">Match in progress</string>
     <string name="wear_match_over">Match over</string>

@@ -119,7 +119,7 @@ class CaratteriDelTelefonoTest {
     }
 
     @Test
-    fun `tutta la scala di Material 3 del tema ha Inter come carattere`() {
+    fun `la scala di Material 3 ha Anton nei titoli grandi e Inter in tutto il resto`() {
         val contesto = contesto()
         val ruoli: List<Int> =
             listOf(
@@ -139,7 +139,20 @@ class CaratteriDelTelefonoTest {
                 MaterialR.attr.textAppearanceLabelMedium,
                 MaterialR.attr.textAppearanceLabelSmall,
             )
-        ruoli.forEach { attributo -> assertEquals("ruolo ${nome(attributo)}", SharedR.font.inter, fontDelRuolo(contesto, attributo)) }
+        // I primi sei, Display e Headline, sono i titoli dei cartelli.
+        ruoli.forEachIndexed { i, attributo ->
+            assertEquals(
+                "ruolo ${nome(attributo)}",
+                if (i <
+                    6
+                ) {
+                    SharedR.font.anton
+                } else {
+                    SharedR.font.inter
+                },
+                fontDelRuolo(contesto, attributo),
+            )
+        }
     }
 
     private fun nome(
@@ -180,49 +193,36 @@ class CaratteriDelTelefonoTest {
         )
     }
 
-    /** Il pennello di Inter 600 con cifre tabulari, come lo vuole lo stile del punteggio. */
-    private fun inter600Tabulare(spaziatura: Float) =
-        Paint().apply {
-            typeface = carattere(SharedR.font.inter, 600)
-            textSize = 100f
-            letterSpacing = spaziatura
-            fontFeatureSettings = "tnum"
-        }
+    /** Le cifre dei cartelli sono larghe quanto quelle del file di Anton. */
+    private fun assertInAnton(
+        vista: TextView,
+        file: Int = SharedR.font.anton,
+    ) = assertEquals(
+        larghezza(carattere(file), "0123456789", vista.letterSpacing),
+        larghezzaDellaVista(vista, "0123456789"),
+        0.5f,
+    )
 
     @Test
-    fun `un punteggio dello storico e' in Inter 600 con numeri tabulari`() {
+    fun `un punteggio dello storico sta in un cartellino, in Anton`() {
         val riga = gonfia(R.layout.match_item)
-        listOf(R.id.team1_score_textview, R.id.team2_score_textview).forEach { id ->
-            val punti = riga.findViewById<TextView>(id)
-            assertEquals("tnum", punti.fontFeatureSettings)
-            assertEquals(600, punti.paint.typeface.weight)
-            // Inter 600 con tnum, non un'altra famiglia: la larghezza di "10" e' quella del file con la feature.
-            assertEquals(inter600Tabulare(punti.letterSpacing).measureText("10"), larghezzaDellaVista(punti, "10"), 0.5f)
-            // Tabulari: "11" e "88" occupano lo stesso spazio, le colonne di punteggi stanno in fila.
-            assertEquals(larghezzaDellaVista(punti, "11"), larghezzaDellaVista(punti, "88"), 0.01f)
-        }
-        // Il risultato dei set e' un punteggio anche lui, in 600.
-        val set = riga.findViewById<TextView>(R.id.sets_textview)
-        assertEquals("tnum", set.fontFeatureSettings)
-        assertEquals(600, set.paint.typeface.weight)
-        assertEquals(larghezzaDellaVista(set, "11-11"), larghezzaDellaVista(set, "88-88"), 0.01f)
-        assertEquals(inter600Tabulare(set.letterSpacing).measureText("6-4"), larghezzaDellaVista(set, "6-4"), 0.5f)
+        listOf(R.id.team1_score_textview, R.id.team2_score_textview, R.id.sets_textview).forEach { assertInAnton(riga.findViewById(it)) }
+        // I due cartellini sono larghi uguale anche se le cifre non lo sono: la colonna dei risultati resta in fila.
+        val uno = riga.findViewById<TextView>(R.id.team1_score_textview).apply { text = "1" }
+        val otto = riga.findViewById<TextView>(R.id.team2_score_textview).apply { text = "8" }
+        listOf(uno, otto).forEach { it.measure(0, 0) }
+        assertEquals(uno.measuredWidth, otto.measuredWidth)
     }
 
     @Test
-    fun `il minuto del registro e' Inter 500 e i gol delle statistiche Inter 600, tutti e due tabulari`() {
+    fun `il minuto del registro e' Inter 500 tabulare, i gol delle statistiche in Anton`() {
         val minuto = gonfia(R.layout.match_event_item).findViewById<TextView>(R.id.event_timestamp)
         assertEquals("tnum", minuto.fontFeatureSettings)
         assertEquals(500, minuto.paint.typeface.weight)
         assertEquals(larghezzaDellaVista(minuto, "11'"), larghezzaDellaVista(minuto, "88'"), 0.01f)
 
         val statistica = gonfia(R.layout.item_player_stat)
-        listOf(R.id.text_goals).forEach { id ->
-            val cifra = statistica.findViewById<TextView>(id)
-            assertEquals("tnum", cifra.fontFeatureSettings)
-            assertEquals(600, cifra.paint.typeface.weight)
-            assertEquals(larghezzaDellaVista(cifra, "11"), larghezzaDellaVista(cifra, "88"), 0.01f)
-        }
+        assertInAnton(statistica.findViewById(R.id.text_goals))
     }
 
     // --- le cifre giganti della schermata di gioco ---
@@ -245,63 +245,39 @@ class CaratteriDelTelefonoTest {
     ): Float {
         val risorse = radice.resources
         val punti = radice.findViewById<TextView>(R.id.team1_score_textview)
-        val riga = radice.findViewById<View>(R.id.score_row)
+        val scatola = radice.findViewById<View>(R.id.team1_score_box)
         val prova = Paint(punti.paint).apply { textSize = 100f }
         val metriche = prova.fontMetrics
-        val disponibile = riga.width / 2f - 16 * risorse.displayMetrics.density
+        val disponibile = scatola.width - 16 * risorse.displayMetrics.density
         val perLarghezza = 100f * disponibile / prova.measureText(token)
-        val perAltezza = 100f * riga.height / (metriche.descent - metriche.ascent)
+        val perAltezza = 100f * scatola.height / (metriche.descent - metriche.ascent)
         val massimo = risorse.getDimension(R.dimen.score_text_max)
         val minimo = risorse.getDimension(R.dimen.score_text_min)
         return minOf(massimo, perLarghezza, perAltezza).coerceAtLeast(minimo)
     }
 
     /**
-     * La misura delle cifre giganti con Inter 600 e tnum (G-1b). Non c'e' un corpo fisso: la regola
-     * prende il piu' piccolo fra il tetto (150dp) e cio' che entra nella mezza colonna, per larghezza e
-     * per altezza. Misurato a 411dp: "88" (calcio) 133,5dp, "AV" (padel e tennis) 124,8dp, cioe' l'89% e
-     * l'83% del tetto; a 360dp 113,8dp e 106,5dp. Con le cifre tabulari di Inter "AV" e' il token piu'
-     * largo (in JetBrains Mono erano uguali). Alle altezze: le cifre di Inter sono alte 0,73 em, quindi
-     * "AV" a 124,8dp vale 91dp di altezza contro i 105dp del mono a 144,6dp: costa il 13% di altezza.
+     * Le cifre giganti sono in Anton: alte e strette, quindi "88" e "AV" stanno nel foglio a una misura che in Inter
+     * non entrava (133dp a 411). Le misure minime qui sotto sono quelle viste: se il foglio perde spazio si vede.
      */
     @Test
-    fun `le cifre giganti del gioco sono in Inter 600 con tnum e 88 e AV entrano nella mezza colonna del Pixel 9a`() {
-        val radice = misuraLaColonna(411)
-        val densita = radice.resources.displayMetrics.density
-        listOf(R.id.team1_score_textview, R.id.team2_score_textview).forEach { id ->
-            val cifre = radice.findViewById<TextView>(id)
-            assertEquals("tnum", cifre.fontFeatureSettings)
-            assertEquals(600, cifre.paint.typeface.weight)
-        }
-        val mezzaColonna = radice.findViewById<View>(R.id.score_row).width / 2f - 16 * densita
-        val punti = radice.findViewById<TextView>(R.id.team1_score_textview)
-        val corpi =
-            listOf("88" to 130f, "AV" to 120f).associate { (token, minimoDp) ->
+    fun `le cifre giganti sono in Anton e 88, AV e 40 entrano nel foglio, a 411 e a 360dp`() {
+        listOf(411 to 150f, 360 to 130f).forEach { (schermo, minimoDp) ->
+            val radice = misuraLaColonna(schermo)
+            val densita = radice.resources.displayMetrics.density
+            val punti = radice.findViewById<TextView>(R.id.team1_score_textview)
+            listOf(
+                R.id.team1_score_textview,
+                R.id.team2_score_textview,
+            ).forEach { assertInAnton(radice.findViewById(it), SharedR.font.anton_cifre) }
+            val foglio = radice.findViewById<View>(R.id.team1_foglio).width
+            listOf("88", "AV", "40").forEach { token ->
                 val dimensione = dimensioneDelNumero(radice, token)
-                val larghezzaDelToken = Paint(punti.paint).apply { textSize = dimensione }.measureText(token)
-                assertTrue(
-                    "\"$token\" e' largo ${larghezzaDelToken}px, la mezza colonna ne da $mezzaColonna",
-                    larghezzaDelToken <= mezzaColonna + 0.5f,
-                )
-                val corpoDp = dimensione / densita
-                assertTrue("\"$token\" scende a ${corpoDp}dp: sotto i ${minimoDp}dp misurati", corpoDp >= minimoDp)
-                token to dimensione
+                // La regola lascia 8dp per parte; gli arrotondamenti delle larghezze ne mangiano al massimo uno.
+                val largo = Paint(punti.paint).apply { textSize = dimensione }.measureText(token)
+                assertTrue("\"$token\" a $schermo e' largo ${largo}px su un foglio di $foglio", largo <= foglio - 14 * densita)
+                assertTrue("\"$token\" a $schermo scende a ${dimensione / densita}dp", dimensione / densita >= minimoDp)
             }
-        // Falsificazione della misura: con le cifre tabulari di Inter "AV" e' piu' largo di "88", quindi il corpo
-        // per le racchette e' piu' piccolo di quello del calcio. Se fossero uguali la misura non guarderebbe il token.
-        assertTrue("AV ${corpi["AV"]} dovrebbe stare sotto 88 ${corpi["88"]}", corpi.getValue("AV") < corpi.getValue("88"))
-    }
-
-    @Test
-    fun `sul telefono stretto da 360dp le cifre giganti scendono ma restano sopra il minimo di 72dp`() {
-        val radice = misuraLaColonna(360)
-        val densita = radice.resources.displayMetrics.density
-        val minimo = radice.resources.getDimension(R.dimen.score_text_min)
-        listOf("88" to 110f, "AV" to 103f).forEach { (token, minimoDp) ->
-            val dimensione = dimensioneDelNumero(radice, token)
-            assertTrue("\"$token\" a 360dp scende a ${dimensione / densita}dp, sotto il minimo", dimensione >= minimo)
-            val corpoDp = dimensione / densita
-            assertTrue("\"$token\" a 360dp scende a ${corpoDp}dp: sotto i ${minimoDp}dp misurati", corpoDp >= minimoDp)
         }
     }
 }

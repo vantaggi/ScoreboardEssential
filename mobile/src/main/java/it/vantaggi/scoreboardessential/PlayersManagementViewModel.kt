@@ -28,6 +28,11 @@ class PlayersManagementViewModel(
     private val _players = MutableStateFlow<List<PlayerWithRoles>>(emptyList())
     val players: StateFlow<List<PlayerWithRoles>> = _players.asStateFlow()
 
+    private val _caricati = MutableStateFlow(false)
+
+    /** Vero da quando il database ha risposto: prima l'elenco vuoto non vuol dire «nessun giocatore». */
+    val caricati: StateFlow<Boolean> = _caricati.asStateFlow()
+
     private val _allRoles = MutableStateFlow<List<Role>>(emptyList())
     val allRoles: StateFlow<List<Role>> = _allRoles.asStateFlow()
 
@@ -50,6 +55,7 @@ class PlayersManagementViewModel(
             playerRepository.allPlayers.collect { playersList ->
                 allPlayersInternal = playersList
                 applyFiltersAndSorting()
+                _caricati.value = true
             }
         }
         // Aggiungi questo nuovo blocco di raccolta per i ruoli
@@ -180,12 +186,13 @@ class PlayersManagementViewModel(
             giocatori: List<PlayerWithRoles>,
             testo: String,
             conRuoli: Boolean,
+            nomeDelRuolo: (String) -> String = { it },
         ): List<PlayerWithRoles> {
             val chiave = testoPiano(testo.trim())
             if (chiave.isEmpty()) return giocatori
             return giocatori.filter { giocatore ->
                 testoPiano(giocatore.player.playerName).contains(chiave) ||
-                    (conRuoli && giocatore.roles.any { testoPiano(it.name).contains(chiave) })
+                    (conRuoli && giocatore.roles.any { testoPiano(nomeDelRuolo(it.name)).contains(chiave) })
             }
         }
     }
