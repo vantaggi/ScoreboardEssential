@@ -1,7 +1,7 @@
 # Play Console: che cosa rispondere
 
 Risposte ai moduli per la prima uscita, costruita con `-Pplay` (senza Padel Elite, senza permesso di
-internet). Preparato il 23 dicembre 2026 leggendo il codice e il manifest unito della release. Se l'app
+internet, senza le funzioni che arriveranno a pagamento). Preparato il 23 dicembre 2026 leggendo il codice e il manifest unito della release. Se l'app
 cambia (Padel Elite, pagamenti, pubblicita'), le risposte si rifanno **prima** di caricare la versione nuova.
 I moduli li compila il proprietario: qui ci sono le risposte, non le decisioni sue.
 
@@ -78,7 +78,7 @@ partita in corso; 5) terminare la partita e mostrare che le notifiche spariscono
 ## 5. Scheda del negozio
 
 Testi in `STORE_LISTING.md`, immagini in `docs/play/` (`it/` e `en/`): `icona-512.png`,
-`immagine-in-evidenza.png`, `telefono-1..6.png`, `orologio-1.png` e `orologio-2.png`.
+`immagine-in-evidenza.png`, `telefono-1..4.png`, `orologio-1.png` e `orologio-2.png`.
 
 ## 6. Pacchetti
 
@@ -103,6 +103,8 @@ keyPassword=...
 ./gradlew -Pplay :mobile:bundleRelease :wear:bundleRelease
 ```
 
+- `-Pplay` spegne Serata, Statistiche, report PDF, file della partita e, nella Cronaca, andamento, servizio e
+  momenti chiave (`FunzioniExtra`, un punto solo). Ogni altra build le ha.
 - `-Pplay` toglie Padel Elite anche se in `local.properties` ci sono le chiavi; `controllaPlay` ferma la build
   se nel manifest resta il permesso di internet o un componente di Padel Elite. **Senza `-Pplay` il pacchetto
   non va caricato.**

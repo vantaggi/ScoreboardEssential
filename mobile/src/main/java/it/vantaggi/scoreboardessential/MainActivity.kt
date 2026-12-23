@@ -1315,6 +1315,11 @@ class MainActivity :
         }
 
         findViewById<Button>(R.id.share_match_button).setOnClickListener {
+            // Senza funzioni extra resta un modo solo: niente scelta fra una voce.
+            if (!FunzioniExtra.attive) {
+                shareMatchSummary()
+                return@setOnClickListener
+            }
             // Due modi di condividere la stessa partita, non due pulsanti. Il riassunto testuale
             // e' quello che si manda al gruppo appena finito di giocare; il PDF resta per chi
             // vuole archiviare. Una scelta in piu' al momento dell'uso, zero controlli in piu'
@@ -1412,6 +1417,7 @@ class MainActivity :
             startActivity(Intent(this, MatchSettingsActivity::class.java))
         }
 
+        mostraLeStatistiche(findViewById(R.id.app_places_card))
         findViewById<View>(R.id.statistics_button).setOnClickListener {
             startActivity(Intent(this, StatisticsActivity::class.java))
         }
@@ -2396,4 +2402,10 @@ internal fun togliChiServe(
                 .withEndAction { testo.visibility = View.GONE }
         }
     }
+}
+
+/** La riga Statistiche del foglio con la sua linea: ci sono solo con le [FunzioniExtra]. Sta fuori dall'Activity per i test. */
+internal fun mostraLeStatistiche(gruppo: View) {
+    val visibile = if (FunzioniExtra.attive) View.VISIBLE else View.GONE
+    listOf(R.id.statistics_divider, R.id.statistics_button).forEach { gruppo.findViewById<View>(it).visibility = visibile }
 }

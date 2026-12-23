@@ -1,7 +1,8 @@
 # Scheda di Google Play
 
 Testi della scheda, in italiano (lingua predefinita) e in inglese. Riscritta il 23 dicembre 2026 per la prima
-uscita, senza Padel Elite. Regole: niente emoji, niente marchi altrui, niente promesse sul futuro (prezzo,
+uscita, senza Padel Elite e senza le funzioni che arriveranno a pagamento (Serata, Statistiche, PDF, Cronaca
+completa: vedi `FunzioniExtra`). Regole: niente emoji, niente marchi altrui, niente promesse sul futuro (prezzo,
 funzioni) e solo cio' che l'app fa davvero. Le immagini sono in `docs/play/` e si rifanno con
 `scripts/scheda-play.sh`.
 
@@ -25,7 +26,7 @@ ScoreboardEssential tiene il punteggio mentre giochi. Il numero si legge a colpo
 PADEL E TENNIS
 • Punti, game e set con le regole vere: vantaggi o punto secco sul 40 pari, tie-break.
 • Chi serve è sempre segnato, anche fra i due della coppia.
-• A fine partita la Cronaca racconta l'andamento punto per punto: game, break, servizio, tempi e momenti chiave.
+• A fine partita la Cronaca mostra il risultato, i game uno per uno e i tempi.
 
 CALCIO
 • Gol con il marcatore, cronometro della partita e timer del portiere con avviso.
@@ -36,10 +37,9 @@ SULL'OROLOGIO WEAR OS
 • Telefono e orologio mostrano sempre lo stesso punteggio.
 • Serve un orologio Wear OS collegato a un telefono Android con ScoreboardEssential.
 
-SERATE CON PIÙ PARTITE
-• Prepari gironi e coppie, e l'app propone la partita successiva.
-• Storico delle partite e statistiche di ogni giocatore.
-• Condividi il risultato come testo o come PDF.
+DOPO LA PARTITA
+• Lo storico tiene tutte le partite, giorno per giorno.
+• Condividi il risultato con un messaggio.
 
 NIENTE ACCOUNT
 • Nessuna registrazione, nessuna pubblicità, nessuna statistica d'uso.
@@ -60,7 +60,7 @@ ScoreboardEssential keeps the score while you play. The number reads at a glance
 PADEL AND TENNIS
 • Points, games and sets with the real rules: advantage or deciding point at deuce, tie-break.
 • Who serves is always marked, even within a pair.
-• After the match, the Chronicle shows how it went point by point: games, breaks, serve, times and key moments.
+• After the match, the Chronicle shows the result, every game in order and the times.
 
 FOOTBALL
 • Goals with the scorer, a match timer and a goalkeeper timer with an alert.
@@ -71,10 +71,9 @@ ON YOUR WEAR OS WATCH
 • Phone and watch always show the same score.
 • Requires a Wear OS watch paired with an Android phone that has ScoreboardEssential.
 
-EVENINGS WITH SEVERAL MATCHES
-• Set up groups and pairs, and the app proposes the next match.
-• Match history and statistics for every player.
-• Share the result as text or as a PDF.
+AFTER THE MATCH
+• The history keeps every match, day by day.
+• Share the result as a message.
 
 NO ACCOUNT
 • No sign-up, no ads, no usage tracking.

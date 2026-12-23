@@ -71,7 +71,11 @@ class VetrinaDelleSchermateTest {
     @Before
     fun setUp() {
         assumeTrue("solo con VETRINA=1", System.getenv("VETRINA") == "1")
-        lingua?.let { RuntimeEnvironment.setQualifiers("+$it-xxhdpi") }
+        lingua?.let {
+            RuntimeEnvironment.setQualifiers("+$it-xxhdpi")
+            // La scheda del negozio mostra solo cio' che la versione di Google Play ha.
+            FunzioniExtra.attive = false
+        }
         db =
             Room
                 .inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), AppDatabase::class.java)
@@ -97,6 +101,7 @@ class VetrinaDelleSchermateTest {
 
     @After
     fun tearDown() {
+        FunzioniExtra.attive = BuildConfig.FUNZIONI_EXTRA
         if (::db.isInitialized) db.close()
         istanza(null)
     }

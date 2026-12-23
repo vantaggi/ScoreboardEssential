@@ -44,6 +44,8 @@ android {
         applicationId "it.vantaggi.scoreboardessential"
         buildConfigField "String", "PADEL_ELITE_SUPABASE_URL", "\"${padelEliteValue('PADEL_ELITE_SUPABASE_URL')}\""
         buildConfigField "String", "PADEL_ELITE_SUPABASE_KEY", "\"${padelEliteValue('PADEL_ELITE_SUPABASE_KEY')}\""
+        // Le funzioni che la prima versione di Play non ha: vedi FunzioniExtra.
+        buildConfigField "boolean", "FUNZIONI_EXTRA", "${!perPlay}"
         minSdk 30
         targetSdk 36
         versionCode 2

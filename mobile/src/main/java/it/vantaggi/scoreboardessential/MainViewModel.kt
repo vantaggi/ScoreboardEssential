@@ -1302,8 +1302,11 @@ class MainViewModel(
      */
     fun partitaInCorso(): Boolean = engine.log.isNotEmpty() && !chiusuraInCorso
 
-    /** La serata si gioca solo negli sport a coppie: padel e tennis (il tennis diventa doppio con le rose di due). */
-    fun sportDellaSerata(): Boolean = _activeSport.value in SPORT_DELLA_SERATA
+    /**
+     * La serata si gioca solo negli sport a coppie: padel e tennis (il tennis diventa doppio con le rose di due). Dove
+     * [FunzioniExtra] e' spenta non c'e': da qui passano il foglio, la fine partita e cio' che si manda all'orologio.
+     */
+    fun sportDellaSerata(): Boolean = FunzioniExtra.attive && _activeSport.value in SPORT_DELLA_SERATA
 
     /**
      * "Inizia la partita" della serata: le due coppie composte diventano le rose di questa partita.

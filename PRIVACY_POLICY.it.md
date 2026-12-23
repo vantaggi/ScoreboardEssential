@@ -16,8 +16,8 @@ Sul telefono, nello spazio privato dell'App:
 
 - le partite: data, sport, punteggio, registro dei punti o dei gol, chi ha segnato, tempi;
 - i nomi e i colori delle squadre;
-- i giocatori che aggiungi: il nome che scrivi, i ruoli e le statistiche (partite giocate, vinte, gol);
-- le serate (gironi e coppie) e le tue impostazioni.
+- i giocatori che aggiungi: il nome che scrivi, i ruoli, le partite giocate e i gol;
+- le tue impostazioni.
 
 L'orologio tiene solo ciò che serve a mostrare la partita in corso e a mandare i tuoi tocchi al telefono.
 
@@ -33,8 +33,7 @@ dispositivi. Noi non vi abbiamo accesso.
 
 ## 3. Condivisione
 
-Quando tocchi Condividi o Esporta, l'App prepara il testo o il file (PDF o JSON) e apre il menu di
-condivisione di Android. Il contenuto va solo all'app o alla persona che scegli, e da lì valgono le regole
+Quando tocchi Condividi, l'App prepara un testo con il risultato e apre il menu di condivisione di Android. Il contenuto va solo all'app o alla persona che scegli, e da lì valgono le regole
 dell'app che hai scelto.
 
 ## 4. Permessi

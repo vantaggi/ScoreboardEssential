@@ -4869,6 +4869,32 @@ class MainViewModelTest {
             }
         }
 
+    /** La prima versione di Google Play: nessuna Serata, nemmeno con una rimasta in memoria da una build completa. */
+    @Test
+    fun `senza funzioni extra la serata non parte e il foglio non la mostra`() =
+        runTest {
+            val db = databaseInMemoria()
+            try {
+                val playerDao = db.playerDao()
+                usaDao(playerDao = playerDao, matchDao = db.matchDao())
+                val (a, b, c, d) = quattroPresenti(playerDao)
+                memoriaDellaSerata().save(
+                    it.vantaggi.scoreboardessential.core.Serata
+                        .nuova(listOf(a, b, c, d)),
+                )
+                viewModel.selectSport(SportRegistry.PADEL)
+                advanceUntilIdle()
+                assertTrue(viewModel.sportDellaSerata())
+
+                FunzioniExtra.attive = false
+                assertEquals(false, viewModel.sportDellaSerata())
+                assertEquals(EsitoAvvioSerata.SPORT_NON_AMMESSO, viewModel.avviaPartitaDellaSerata())
+            } finally {
+                FunzioniExtra.attive = true
+                chiudiDatabase(db)
+            }
+        }
+
     // ---- Serata dall'orologio: la prossima partita al polso ----
 
     private fun serataDallOrologio(

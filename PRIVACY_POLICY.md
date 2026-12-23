@@ -16,8 +16,8 @@ On the phone, in the App's private storage:
 
 - matches: date, sport, score, log of the points or goals, who scored, times;
 - team names and colors;
-- the players you add: the name you type, their roles and their statistics (matches played, wins, goals);
-- evenings (groups and pairs), and your settings.
+- the players you add: the name you type, their roles, the matches they played and their goals;
+- your settings.
 
 The watch keeps only what it needs to show the match in progress and to send your taps to the phone.
 
@@ -33,8 +33,7 @@ We have no access to it.
 
 ## 3. Sharing
 
-When you tap Share or Export, the App prepares the text or the file (PDF or JSON) and opens the Android
-share sheet. The content goes only to the app or person you choose, and is then handled under the rules
+When you tap Share, the App prepares a text with the result and opens the Android share sheet. The content goes only to the app or person you choose, and is then handled under the rules
 of the app you chose.
 
 ## 4. Permissions

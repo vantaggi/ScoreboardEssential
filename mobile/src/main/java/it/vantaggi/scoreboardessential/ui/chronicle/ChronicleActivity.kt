@@ -33,6 +33,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isNotEmpty
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.ChipGroup
+import it.vantaggi.scoreboardessential.FunzioniExtra
 import it.vantaggi.scoreboardessential.R
 import it.vantaggi.scoreboardessential.ScoreboardEssentialApplication
 import it.vantaggi.scoreboardessential.core.EtichettaSquadra
@@ -129,13 +130,13 @@ class ChronicleActivity : AppCompatActivity() {
         findViewById<View>(R.id.chronicle_sections).visibility = View.VISIBLE
 
         scoreboard(section(R.id.section_scoreboard, R.string.chronicle_section_scoreboard), s, teams, paints)
-        if (shown(R.id.section_momentum, s.points.size >= MOMENTUM_MIN_POINTS)) {
+        if (shown(R.id.section_momentum, FunzioniExtra.attive && s.points.size >= MOMENTUM_MIN_POINTS)) {
             momentum(section(R.id.section_momentum, R.string.chronicle_section_momentum), s, teams, paints)
         }
         if (shown(R.id.section_games, s.games.isNotEmpty())) {
             games(section(R.id.section_games, R.string.chronicle_section_games), s, teams, paints)
         }
-        val serveStats = s.serve
+        val serveStats = s.serve.takeIf { FunzioniExtra.attive }
         shown(R.id.section_serve, serveStats != null)
         if (serveStats != null) {
             serve(section(R.id.section_serve, R.string.chronicle_section_serve), s, serveStats, teams, paints, riga.match, lineup)
@@ -143,7 +144,7 @@ class ChronicleActivity : AppCompatActivity() {
         val timeStats = s.times
         shown(R.id.section_times, timeStats != null)
         if (timeStats != null) times(section(R.id.section_times, R.string.chronicle_section_times), s, timeStats, teams)
-        if (shown(R.id.section_moments, s.moments.isNotEmpty())) {
+        if (shown(R.id.section_moments, FunzioniExtra.attive && s.moments.isNotEmpty())) {
             moments(section(R.id.section_moments, R.string.chronicle_section_moments), s, teams, paints)
         }
         notRecorded(s, riga.match)
@@ -171,7 +172,7 @@ class ChronicleActivity : AppCompatActivity() {
         val singles = MatchStats.isSingles(match.sportId, Match.decodeServeOrder(match.serveOrder))
         // Che cosa manca e il suo perche'.
         val missing = mutableListOf<Pair<Int, Int>>()
-        if (s.points.isNotEmpty() && s.serve == null) {
+        if (FunzioniExtra.attive && s.points.isNotEmpty() && s.serve == null) {
             val why = if (singles) R.string.chronicle_serve_unknown_singles_reason else R.string.chronicle_serve_unknown_reason
             missing += R.string.chronicle_not_recorded_serve to why
         }

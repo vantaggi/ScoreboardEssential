@@ -13,10 +13,8 @@ OUT = RADICE / "docs/play"
 SCHERMATE = [
     ("telefono-copertina", "Il punteggio a colpo d'occhio", "The score at a glance"),
     ("calcio", "Calcio con cronometro e portiere", "Football with match and keeper timers"),
-    ("cronaca-1", "La partita, punto per punto", "The match, point by point"),
-    ("cronaca-3", "Servizio, tempi e momenti chiave", "Serve, times and key moments"),
+    ("cronaca-1", "La partita, game per game", "The match, game by game"),
     ("storico", "Tutte le partite giocate", "Every match you played"),
-    ("statistiche", "Le vittorie di ogni giocatore", "Wins for every player"),
 ]
 COPERTINA = {
     "it": ("Segna dal polso.", ["Il telefono segue.", "Padel, tennis e calcio."]),
