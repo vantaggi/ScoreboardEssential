@@ -97,6 +97,8 @@ class VetrinaDelleSchermateTest {
             }
         }
         partite.forEachIndexed { i, (posti, forza) -> salva(i, posti, forza) }
+        // Nella scheda del negozio lo storico mostra tutti gli sport.
+        if (lingua != null) salvaGliAltriSport()
     }
 
     @After
@@ -174,6 +176,39 @@ class VetrinaDelleSchermateTest {
                     ).toInt()
             db.matchDao().insertMatchPlayerCrossRefs(posti.mapIndexed { i, p -> MatchPlayerCrossRef(id, p, if (i < 2) 1 else 2) })
             id
+        }
+    }
+
+    /** Il giorno dopo la serata di padel: un singolare di tennis e una partita di calcio, col solo risultato. */
+    private fun salvaGliAltriSport() {
+        val app = RuntimeEnvironment.getApplication()
+        val colori = listOf(R.color.team_side_1, R.color.team_side_2).map { ContextCompat.getColor(app, it) }
+        val squadre = if (lingua == "it") listOf("Rossi", "Blu") else listOf("Reds", "Blues")
+        val domenica = 1_793_473_200_000L + 20 * 3_600_000L
+        val altre =
+            listOf(
+                Triple(SportRegistry.TENNIS, listOf("Anna", "Elena"), listOf(2, 1)),
+                Triple(SportRegistry.FOOTBALL, squadre, listOf(3, 2)),
+            )
+        runBlocking {
+            altre.forEachIndexed { i, (sport, nomi, punti) ->
+                val primo = 100 + i * 2
+                nomi.forEachIndexed { lato, nome ->
+                    db.teamDao().insertWithId(Team(id = primo + lato, name = nome, color = colori[lato], logoUri = null))
+                }
+                val inizio = domenica + i * 3 * 3_600_000L
+                db.matchDao().insert(
+                    Match(
+                        team1Id = primo,
+                        team2Id = primo + 1,
+                        team1Score = punti[0],
+                        team2Score = punti[1],
+                        timestamp = inizio + 62 * 60_000L,
+                        sportId = sport,
+                        startedAt = inizio,
+                    ),
+                )
+            }
         }
     }
 
