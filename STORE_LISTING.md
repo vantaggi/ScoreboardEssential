@@ -35,7 +35,7 @@ CALCIO
 SULL'OROLOGIO WEAR OS
 • Tocchi il lato della squadra che ha fatto punto, tieni premuto per annullare. Il telefono resta in tasca.
 • Telefono e orologio mostrano sempre lo stesso punteggio.
-• Serve un orologio Wear OS collegato a un telefono Android con ScoreboardEssential.
+• Le due app si usano insieme: installa ScoreboardEssential anche sul telefono Android collegato all'orologio.
 
 DOPO LA PARTITA
 • Lo storico tiene tutte le partite, giorno per giorno.
@@ -69,7 +69,7 @@ FOOTBALL
 ON YOUR WEAR OS WATCH
 • Tap the side that won the point, hold to undo. The phone stays in your pocket.
 • Phone and watch always show the same score.
-• Requires a Wear OS watch paired with an Android phone that has ScoreboardEssential.
+• The two apps work together: install ScoreboardEssential on the Android phone paired with the watch too.
 
 AFTER THE MATCH
 • The history keeps every match, day by day.

@@ -13,7 +13,19 @@ I moduli li compila il proprietario: qui ci sono le risposte, non le decisioni s
 3. Account personale creato dopo il 13 novembre 2023: prima servono **12 tester iscritti a un test chiuso per
    14 giorni di fila**, poi la richiesta di produzione (di solito circa una settimana). Per stare nella
    scadenza il test chiuso parte entro **meta' gennaio 2027**.
-4. Dichiarazione "trader": la decide il proprietario, meglio dopo averne parlato con un commercialista.
+4. Dichiarazione "trader", obbligatoria entro il 1 febbraio 2027: la decide il proprietario. Google guarda se si
+   riceve **o si intende ricevere** un compenso in modo regolare o commerciale (app a pagamento, acquisti
+   dentro l'app, pubblicita'). Si puo' aggiornare quando cambia l'attivita'.
+
+### Che cosa si puo' controllare senza un avvocato (23 dicembre 2026)
+
+- Google non da' un modello di informativa: elenca che cosa deve contenere e dice se manca qualcosa in revisione.
+- **Play Policy Insights** (controlli di Google, versione 0.1.5, beta) eseguiti sulla release `-Pplay` di telefono e
+  orologio: un solo avviso, la dichiarazione dei servizi in primo piano della sezione 4. Si rifa' aggiungendo per
+  prova `lintChecks "com.google.play.policy.insights:insights-lint:0.1.5"` alle dipendenze e lanciando `lintRelease`;
+  non e' in CI: sull'orologio la beta da' un errore suo con questa versione di AGP, e `lintRelease` con
+  `-Pplay` dice a torto che ai servizi manca il tipo, che nel manifest unito c'e'.
+- **Google Checks** (checks.google.com, piano gratuito) legge l'app e l'informativa quando l'app e' su Google Play.
 
 ## 1. Crea app
 
