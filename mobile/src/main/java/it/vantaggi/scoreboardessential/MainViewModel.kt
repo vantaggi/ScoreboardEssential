@@ -2556,8 +2556,16 @@ class MainViewModel(
         registra: Boolean = true,
     ) {
         keeperTimerDuration = seconds * 1000
-        _keeperTimerValue.value = keeperTimerDuration
+        val inCorso = seconds > 0 && matchTimerService?.isKeeperTimerRunning?.value == true
+        // Il conto in corso finisce com'era partito, sui due schermi: la durata nuova vale dal prossimo.
+        if (!inCorso) _keeperTimerValue.value = keeperTimerDuration
         _keeperAttivo.value = seconds > 0
+        // Scaduto e poi cambiata la durata: il polso torna fermo sulla durata nuova, e il telefono restava su
+        // CAMBIO. Senza messaggio dal service, perche' lo manda gia' questa funzione qui sotto.
+        if (seconds > 0 && _isKeeperTimerExpired.value == true) {
+            _isKeeperTimerExpired.value = false
+            matchTimerService?.resetKeeperTimer(fromRemote = true)
+        }
         // Spento: il conto in corso si ferma, non resta a girare dietro a uno slot nascosto.
         if (seconds <= 0 && isServiceBound) {
             _isKeeperTimerExpired.value = false
@@ -2576,7 +2584,7 @@ class MainViewModel(
             )
         }
         // Sync default duration to Wear
-        sendKeeperTimerUpdate(false, keeperTimerDuration)
+        sendKeeperTimerUpdate(inCorso, if (inCorso) matchTimerService?.keeperTimerValue?.value else keeperTimerDuration)
         // La durata e' anche nello stato v2, per il menu del polso.
         sendStateV2()
     }
@@ -2800,6 +2808,10 @@ class MainViewModel(
         // vincitore) appena la riga e' scritta. Da qui in poi nessuna pubblicazione per questa partita.
         chiudiLaDiretta(conRisultato = true)
 
+        // Letto adesso: la partita nuova azzera il cronometro.
+        val cronometro =
+            matchTimerValue.value?.takeIf { it > 0L && sportRules.capabilities.clock != ClockMode.NONE }
+
         // La serata si chiude subito e non dentro la fila: chi salva puo' aprire la Serata un attimo dopo, e
         // deve trovarci gia' la partita giocata e la successiva proposta.
         chiudiLaPartitaDellaSerata(
@@ -2842,6 +2854,7 @@ class MainViewModel(
                         startedAt = matchStartedAt,
                         matchUuid = matchUuid,
                         deuceRule = Match.encodeDeuceRule(sportRules),
+                        elapsedMillis = cronometro,
                     ),
                     // Solo gli id: le presenze si incrementano nel database. Le copie dei giocatori
                     // tenute nelle rose sono ferme a quando sono state aggiunte, e riscriverle con

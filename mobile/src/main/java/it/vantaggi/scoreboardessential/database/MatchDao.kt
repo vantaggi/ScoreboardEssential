@@ -267,7 +267,7 @@ interface MatchDao {
     @Query(
         """
         UPDATE matches SET isActive = 0, team1Score = :team1, team2Score = :team2,
-            eventLog = :eventLog, timestamp = :timestamp
+            eventLog = :eventLog, timestamp = :timestamp, elapsedMillis = :elapsedMillis
         WHERE matchId = :matchId
     """,
     )
@@ -277,6 +277,7 @@ interface MatchDao {
         team2: Int,
         eventLog: String,
         timestamp: Long,
+        elapsedMillis: Long?,
     )
 
     /**
@@ -339,7 +340,14 @@ interface MatchDao {
         val ids = squadre?.let { insertMatchTeams(it) }
         val matchId =
             if (match.matchId != 0) {
-                finalizeMatch(match.matchId, match.team1Score, match.team2Score, match.eventLog, match.timestamp)
+                finalizeMatch(
+                    match.matchId,
+                    match.team1Score,
+                    match.team2Score,
+                    match.eventLog,
+                    match.timestamp,
+                    match.elapsedMillis,
+                )
                 if (ids != null) updateMatchTeams(match.matchId, ids.first, ids.second)
                 match.matchId
             } else {
