@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.room.Room
@@ -13,8 +14,10 @@ import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.database.AppDatabase
 import it.vantaggi.scoreboardessential.database.Player
 import it.vantaggi.scoreboardessential.database.PlayerWithRoles
+import it.vantaggi.scoreboardessential.database.Role
 import it.vantaggi.scoreboardessential.padelelite.PadelEliteConfig
 import it.vantaggi.scoreboardessential.service.MatchTimerService
+import it.vantaggi.scoreboardessential.ui.scegliDaElenco
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -154,5 +157,82 @@ class PartitaASchermoTest {
                 .map { it.id }
         assertTrue("i canali dell'app ci sono", canali.size >= 4)
         assertEquals(PadelEliteConfig.fromBuildConfig().isConfigured, ScoreboardEssentialApplication.CHANNEL_ID_DIRETTA in canali)
+    }
+
+    /** Rosso se la riga usa le sigle: «Anna entra in ANN» era il nome della squadra gia' rifatto con chi era appena entrato. */
+    @Test
+    fun `chi entra entra nella squadra, col nome scelto se c'e'`() {
+        val (_, viewModel) = partitaDiCalcio()
+        val righe = {
+            viewModel.matchEvents.value
+                .orEmpty()
+                .map { it.event }
+        }
+
+        viewModel.addPlayerToTeam(PlayerWithRoles(Player(1, "Anna", 0, 0), emptyList()), 1)
+        attendi("Anna entra in Squadra 1, non ${righe()}") { "Anna entra in Squadra 1" in righe() }
+
+        viewModel.setTeam2Name("Rondine")
+        viewModel.addPlayerToTeam(PlayerWithRoles(Player(2, "Bruno", 0, 0), emptyList()), 2)
+        attendi("Bruno entra in Rondine, non ${righe()}") { "Bruno entra in Rondine" in righe() }
+    }
+
+    /** Rosso se rose e coppie dicono «Squadra 1» anche quando la squadra ha un nome. */
+    @Test
+    fun `rose e coppie portano il nome scelto`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        val titoli = { listOf(R.id.team1_roster_label, R.id.team1_pair_label).map { activity.findViewById<TextView>(it).text.toString() } }
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("Squadra 1", "Squadra 1"), titoli())
+
+        viewModel.setTeam1Name("Rondine")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("Rondine", "Rondine"), titoli())
+    }
+
+    /** Rosso se il campo mostra «Team 1», il nome interno, a chi ha l'app in italiano. */
+    @Test
+    fun `il dialogo del nome parte dal predefinito nella lingua dell'app`() {
+        val (activity, _) = partitaDiCalcio()
+        activity.findViewById<View>(R.id.team1_name_container).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val campo = ShadowDialog.getLatestDialog().findViewById<TextView>(R.id.team_name_input)
+        assertEquals("Squadra 1", campo.text.toString())
+    }
+
+    /** Rosso se le voci tornano nel grigio del testo secondario: sembravano spente. */
+    @Test
+    fun `le voci dei dialoghi a elenco sono in testo primario`() {
+        val (activity, _) = partitaDiCalcio()
+        activity.findViewById<View>(R.id.add_team1_player_button).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        val semplice = (ShadowDialog.getLatestDialog() as AlertDialog).listView
+        activity.scegliDaElenco("Sport", listOf("Calcio", "Padel"), 0) {}
+        shadowOf(Looper.getMainLooper()).idle()
+        val conSpunta = (ShadowDialog.getLatestDialog() as AlertDialog).listView
+
+        listOf(semplice, conSpunta).forEach { elenco ->
+            val voce = elenco.adapter.getView(0, null, elenco) as TextView
+            assertEquals(activity.getColor(R.color.text_primary), voce.currentTextColor)
+        }
+    }
+
+    /** Rosso se nel padel la rosa mostra i ruoli del calcio. */
+    @Test
+    fun `i ruoli si vedono solo dove hanno senso`() {
+        val adapter = TeamRosterAdapter {}
+        val (activity, _) = partitaDiCalcio()
+        adapter.submitList(listOf(PlayerWithRoles(Player(1, "Anna", 0, 0), listOf(Role(1, "Portiere", "PORTA")))))
+        shadowOf(Looper.getMainLooper()).idle()
+
+        fun ruoli(): Int {
+            val riga = adapter.onCreateViewHolder(FrameLayout(activity), 0)
+            adapter.onBindViewHolder(riga, 0)
+            return riga.itemView.findViewById<ViewGroup>(R.id.player_roles).childCount
+        }
+        assertEquals(1, ruoli())
+        adapter.mostraIRuoli = false
+        assertEquals(0, ruoli())
     }
 }

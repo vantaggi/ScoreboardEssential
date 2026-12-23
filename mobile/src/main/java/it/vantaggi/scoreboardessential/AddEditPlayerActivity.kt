@@ -87,7 +87,7 @@ class AddEditPlayerActivity : AppCompatActivity() {
             supportActionBar?.title = getString(R.string.title_edit_player)
             loadPlayer(editingPlayerId)
         } else {
-            supportActionBar?.title = getString(R.string.label_add_player)
+            supportActionBar?.title = getString(R.string.create_player_title)
         }
 
         // I ruoli sono del calcio: negli altri sport la pagina e' il nome e basta. I ruoli gia'

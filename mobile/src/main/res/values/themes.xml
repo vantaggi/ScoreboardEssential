@@ -568,12 +568,27 @@
         <item name="elevationOverlayEnabled">false</item>
         <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.App.Overlay</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.App.Dialog</item>
+        <!-- Le voci da scegliere sono comandi attivi: testo primario, non il grigio di Material, e l'accento su quella scelta. -->
+        <item name="alertDialogStyle">@style/MaterialAlertDialog.App</item>
+        <item name="android:checkedTextViewStyle">@style/Widget.App.CheckedTextView</item>
+        <item name="colorControlActivated">?attr/colorAccentDefault</item>
         <!-- M5: l'overlay di Material ha la sua animazione e vincerebbe su quella del dialogo. -->
         <item name="android:windowAnimationStyle">@style/Animazioni.Sovrapposto</item>
     </style>
 
     <style name="ThemeOverlay.App.MaterialAlertDialog.Chiaro" parent="ThemeOverlay.App.MaterialAlertDialog">
         <item name="alertDialogTheme">@style/ThemeOverlay.App.Dialog.Chiaro</item>
+    </style>
+
+    <!-- Gli elenchi dei dialoghi: Material scrive le voci come il testo del messaggio, in grigio. -->
+    <style name="MaterialAlertDialog.App" parent="MaterialAlertDialog.Material3">
+        <item name="listItemLayout">@layout/item_dialog_choice</item>
+    </style>
+
+    <style name="Widget.App.CheckedTextView" parent="Widget.Material3.CheckedTextView">
+        <item name="android:paddingTop">@dimen/space_8</item>
+        <item name="android:paddingBottom">@dimen/space_8</item>
+        <item name="android:textColor">?attr/colorTextPrimary</item>
     </style>
 
     <style name="ThemeOverlay.App.Dialog" parent="Theme.Material3.Dark.Dialog.Alert">

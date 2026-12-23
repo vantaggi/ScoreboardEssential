@@ -31,7 +31,7 @@
 
                     <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.TextInputLayout" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="@string/label_team_1">
 
-                        <com.google.android.material.textfield.TextInputEditText android:id="@+id/team1NameEdittext" android:layout_width="match_parent" android:layout_height="wrap_content" />
+                        <com.google.android.material.textfield.TextInputEditText android:id="@+id/team1NameEdittext" android:maxLength="@integer/team_name_max" android:layout_width="match_parent" android:layout_height="wrap_content" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.button.MaterialButton android:id="@+id/team1ColorButton" style="@style/Widget.App.Button.Secondary" android:layout_width="@dimen/control_touch" android:layout_height="@dimen/control_touch" android:layout_marginStart="@dimen/space_8" android:contentDescription="@string/btn_team_1_color" android:insetTop="0dp" android:insetBottom="0dp" android:paddingHorizontal="0dp" app:shapeAppearance="@style/ShapeAppearance.App.Swatch" />
@@ -43,7 +43,7 @@
 
                     <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.TextInputLayout" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="@string/label_team_2">
 
-                        <com.google.android.material.textfield.TextInputEditText android:id="@+id/team2NameEdittext" android:layout_width="match_parent" android:layout_height="wrap_content" />
+                        <com.google.android.material.textfield.TextInputEditText android:id="@+id/team2NameEdittext" android:maxLength="@integer/team_name_max" android:layout_width="match_parent" android:layout_height="wrap_content" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.button.MaterialButton android:id="@+id/team2ColorButton" style="@style/Widget.App.Button.Secondary" android:layout_width="@dimen/control_touch" android:layout_height="@dimen/control_touch" android:layout_marginStart="@dimen/space_8" android:contentDescription="@string/btn_team_2_color" android:insetTop="0dp" android:insetBottom="0dp" android:paddingHorizontal="0dp" app:shapeAppearance="@style/ShapeAppearance.App.Swatch" />
@@ -69,6 +69,8 @@
                 </LinearLayout>
 
                 <!-- La regola del 40-40, solo negli sport con racchetta: punto secco, killer point, vantaggi. -->
+                <View android:id="@+id/deuceRuleDivider" style="@style/Widget.App.RowDivider" android:layout_width="match_parent" android:layout_height="@dimen/border_width" android:layout_marginStart="@dimen/space_16" />
+
                 <LinearLayout android:id="@+id/deuceRuleLayout" style="@style/Widget.App.Pressable" android:layout_width="match_parent" android:layout_height="wrap_content" android:clickable="true" android:focusable="true" android:foreground="@drawable/bg_focus_ring" android:gravity="center_vertical" android:minHeight="@dimen/control_touch" android:orientation="horizontal" android:paddingHorizontal="@dimen/space_16" android:paddingVertical="@dimen/space_12" android:visibility="gone">
 
                     <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/settings_deuce_title" android:textAppearance="@style/TextAppearance.App.RowTitle" />

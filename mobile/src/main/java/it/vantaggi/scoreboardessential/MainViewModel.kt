@@ -1194,7 +1194,7 @@ class MainViewModel(
         } else {
             _team2Players.value = _team2Players.value?.plus(playerWithRoles)
         }
-        addMatchEvent(testo(R.string.log_player_added, playerWithRoles.player.playerName, nomeNelRegistro(teamId)), team = teamId)
+        addMatchEvent(testo(R.string.log_player_added, playerWithRoles.player.playerName, nomeSenzaSigle(teamId)), team = teamId)
         refreshServeOrder()
         salvaRoseDellaRigaViva()
     }
@@ -2529,7 +2529,15 @@ class MainViewModel(
         }
         // Solo dove il portiere c'e': nel padel il registro diceva "Keeper timer set to 30 seconds".
         if (registra && sportRules.capabilities.hasAuxCountdown) {
-            addMatchEvent(if (seconds > 0) testo(R.string.log_keeper_set, seconds) else testo(R.string.log_keeper_off))
+            addMatchEvent(
+                if (seconds >
+                    0
+                ) {
+                    testo(R.string.log_keeper_set, TimeUtils.formatTime(seconds * 1000L))
+                } else {
+                    testo(R.string.log_keeper_off)
+                },
+            )
         }
         // Sync default duration to Wear
         sendKeeperTimerUpdate(false, keeperTimerDuration)
@@ -2541,7 +2549,7 @@ class MainViewModel(
         if (!isServiceBound || keeperTimerDuration <= 0) return
         _isKeeperTimerExpired.value = false
         matchTimerService?.startKeeperTimer(keeperTimerDuration, fromRemote)
-        addMatchEvent(testo(R.string.log_keeper_started, keeperTimerDuration / 1000))
+        addMatchEvent(testo(R.string.log_keeper_started, TimeUtils.formatTime(keeperTimerDuration)))
     }
 
     /**
@@ -2557,7 +2565,7 @@ class MainViewModel(
         if (!isServiceBound || keeperTimerDuration <= 0) return
         _isKeeperTimerExpired.value = false
         matchTimerService?.restartKeeperTimer(keeperTimerDuration)
-        addMatchEvent(testo(R.string.log_keeper_started, keeperTimerDuration / 1000))
+        addMatchEvent(testo(R.string.log_keeper_started, TimeUtils.formatTime(keeperTimerDuration)))
     }
 
     fun pauseKeeperTimer(fromRemote: Boolean = false) {
@@ -2584,6 +2592,17 @@ class MainViewModel(
     private fun nomeNelRegistro(squadra: Int): String =
         (if (squadra == 1) team1Name.value else team2Name.value)
             ?: testo(if (squadra == 1) R.string.label_team_1 else R.string.label_team_2)
+
+    /**
+     * La squadra in cui entra un giocatore: il nome scelto o "Squadra 1", mai le sigle. Il nome mostrato e' gia'
+     * fatto con chi e' appena entrato, e la riga diceva «Marco entra in MAR».
+     */
+    private fun nomeSenzaSigle(squadra: Int): String =
+        if (squadra == 1) {
+            EtichettaSquadra.mostrato(_team1Name.value, testo(R.string.label_team_1))
+        } else {
+            EtichettaSquadra.mostrato(_team2Name.value, testo(R.string.label_team_2))
+        }
 
     private fun addMatchEvent(
         event: String,

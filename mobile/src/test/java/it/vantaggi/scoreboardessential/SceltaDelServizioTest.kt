@@ -64,4 +64,19 @@ class SceltaDelServizioTest {
         assertTrue(domandeDelPrimo(context, apre = 1, nomi, listOf(listOf("Rossi"), listOf("Verdi"))) { 1 }.isEmpty())
         assertTrue(domandeDelPrimo(context, apre = 1, nomi, emptyList()) { 1 }.isEmpty())
     }
+
+    /** Rosso se nel singolare la correzione offre la sigla («MAR») invece del nome. */
+    @Test
+    fun `nel singolare la correzione elenca i giocatori per nome`() {
+        val foglio =
+            foglioDellaCorrezione(
+                context,
+                display(lato = 2, giocatore = null),
+                listOf("ROS", "VER"),
+                listOf(listOf("Rossi"), listOf("Verdi")),
+            ) { 1 }
+
+        assertEquals(listOf("Rossi", "Verdi"), foglio.voci.map { it.testo })
+        assertEquals(1, foglio.spunta)
+    }
 }

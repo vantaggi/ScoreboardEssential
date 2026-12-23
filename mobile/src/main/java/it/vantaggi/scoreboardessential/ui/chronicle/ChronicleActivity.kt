@@ -26,10 +26,12 @@ import androidx.annotation.DimenRes
 import androidx.annotation.FontRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.children
 import androidx.core.view.isNotEmpty
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.ChipGroup
@@ -109,6 +111,14 @@ class ChronicleActivity : AppCompatActivity() {
         return true
     }
 
+    /** La Toolbar tiene il sottotitolo su una riga: col carattere grande data e durata finivano coi puntini. */
+    private fun lasciaAndareACapo(barra: Toolbar) {
+        barra.children.filterIsInstance<TextView>().filter { it.text == barra.subtitle }.forEach {
+            it.isSingleLine = false
+            it.maxLines = SUBTITLE_LINES
+        }
+    }
+
     private fun render(
         riga: MatchWithTeams,
         lineup: List<MatchPlayer>,
@@ -126,6 +136,7 @@ class ChronicleActivity : AppCompatActivity() {
                 riga.team2?.color ?: color(R.color.team_side_2),
             )
         supportActionBar?.subtitle = subtitle(riga.match, s)
+        lasciaAndareACapo(findViewById(R.id.toolbar))
         findViewById<View>(R.id.chronicle_sections).visibility = View.VISIBLE
 
         scoreboard(section(R.id.section_scoreboard, R.string.chronicle_section_scoreboard), s, teams, paints)
@@ -491,7 +502,10 @@ class ChronicleActivity : AppCompatActivity() {
         rows.forEach { (label, ms) ->
             val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
             row.addView(text(label, R.color.text_secondary), LinearLayout.LayoutParams(0, WRAP, 1f))
-            row.addView(text(ChronicleText.duration(resources, ms), weight = WEIGHT_SEMIBOLD))
+            row.addView(
+                text(ChronicleText.duration(resources, ms), weight = WEIGHT_SEMIBOLD),
+                LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = dimen(R.dimen.space_12) },
+            )
             addRow(body, row)
         }
         t.longestGame?.let { g ->
@@ -676,6 +690,7 @@ class ChronicleActivity : AppCompatActivity() {
         private const val CELL_BAR_DP = 4
         private const val CELL_BAR_INSET_DP = 6
         private const val PERCENT = 100
+        private const val SUBTITLE_LINES = 3
 
         // Con meno punti la linea dell'andamento non dice niente che il tabellone non dica gia'.
         private const val MOMENTUM_MIN_POINTS = 3

@@ -14,6 +14,14 @@ import it.vantaggi.scoreboardessential.utils.setRoles
 class TeamRosterAdapter(
     private val onPlayerClick: (PlayerWithRoles) -> Unit,
 ) : ListAdapter<PlayerWithRoles, TeamRosterAdapter.PlayerViewHolder>(PlayerDiffCallback()) {
+    /** Portiere, terzino e gli altri sono ruoli del calcio: nel padel e nel tennis la rosa mostra solo i nomi. */
+    var mostraIRuoli: Boolean = true
+        set(valore) {
+            if (field == valore) return
+            field = valore
+            notifyItemRangeChanged(0, itemCount)
+        }
+
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int,
@@ -29,7 +37,7 @@ class TeamRosterAdapter(
         holder: PlayerViewHolder,
         position: Int,
     ) {
-        holder.bind(getItem(position))
+        holder.bind(getItem(position), mostraIRuoli)
     }
 
     class PlayerViewHolder(
@@ -39,11 +47,14 @@ class TeamRosterAdapter(
         private val playerNameTextView: TextView = itemView.findViewById(R.id.player_name)
         private val playerRolesGroup: ChipGroup = itemView.findViewById(R.id.player_roles)
 
-        fun bind(playerWithRoles: PlayerWithRoles) {
+        fun bind(
+            playerWithRoles: PlayerWithRoles,
+            conIRuoli: Boolean,
+        ) {
             val player = playerWithRoles.player
             playerNameTextView.text = player.playerName
 
-            playerRolesGroup.setRoles(playerWithRoles.roles)
+            playerRolesGroup.setRoles(if (conIRuoli) playerWithRoles.roles else emptyList())
 
             itemView.setOnClickListener {
                 onPlayerClick(playerWithRoles)
