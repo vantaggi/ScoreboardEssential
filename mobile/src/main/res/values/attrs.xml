@@ -71,5 +71,6 @@
     <!-- FogliInMostra: con l'asta e gli anelli (benvenuto, storico vuoto) o solo con l'asta sottile (scelte). -->
     <declare-styleable name="FogliInMostra">
         <attr name="conAnelli" format="boolean" />
+        <attr name="conNome" format="boolean" />
     </declare-styleable>
 </resources>

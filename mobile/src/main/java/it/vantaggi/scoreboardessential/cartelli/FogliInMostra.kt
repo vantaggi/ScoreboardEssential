@@ -32,6 +32,9 @@ class FogliInMostra
 
         private var facce: List<Faccia> = emptyList()
         private val conAnelli: Boolean
+
+        /** Sopra le cifre c'e' il nome della squadra (il PDF): le cifre stanno piu' in basso e lasciano quel posto. */
+        private val conNome: Boolean
         private val pennello = Paint(Paint.ANTI_ALIAS_FLAG)
         private val sagoma = Path()
         private val anello = Path()
@@ -40,6 +43,7 @@ class FogliInMostra
         init {
             val valori = context.obtainStyledAttributes(attrs, R.styleable.FogliInMostra, defStyleAttr, 0)
             conAnelli = valori.getBoolean(R.styleable.FogliInMostra_conAnelli, false)
+            conNome = valori.getBoolean(R.styleable.FogliInMostra_conNome, false)
             valori.recycle()
             pennello.typeface = ResourcesCompat.getFont(context, SharedR.font.anton)
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -61,14 +65,15 @@ class FogliInMostra
             mostra(faccia(1, cifre.first, cartelli), faccia(2, cifre.second, cartelli))
         }
 
-        /** La faccia di un lato, nel suo colore predefinito e coi fogli di [cartelli]. */
+        /** La faccia di un lato coi fogli di [cartelli], nel suo colore predefinito se non se ne da' un altro. */
         fun faccia(
             lato: Int,
             cifra: String,
             cartelli: Cartelli,
+            colore: Int = context.getColor(if (lato == 1) R.color.team_side_1 else R.color.team_side_2),
         ): Faccia {
-            val colore = context.getColor(if (lato == 1) R.color.team_side_1 else R.color.team_side_2)
-            return Faccia(cartelli.foglioAppeso(colore, lato, appeso = conAnelli, scala = if (conAnelli) 1f else SCALA_IN_PICCOLO), cifra, cartelli.inchiostroDellaCifra(colore))
+            val scala = if (conAnelli) 1f else SCALA_IN_PICCOLO
+            return Faccia(cartelli.foglioAppeso(colore, lato, appeso = conAnelli, scala = scala), cifra, cartelli.inchiostroDellaCifra(colore))
         }
 
         override fun onDraw(canvas: Canvas) {
@@ -86,7 +91,7 @@ class FogliInMostra
             val altezza = height - alto
             pennello.textSize = PROVA
             val piuLarga = facce.maxOf { pennello.measureText(it.cifra) }
-            val misura = min(altezza * ALTEZZA_DELLA_CIFRA, PROVA * largo * LARGHEZZA_DELLA_CIFRA / piuLarga)
+            val misura = min(altezza * (if (conNome) ALTEZZA_SOTTO_IL_NOME else ALTEZZA_DELLA_CIFRA), PROVA * largo * LARGHEZZA_DELLA_CIFRA / piuLarga)
             facce.forEachIndexed { indice, faccia ->
                 val sinistra = margine + indice * (largo + stacco)
                 faccia.foglio.setBounds(sinistra.toInt(), alto.toInt(), (sinistra + largo).toInt(), height)
@@ -99,7 +104,7 @@ class FogliInMostra
                 sagoma.reset()
                 pennello.getTextPath(CAMPIONE, 0, 1, 0f, 0f, sagoma)
                 sagoma.computeBounds(riquadro, true)
-                val centro = alto + altezza * CENTRO_DELLA_CIFRA
+                val centro = alto + altezza * (if (conNome) CENTRO_SOTTO_IL_NOME else CENTRO_DELLA_CIFRA)
                 canvas.drawText(faccia.cifra, sinistra + largo / 2, centro - riquadro.centerY(), pennello)
                 pennello.textAlign = Paint.Align.LEFT
             }
@@ -134,6 +139,8 @@ class FogliInMostra
             private const val ALTEZZA_DELLA_CIFRA = 0.62f
             private const val LARGHEZZA_DELLA_CIFRA = 0.82f
             private const val CENTRO_DELLA_CIFRA = 0.5f
+            private const val ALTEZZA_SOTTO_IL_NOME = 0.56f
+            private const val CENTRO_SOTTO_IL_NOME = 0.63f
 
             /** Un foglio senza squadra: per dire che non c'e' ancora niente. */
             fun vuoto(context: Context): Faccia = senzaSquadra(context, "0", context.getColor(R.color.text_secondary))

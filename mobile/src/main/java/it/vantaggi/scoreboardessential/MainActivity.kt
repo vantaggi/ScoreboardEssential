@@ -1030,7 +1030,19 @@ class MainActivity :
             snackbarSopraLaStriscia(getString(R.string.no_players_to_attribute), Snackbar.LENGTH_LONG).show()
         } else {
             mostraDialogo(
-                SelectScorerDialogFragment.newInstance(rosa, evento.team ?: 1, indice),
+                SelectScorerDialogFragment.newInstance(
+                    rosa,
+                    evento.team ?: 1,
+                    indice,
+                    colore = (if (evento.team == 2) viewModel.team2Color else viewModel.team1Color).value ?: 0,
+                    gol =
+                        viewModel.matchEvents.value
+                            .orEmpty()
+                            .filter { it.type == MatchEventType.SCORE }
+                            .mapNotNull { it.playerId }
+                            .groupingBy { it }
+                            .eachCount(),
+                ),
                 SelectScorerDialogFragment.TAG,
             )
         }

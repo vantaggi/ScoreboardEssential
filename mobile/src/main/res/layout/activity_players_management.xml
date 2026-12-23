@@ -115,7 +115,7 @@
             app:emptyIcon="@drawable/ic_person_add"
             app:emptyReason="@string/no_players_hint"
             app:emptyTitle="@string/no_players_yet"
-            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/roles_filter_scrollview"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"

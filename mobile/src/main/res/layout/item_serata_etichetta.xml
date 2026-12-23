@@ -5,6 +5,7 @@
     style="@style/Widget.App.Chip"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
+    android:ellipsize="end"
     app:checkedIconVisible="false"
     app:chipIconTint="@color/text_primary"
     app:chipMinHeight="40dp" />

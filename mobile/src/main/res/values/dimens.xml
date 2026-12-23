@@ -63,6 +63,16 @@
     <dimen name="cartellino_raggio">2dp</dimen>
     <dimen name="cartellino_fascia">3dp</dimen>
     <dimen name="cartellino_fascia_dal_basso">4dp</dimen>
+    <!-- La Cronaca: la barra di squadra del tabellone, il cartellino di un game e il grafico dell'andamento. -->
+    <dimen name="cronaca_barra">12dp</dimen>
+    <dimen name="cronaca_barra_altezza">44dp</dimen>
+    <dimen name="cronaca_cifra">36dp</dimen>
+    <dimen name="cronaca_game_altezza">40dp</dimen>
+    <dimen name="cronaca_game_minimo">12dp</dimen>
+    <dimen name="cronaca_grafico">160dp</dimen>
+    <!-- I fogli del risultato nel report PDF (un dp e' un punto), e quanto sotto l'asta sta il nome. -->
+    <dimen name="pdf_fogli">220dp</dimen>
+    <dimen name="pdf_nome_dall_alto">56dp</dimen>
     <!--
         Movimento fra le pagine (04-transitions, N1 e N2). shift-axis del sistema e' 32dp; le animazioni
         di finestra non accettano i dp, quindi e' una parte della larghezza: 8% sono 32dp su un telefono

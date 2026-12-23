@@ -374,6 +374,7 @@
                     style="@style/Widget.App.Button.Text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/space_8"
                     android:text="@string/serata_close"
                     android:visibility="gone" />
 
@@ -382,7 +383,6 @@
                     style="@style/Widget.App.Button.Primary"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/space_8"
                     android:layout_weight="1"
                     android:text="@string/serata_start_match" />
             </it.vantaggi.scoreboardessential.ui.FilaOColonna>

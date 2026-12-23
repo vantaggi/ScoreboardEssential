@@ -4,20 +4,20 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextUtils
 import android.text.style.RelativeSizeSpan
 import android.text.style.SuperscriptSpan
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.Space
 import android.widget.TableLayout
 import android.widget.TableRow
 import android.widget.TextView
@@ -32,12 +32,13 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
+import androidx.core.view.isEmpty
 import androidx.core.view.isNotEmpty
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.chip.ChipGroup
 import it.vantaggi.scoreboardessential.FunzioniExtra
 import it.vantaggi.scoreboardessential.R
 import it.vantaggi.scoreboardessential.ScoreboardEssentialApplication
+import it.vantaggi.scoreboardessential.cartelli.Cartelli
 import it.vantaggi.scoreboardessential.core.EtichettaSquadra
 import it.vantaggi.scoreboardessential.core.GameStat
 import it.vantaggi.scoreboardessential.core.MatchPlayer
@@ -45,17 +46,19 @@ import it.vantaggi.scoreboardessential.core.MatchStats
 import it.vantaggi.scoreboardessential.core.MatchTimes
 import it.vantaggi.scoreboardessential.core.ServeLine
 import it.vantaggi.scoreboardessential.core.ServeStats
+import it.vantaggi.scoreboardessential.core.TeamInk
 import it.vantaggi.scoreboardessential.database.Match
 import it.vantaggi.scoreboardessential.database.MatchWithTeams
 import it.vantaggi.scoreboardessential.sportLabel
+import it.vantaggi.scoreboardessential.ui.EmptyStateView
+import it.vantaggi.scoreboardessential.ui.aggiungiMattonella
 import it.vantaggi.scoreboardessential.utils.MatchExportUtils
 import it.vantaggi.scoreboardessential.utils.enableEdgeToEdgeConAspetto
-import it.vantaggi.scoreboardessential.utils.etichettaConBarretta
-import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import it.vantaggi.scoreboardessential.shared.R as SharedR
 
 /**
@@ -69,14 +72,15 @@ import it.vantaggi.scoreboardessential.shared.R as SharedR
  * deve sembrare una partita in cui nessuno ha servito o durata zero. L'andamento compare da tre
  * punti in su: prima basta il tabellone. Senza nessun punto resta il tabellone, che lo dice.
  *
- * Schermata di contorno (G-5): ogni sezione e' un gruppo tonale (surface su canvas) con righe
- * separate da linee sottili rientrate al testo, niente card e niente ombre. I colori sono i
- * ruoli dei token; quelli dei lati sono il colore con cui si e' giocato (lime e ciano, chart-1 e
- * chart-2, se l'utente non li ha cambiati), schiarito da TeamInk se non regge 3:1 sul gruppo, e
- * sono sempre grafica (barrette, tratti, linea): il testo resta nel testo primario. Tutti i
- * numeri sono Inter con cifre tabulari. Nessun maiuscolo.
+ * Schermata di contorno nello stile dei cartelli: tutto sta sulla pagina, senza riquadri; i numeri che
+ * contano sono in Anton (tabellone, game, tempi) e il resto in Inter con cifre tabulari. I colori delle
+ * squadre sono quelli con cui si e' giocato e stanno solo nella grafica (barre, cartellini, andamento):
+ * il lato 2 ha sempre un segno in piu', la barra spezzata o la riga in fondo al cartellino. Solo il
+ * servizio, che e' una tabella, ha il fondo del gruppo. Nessun maiuscolo.
  */
 class ChronicleActivity : AppCompatActivity() {
+    private val cartelli by lazy { Cartelli(this) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdgeConAspetto()
@@ -99,7 +103,10 @@ class ChronicleActivity : AppCompatActivity() {
             // serve un altro thread.
             val stats = riga?.let { MatchExportUtils.savedEngine(it.match) }?.let { MatchStats.of(it) }
             if (riga == null || stats == null) {
-                findViewById<View>(R.id.chronicle_unavailable).visibility = View.VISIBLE
+                findViewById<EmptyStateView>(R.id.chronicle_unavailable).apply {
+                    visibility = View.VISIBLE
+                    actionButton.setOnClickListener { finish() }
+                }
                 return@launch
             }
             render(riga, dao.getMatchLineup(matchId), stats)
@@ -130,7 +137,7 @@ class ChronicleActivity : AppCompatActivity() {
                 EtichettaSquadra.mostrato(riga.team1?.name, getString(R.string.label_team_1)),
                 EtichettaSquadra.mostrato(riga.team2?.name, getString(R.string.label_team_2)),
             )
-        // Il colore con cui si e' giocato; i predefiniti (lime e ciano) solo se la squadra non c'e' piu'.
+        // Il colore con cui si e' giocato; i predefiniti solo se la squadra non c'e' piu'.
         val paints =
             listOf(
                 riga.team1?.color ?: color(R.color.team_side_1),
@@ -225,57 +232,55 @@ class ChronicleActivity : AppCompatActivity() {
         return group.findViewById<LinearLayout>(R.id.section_body).also { it.removeAllViews() }
     }
 
-    // 1. Tabellone: coppie, set con il tie-break in apice, "Interrotta", punti e game.
+    // 1. Tabellone: coppie, set con il tie-break in apice, "Interrotta", punti e game. Il titolo non si vede:
+    // sotto il nome della pagina il tabellone si riconosce da solo.
     private fun scoreboard(
         body: LinearLayout,
         s: MatchStats,
         teams: List<String>,
         paints: List<Int>,
     ) {
+        findViewById<View>(R.id.section_scoreboard).findViewById<View>(R.id.section_title).visibility = View.GONE
         if (s.points.isEmpty()) return empty(body, R.string.chronicle_no_points, R.string.chronicle_no_points_reason)
         // Il set in corso si mostra solo se ha almeno un game: uno 0-0 non racconta niente.
         val columns =
             s.sets.map { it.games to it.tieBreak } +
                 listOfNotNull(s.current?.takeIf { it.games.sum() > 0 }?.let { it.games to null })
         // La colonna dei nomi si stringe e va a capo: col testo al 200% un nome lungo («Polisportiva
-        // Sangiorgese») allargava la tabella oltre il bordo destro del gruppo.
+        // Sangiorgese») allargava la tabella oltre il bordo destro.
         val table =
             TableLayout(this).apply {
-                setColumnStretchable(0, true)
-                setColumnShrinkable(0, true)
+                setColumnStretchable(1, true)
+                setColumnShrinkable(1, true)
             }
         for (side in 1..2) {
-            val label =
-                text(teams[side - 1], size = BODY_SP, weight = WEIGHT_MEDIUM).apply {
-                    etichettaConBarretta(paints[side - 1], color(R.color.background_surface))
+            val lost = s.ended && s.winnerTeam != side
+            val row = TableRow(this).apply { gravity = Gravity.CENTER_VERTICAL }
+            row.addView(
+                bar(paints[side - 1], side),
+                TableRow.LayoutParams(dimen(R.dimen.cronaca_barra), dimen(R.dimen.cronaca_barra_altezza)),
+            )
+            // Chi ha perso si legge senza il colore: testo secondario e peso 400; interrotta, nessuno ha perso.
+            row.addView(
+                text(
+                    teams[side - 1],
+                    if (lost) R.color.text_secondary else R.color.text_primary,
+                    size = NAME_SP,
+                    weight = if (lost) WEIGHT_REGULAR else WEIGHT_SEMIBOLD,
+                ).apply {
                     maxLines = 2
                     ellipsize = TextUtils.TruncateAt.END
-                }
-            // Chi ha perso si legge senza il colore: testo secondario e peso 400 (il colore non e'
-            // l'unico segno); interrotta, nessuno ha perso.
-            val lost = s.ended && s.winnerTeam != side
-            val cells =
-                columns.map { (games, tieBreak) ->
-                    text(
-                        setScore(games[side - 1], tieBreak?.get(side - 1)),
-                        if (lost) R.color.text_secondary else R.color.text_primary,
-                        size = SCORE_SP,
-                        weight = if (lost) WEIGHT_REGULAR else WEIGHT_SEMIBOLD,
-                    ).apply { minWidth = dimen(R.dimen.space_32) }
-                }
-            // L'etichetta resta della sua misura: si allarga la colonna, non il colore.
-            val first =
-                FrameLayout(this).apply {
-                    addView(
-                        label,
-                        FrameLayout.LayoutParams(
-                            WRAP,
-                            WRAP,
-                            Gravity.START or Gravity.CENTER_VERTICAL,
-                        ),
-                    )
-                }
-            addTableRow(table, first, *cells.toTypedArray())
+                    setPaddingRelative(dimen(R.dimen.space_12), 0, dimen(R.dimen.space_8), 0)
+                },
+            )
+            columns.forEachIndexed { i, (games, tieBreak) ->
+                // Il numero pieno e' di chi ha vinto quel set; nel set in corso sono pieni tutti e due.
+                val setLost = i < s.sets.size && games[side - 1] < games[2 - side]
+                row.addView(
+                    digits(setScore(games[side - 1], tieBreak?.get(side - 1)), if (setLost) R.color.text_secondary else R.color.text_primary),
+                )
+            }
+            table.addView(row, TableLayout.LayoutParams(MATCH, WRAP).apply { topMargin = if (side == 1) 0 else dimen(R.dimen.space_8) })
         }
         body.addView(table)
 
@@ -295,14 +300,30 @@ class ChronicleActivity : AppCompatActivity() {
             )
         }
         foot.addView(
-            text(
-                getString(R.string.chronicle_totals, s.pointsWon[0], s.pointsWon[1], s.gamesWon[0], s.gamesWon[1]),
-                R.color.text_secondary,
-            ),
+            caption(getString(R.string.chronicle_totals, s.pointsWon[0], s.pointsWon[1], s.gamesWon[0], s.gamesWon[1])),
             LinearLayout.LayoutParams(0, WRAP, 1f),
         )
-        addRow(body, foot)
+        body.addView(foot, blockParams(top = dimen(R.dimen.space_12)))
     }
+
+    /**
+     * Una cifra del tabellone in Anton. Cresce col carattere fino a [DIGIT_MAX_SCALE]: e' gia' grande, e al 200%
+     * cinque set toglierebbero il posto ai nomi.
+     */
+    private fun digits(
+        value: CharSequence,
+        @ColorRes ink: Int,
+    ): TextView =
+        TextView(this).apply {
+            setTextAppearance(R.style.TextAppearance_App_Punteggio)
+            text = value
+            setTextColor(color(ink))
+            val scale = resources.configuration.fontScale.coerceAtMost(DIGIT_MAX_SCALE)
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.cronaca_cifra) * scale)
+            includeFontPadding = false
+            minWidth = dimen(R.dimen.space_32)
+            setPaddingRelative(dimen(R.dimen.space_8), 0, 0, 0)
+        }
 
     private fun setScore(
         games: Int,
@@ -328,7 +349,7 @@ class ChronicleActivity : AppCompatActivity() {
         val setEnds = s.points.indices.filter { s.points[it].setWon && !s.points[it].matchWon }
         val chart =
             MomentumView(this).apply {
-                setData(diffs, setEnds, onSurface(paints[0]), onSurface(paints[1]), teams[0], teams[1])
+                setData(diffs, setEnds, paints[0], paints[1], teams[0], teams[1])
                 contentDescription =
                     getString(
                         R.string.chronicle_momentum_description,
@@ -338,43 +359,49 @@ class ChronicleActivity : AppCompatActivity() {
                         maxOf(0, -diffs.min()),
                     )
             }
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        box.addView(chart, LinearLayout.LayoutParams(MATCH, WRAP))
-        box.addView(caption(getString(R.string.chronicle_momentum_caption)), blockParams(top = dimen(R.dimen.space_8)))
-        addRow(body, box)
+        body.addView(chart, LinearLayout.LayoutParams(MATCH, WRAP))
+        body.addView(caption(getString(R.string.chronicle_momentum_caption)), blockParams(top = dimen(R.dimen.space_4)))
     }
 
-    // 3. Game per game: un riquadro per game, la barretta dice chi l'ha vinto (a sinistra il lato 1).
+    // 3. Game per game: un cartellino per game nel colore di chi l'ha vinto, in fila e a capo.
     private fun games(
         body: LinearLayout,
         s: MatchStats,
         teams: List<String>,
         paints: List<Int>,
     ) {
+        val gap = dimen(R.dimen.space_4)
+        // Sette in fila col carattere normale, meno quando e' grande: il cartellino si allarga col suo numero.
+        val perRow = (GAMES_PER_ROW / resources.configuration.fontScale.coerceAtLeast(1f)).toInt()
         s.games.groupBy { it.set }.forEach { (set, games) ->
             val closed = set < s.sets.size
-            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            box.addView(caption(getString(if (closed) R.string.chronicle_set else R.string.chronicle_set_open, set + 1)))
-            // ChipGroup solo come contenitore che va a capo: le celle sono etichette, non chip.
-            val flow =
-                ChipGroup(this).apply {
-                    chipSpacingHorizontal = dimen(R.dimen.space_8)
-                    chipSpacingVertical = dimen(R.dimen.space_8)
+            val title = caption(getString(if (closed) R.string.chronicle_set else R.string.chronicle_set_open, set + 1))
+            body.addView(title, blockParams(top = if (body.isEmpty()) 0 else dimen(R.dimen.space_16)))
+            games.chunked(perRow).forEach { line ->
+                val row = LinearLayout(this)
+                line.forEachIndexed { i, g ->
+                    val cell = gameCell(g, teams, paints, row)
+                    (cell.layoutParams as LinearLayout.LayoutParams).marginStart = if (i == 0) 0 else gap
+                    row.addView(cell)
                 }
-            games.forEach { flow.addView(gameCell(it, teams, paints)) }
-            box.addView(flow, blockParams(top = dimen(R.dimen.space_8)))
-            addRow(body, box)
+                // I posti vuoti dell'ultima fila: i cartellini restano larghi come quelli sopra.
+                repeat(perRow - line.size) {
+                    row.addView(Space(this), LinearLayout.LayoutParams(0, 0, 1f).apply { marginStart = gap })
+                }
+                body.addView(row, blockParams(top = gap))
+            }
         }
         // La B esiste solo se si sapeva chi serviva.
         val legend = if (s.serve != null) R.string.chronicle_games_legend_breaks else R.string.chronicle_games_legend
-        addRow(body, caption(getString(legend, teams[0], teams[1])))
+        body.addView(caption(getString(legend, teams[0], teams[1])), blockParams(top = dimen(R.dimen.space_8)))
     }
 
     private fun gameCell(
         g: GameStat,
         teams: List<String>,
         paints: List<Int>,
-    ): TextView {
+        row: LinearLayout,
+    ): View {
         val isBreak = g.hold == false
         val label =
             if (g.tieBreak) {
@@ -382,42 +409,21 @@ class ChronicleActivity : AppCompatActivity() {
             } else {
                 "${g.gamesAfter[0]}-${g.gamesAfter[1]}"
             }
-        val shown = if (isBreak) "$label ${getString(R.string.chronicle_break_mark)}" else label
-        val atStart = g.winner == 1
-        val bar = dimen(R.dimen.space_16)
-        val plain = dimen(R.dimen.space_12)
-        return text(shown, size = BODY_SP, weight = WEIGHT_MEDIUM).apply {
-            background = cellBackground(ChronicleText.graphicOn(paints[g.winner - 1], color(R.color.background_elevated)), atStart)
-            setPaddingRelative(if (atStart) bar else plain, dimen(R.dimen.space_8), if (atStart) plain else bar, dimen(R.dimen.space_8))
-            // Il colore non e' l'unico segno di chi ha vinto il game: c'e' la posizione della barretta e il nome.
-            contentDescription =
-                getString(if (isBreak) R.string.chronicle_game_cd_break else R.string.chronicle_game_cd, label, teams[g.winner - 1])
+        val paint = paints[g.winner - 1]
+        val ink = TeamInk.on(paint)
+        val cell = layoutInflater.inflate(R.layout.item_cronaca_game, row, false)
+        cell.background = cartelli.cartellino(paint, g.winner)
+        cell.findViewById<TextView>(R.id.game_punteggio).apply {
+            text = label
+            setTextColor(ink)
         }
-    }
-
-    /**
-     * Il riquadro di un game: `background-elevated` con raggio dei controlli e la barretta del
-     * vincitore da 4dp, a sinistra per il lato 1 e a destra per il lato 2.
-     */
-    private fun cellBackground(
-        ink: Int,
-        atStart: Boolean,
-    ): Drawable {
-        val density = resources.displayMetrics.density
-        val base =
-            GradientDrawable().apply {
-                setColor(color(R.color.background_elevated))
-                cornerRadius = resources.getDimension(R.dimen.radius_control)
-            }
-        val bar = GradientDrawable().apply { setColor(ink) }
-        return LayerDrawable(arrayOf(base, bar)).apply {
-            val inset = (CELL_BAR_INSET_DP * density).roundToInt()
-            setLayerWidth(1, (CELL_BAR_DP * density).roundToInt())
-            setLayerGravity(1, (if (atStart) Gravity.START else Gravity.END) or Gravity.FILL_VERTICAL)
-            setLayerInsetTop(1, inset)
-            setLayerInsetBottom(1, inset)
-            if (atStart) setLayerInsetLeft(1, inset) else setLayerInsetRight(1, inset)
+        cell.findViewById<TextView>(R.id.game_break).apply {
+            visibility = if (isBreak) View.VISIBLE else View.GONE
+            setTextColor(ink)
         }
+        cell.contentDescription =
+            getString(if (isBreak) R.string.chronicle_game_cd_break else R.string.chronicle_game_cd, label, teams[g.winner - 1])
+        return cell
     }
 
     // 4. Servizio.
@@ -430,6 +436,7 @@ class ChronicleActivity : AppCompatActivity() {
         match: Match,
         lineup: List<MatchPlayer>,
     ) {
+        body.setBackgroundResource(R.drawable.fondo_mattonella)
         val order = Match.decodeServeOrder(match.serveOrder)
         val names = lineup.associate { it.localId to it.name }
         val table =
@@ -445,7 +452,7 @@ class ChronicleActivity : AppCompatActivity() {
         )
         // Nel singolare non si sa chi serviva come persona: una riga per lato, col nome della squadra.
         serve.bySide.takeIf { serve.byPlayer.isEmpty() }?.forEachIndexed { i, line ->
-            addTableRow(table, *serveLineCells(withBar(text(teams[i]), paints[i]), line))
+            addTableRow(table, *serveLineCells(withBar(text(teams[i], weight = WEIGHT_MEDIUM), paints[i], i + 1), line))
         }
         // Per coppia, come nella dashboard; dentro la coppia, nell'ordine di servizio. Il lato e'
         // la posizione nell'ordine, la stessa regola con cui MatchStats sa chi serviva.
@@ -454,13 +461,13 @@ class ChronicleActivity : AppCompatActivity() {
             .forEach { p ->
                 val side = order.indexOf(p.playerId) % 2 + 1
                 val name = names[p.playerId] ?: getString(R.string.chronicle_player_unknown, p.playerId)
-                addTableRow(table, *serveLineCells(withBar(text(name), paints[side - 1]), p.line))
+                addTableRow(table, *serveLineCells(withBar(text(name, weight = WEIGHT_MEDIUM), paints[side - 1], side), p.line))
             }
         body.addView(table)
         for (side in 1..2) {
             val converted = s.breaks.converted[side - 1]
             val chances = s.breaks.chances[side - 1]
-            addRow(body, withBar(text(getString(R.string.chronicle_breaks, teams[side - 1], converted, chances)), paints[side - 1]))
+            addRow(body, withBar(text(getString(R.string.chronicle_breaks, teams[side - 1], converted, chances)), paints[side - 1], side))
         }
     }
 
@@ -470,8 +477,8 @@ class ChronicleActivity : AppCompatActivity() {
     ): Array<View> =
         arrayOf(
             label,
-            text("${line.won}/${line.points}  ${percent(line.won, line.points)}", weight = WEIGHT_MEDIUM),
-            text("${line.held}/${line.games}", weight = WEIGHT_MEDIUM),
+            text(percent(line.won, line.points), weight = WEIGHT_SEMIBOLD),
+            text(getString(R.string.chronicle_out_of, line.held, line.games), weight = WEIGHT_SEMIBOLD),
         )
 
     private fun percent(
@@ -491,28 +498,26 @@ class ChronicleActivity : AppCompatActivity() {
         t: MatchTimes,
         teams: List<String>,
     ) {
-        val rows =
-            listOf(getString(R.string.chronicle_times_total) to t.totalMs) +
-                s.sets.zip(t.setDurationsMs) { set, ms ->
-                    getString(R.string.chronicle_times_set, set.index + 1, set.games[0], set.games[1]) to ms
-                } +
-                listOf(
-                    getString(R.string.chronicle_times_point) to t.avgPointMs,
-                    getString(R.string.chronicle_times_game) to t.avgGameMs,
+        val tiles = LinearLayout(this)
+        listOf(
+            t.totalMs to R.string.chronicle_times_total,
+            t.avgGameMs to R.string.chronicle_times_game,
+            t.avgPointMs to R.string.chronicle_times_point,
+        ).forEach { (ms, label) -> tiles.aggiungiMattonella(ChronicleText.shortDuration(resources, ms), getString(label)) }
+        body.addView(tiles, LinearLayout.LayoutParams(MATCH, WRAP))
+        // Con un set solo la sua durata e' quella della partita.
+        val sets =
+            s.sets.zip(t.setDurationsMs) { set, ms ->
+                getString(
+                    R.string.chronicle_times_set_line,
+                    getString(R.string.chronicle_times_set, set.index + 1, set.games[0], set.games[1]),
+                    ChronicleText.duration(resources, ms),
                 )
-        rows.forEach { (label, ms) ->
-            val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-            row.addView(text(label, R.color.text_secondary), LinearLayout.LayoutParams(0, WRAP, 1f))
-            row.addView(
-                text(ChronicleText.duration(resources, ms), weight = WEIGHT_SEMIBOLD),
-                LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = dimen(R.dimen.space_12) },
-            )
-            addRow(body, row)
-        }
+            }
+        if (sets.size > 1) body.addView(caption(sets.joinToString("\n")), blockParams(top = dimen(R.dimen.space_12)))
         t.longestGame?.let { g ->
             val played = g.score.sum()
-            addRow(
-                body,
+            body.addView(
                 caption(
                     resources.getQuantityString(
                         R.plurals.chronicle_times_longest,
@@ -525,6 +530,7 @@ class ChronicleActivity : AppCompatActivity() {
                         g.gamesAfter[1],
                     ),
                 ),
+                blockParams(top = dimen(R.dimen.space_8)),
             )
         }
     }
@@ -538,28 +544,35 @@ class ChronicleActivity : AppCompatActivity() {
     ) {
         s.moments.forEach { m ->
             val side = ChronicleText.side(m)
-            addRow(body, withBar(text(ChronicleText.moment(resources, m, teams)), side?.let { paints[it - 1] }))
+            body.addView(
+                withBar(text(ChronicleText.moment(resources, m, teams), weight = WEIGHT_MEDIUM), side?.let { paints[it - 1] }, side ?: 1),
+                blockParams(top = if (body.isEmpty()) 0 else dimen(R.dimen.space_12)),
+            )
         }
     }
 
-    /** Il colore di squadra come grafica sul gruppo: barrette e linea dell'andamento. */
-    private fun onSurface(paint: Int): Int = ChronicleText.graphicOn(paint, color(R.color.background_surface))
+    /** Il colore di un lato davanti a una riga, spezzato per il lato 2. */
+    private fun bar(
+        paint: Int,
+        side: Int,
+    ): View =
+        View(this).apply {
+            background = cartelli.barra(paint, side)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
 
-    /** Una barretta da 4dp nel colore di squadra davanti al testo; senza colore resta lo spazio. */
+    /** La barra sottile davanti al testo; senza colore (un momento di tutti e due) resta lo spazio. */
     private fun withBar(
         label: TextView,
         paint: Int?,
+        side: Int,
     ): LinearLayout =
         LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            val bar = View(this@ChronicleActivity)
-            if (paint != null) bar.setBackgroundColor(onSurface(paint))
+            val mark = paint?.let { bar(it, side) } ?: Space(this@ChronicleActivity)
             addView(
-                bar,
-                LinearLayout.LayoutParams(dimen(R.dimen.space_4), dimen(R.dimen.space_16)).apply {
-                    marginEnd =
-                        dimen(R.dimen.space_8)
-                },
+                mark,
+                LinearLayout.LayoutParams(dimen(R.dimen.space_4), dimen(R.dimen.space_24)).apply { marginEnd = dimen(R.dimen.space_12) },
             )
             addView(label, LinearLayout.LayoutParams(0, WRAP, 1f))
         }
@@ -574,9 +587,9 @@ class ChronicleActivity : AppCompatActivity() {
         @StringRes reason: Int? = null,
     ) {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        box.addView(text(getString(title), size = BODY_SP, weight = WEIGHT_MEDIUM))
+        box.addView(text(getString(title), size = NAME_SP, weight = WEIGHT_SEMIBOLD))
         reason?.let { box.addView(text(getString(it), R.color.text_secondary), blockParams(top = dimen(R.dimen.space_4))) }
-        addRow(body, box)
+        body.addView(box, blockParams())
     }
 
     /** Una riga del gruppo: space_16 ai lati, space_12 sopra e sotto, e la linea sottile rientrata prima di ogni riga tranne la prima. */
@@ -639,7 +652,7 @@ class ChronicleActivity : AppCompatActivity() {
     private fun caption(value: CharSequence): TextView = text(value, R.color.text_secondary, size = CAPTION_SP)
 
     /**
-     * Tutto il testo della Cronaca e' Inter con cifre tabulari (`tnum`): i numeri stanno in fila e
+     * Il testo della Cronaca e' Inter con cifre tabulari (`tnum`): i numeri stanno in fila e
      * non ballano. Tre pesi in tutta la schermata: 400, 500 e 600. Mai maiuscolo.
      */
     private fun text(
@@ -682,14 +695,14 @@ class ChronicleActivity : AppCompatActivity() {
         private const val WEIGHT_MEDIUM = 500
         private const val WEIGHT_SEMIBOLD = 600
 
-        // I corpi della scala M3 in sp: caption 12, body medio 14, body 16, i set del tabellone 22.
-        private const val CAPTION_SP = 12f
+        // I corpi della scala in sp: didascalia e testo 14, i nomi delle squadre 16.
+        private const val CAPTION_SP = 14f
         private const val BODY_SP = 14f
-        private const val SCORE_SP = 22f
+        private const val NAME_SP = 16f
+        private const val DIGIT_MAX_SCALE = 1.3f
+        private const val GAMES_PER_ROW = 7
         private const val TABULAR = "tnum"
-        private const val SUPERSCRIPT_SIZE = 0.55f
-        private const val CELL_BAR_DP = 4
-        private const val CELL_BAR_INSET_DP = 6
+        private const val SUPERSCRIPT_SIZE = 0.4f
         private const val PERCENT = 100
         private const val SUBTITLE_LINES = 3
 

@@ -185,6 +185,12 @@
     <string name="formation_label">%1$s: %2$s</string>
     <string name="formation_none">%1$s: no formation</string>
     <string name="select_scorer_title">Who scored?</string>
+    <string name="scorer_skip">Skip</string>
+    <plurals name="scorer_goals_description">
+        <item quantity="one">%1$d goal in this match</item>
+        <item quantity="other">%1$d goals in this match</item>
+    </plurals>
+    <string name="report_pdf_teams">%1$s, %2$s</string>
     <string name="label_add_player">Add player</string>
     <string name="label_team_1">Team 1</string>
     <string name="label_team_2">Team 2</string>
@@ -225,7 +231,6 @@
     <string name="report_best_run">Longest run</string>
     <string name="report_wins">Winner</string>
     <string name="report_scorers">Scorers</string>
-    <string name="report_pdf_title">Match report</string>
     <string name="report_pdf_scorers_title">Scorers</string>
     <string name="report_pdf_no_scorers">No scorers</string>
     <string name="report_pdf_no_players">No players</string>
@@ -291,10 +296,10 @@
     <string name="chronicle_section_times">Times</string>
     <string name="chronicle_section_moments">Key moments</string>
     <string name="chronicle_interrupted">Interrupted</string>
-    <string name="chronicle_totals">Points won %1$d-%2$d · Games %3$d-%4$d</string>
+    <string name="chronicle_totals">Points won %1$d – %2$d · Games %3$d – %4$d</string>
     <string name="chronicle_no_points">No points recorded</string>
     <string name="chronicle_no_points_reason">The Chronicle is built from the points. This match was saved without them, for example when scoring by games: score points one by one and it fills in.</string>
-    <string name="chronicle_momentum_caption">Points won ahead, point by point. The number next to a name is its largest lead; dashed lines close the sets.</string>
+    <string name="chronicle_momentum_caption">Points won ahead, point by point. Dashed lines split the sets.</string>
     <string name="chronicle_momentum_description">Points won, point by point. Largest lead: %1$s +%2$d, %3$s +%4$d.</string>
     <string name="chronicle_set">Set %1$d</string>
     <string name="chronicle_set_open">Set %1$d (in progress)</string>
@@ -302,8 +307,8 @@
     <string name="chronicle_break_mark">B</string>
     <string name="chronicle_game_cd">%1$s, game to %2$s</string>
     <string name="chronicle_game_cd_break">%1$s, game to %2$s, break</string>
-    <string name="chronicle_games_legend">The bar tells who won the game: %1$s on the left, %2$s on the right. The number is the score after the game.</string>
-    <string name="chronicle_games_legend_breaks">The bar tells who won the game: %1$s on the left, %2$s on the right. The number is the score after the game. B = break: the game was won by the receiving side.</string>
+    <string name="chronicle_games_legend">The color tells who won the game: %1$s or, with the line at the bottom, %2$s.</string>
+    <string name="chronicle_games_legend_breaks">The color tells who won the game: %1$s or, with the line at the bottom, %2$s. B is a break.</string>
     <string name="chronicle_serve_unknown_reason">With two players per team in the rosters before the first point, here you will see the points and games each player won on serve.</string>
     <string name="chronicle_serve_unknown_singles_reason">This match has none, for example when scoring by games. With points scored one by one they appear.</string>
     <string name="chronicle_serve_header_player">On serve</string>
@@ -328,6 +333,10 @@
     <string name="chronicle_duration_seconds">%1$d s</string>
     <string name="chronicle_duration_minutes">%1$d min</string>
     <string name="chronicle_duration_hours">%1$d h %2$02d min</string>
+    <string name="chronicle_duration_hours_short">%1$d h %2$02d</string>
+    <string name="chronicle_out_of">%1$d of %2$d</string>
+    <string name="chronicle_back">Back to history</string>
+    <string name="chronicle_times_set_line">%1$s: %2$s</string>
     <string name="chronicle_no_value">—</string>
     <plurals name="chronicle_moment_match_points">
         <item quantity="one">%1$s save a match point</item>

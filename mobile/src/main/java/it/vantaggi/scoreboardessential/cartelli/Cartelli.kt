@@ -197,6 +197,26 @@ class Cartelli(
         )
     }
 
+    /** La barra col colore di una squadra davanti a una riga: spezzata per il lato 2. */
+    fun barra(
+        squadra: Int,
+        lato: Int,
+    ): BarraDiSquadra {
+        val (colore, spessore) = contornoSullaPagina(squadra)
+        val filo = minOf(spessore, misura(R.dimen.border_width))
+        return BarraDiSquadra(squadra, spezzata = lato == 2, misura(R.dimen.cartellino_fascia), colore, filo)
+    }
+
+    /** La testata di un foglio da sola, in cima a un dialogo: il colore della squadra e il segno del lato 2. */
+    fun testata(
+        squadra: Int,
+        lato: Int,
+    ): FondoDelFoglio {
+        val segno = Fascia(misura(R.dimen.cartellino_fascia_dal_basso), misura(R.dimen.cartellino_fascia), TeamInk.on(squadra), dalBasso = true)
+        val (colore, spessore) = contornoSullaPagina(squadra)
+        return FondoDelFoglio(squadra, if (lato == 2) listOf(segno) else emptyList(), raggioInAlto = misura(R.dimen.radius_overlay), contorno = colore, spessoreDelContorno = spessore)
+    }
+
     /** Il cartellino di chi non ha vinto, o di chi non e' ancora successo niente: neutro. */
     fun cartellinoSpento(): FondoDelFoglio =
         FondoDelFoglio(

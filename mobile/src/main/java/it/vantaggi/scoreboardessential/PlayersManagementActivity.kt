@@ -41,10 +41,12 @@ class PlayersManagementActivity : AppCompatActivity() {
     private lateinit var playersGroup: View
     private lateinit var rolesFilterChipGroup: ChipGroup
     private lateinit var rolesFilter: View
+    private lateinit var searchLayout: View
     private var searchQuery: String = ""
 
     // L'ultimo elenco arrivato dal ViewModel: la ricerca lo rifiltra senza aprire un'altra raccolta.
     private var ultimi: List<PlayerWithRoles> = emptyList()
+    private var ciSonoRuoli = false
 
     /**
      * Lo sport attivo conta i gol (il calcio): solo allora ci sono gol, ruoli e i loro filtri. Si legge
@@ -116,7 +118,7 @@ class PlayersManagementActivity : AppCompatActivity() {
     private fun mostraLoSport(gol: Boolean) {
         contaIGol = gol
         adapter.contaIGol = gol
-        rolesFilter.visibility = if (gol && viewModel.allRoles.value.isNotEmpty()) View.VISIBLE else View.GONE
+        ciSonoRuoli = viewModel.allRoles.value.isNotEmpty()
         if (!gol) {
             viewModel.setRoleFilter(null)
             if (viewModel.sortOrder == SortOrder.GOALS_DESC) viewModel.sortByName()
@@ -132,6 +134,7 @@ class PlayersManagementActivity : AppCompatActivity() {
         playersGroup = findViewById(R.id.players_group)
         rolesFilterChipGroup = findViewById(R.id.roles_filter_chip_group)
         rolesFilter = findViewById(R.id.roles_filter_scrollview)
+        searchLayout = findViewById(R.id.players_search_layout)
         findViewById<TextInputEditText>(R.id.players_search_edit).doAfterTextChanged { testo ->
             searchQuery = testo?.toString().orEmpty()
             mostra()
@@ -175,16 +178,20 @@ class PlayersManagementActivity : AppCompatActivity() {
             }
         }
 
+        lifecycleScope.launch { viewModel.caricati.collect { mostra() } }
+
         lifecycleScope.launch {
             viewModel.allRoles.collect { roles ->
                 setupRoleFilterChips(roles)
-                rolesFilter.visibility = if (contaIGol && roles.isNotEmpty()) View.VISIBLE else View.GONE
+                ciSonoRuoli = roles.isNotEmpty()
+                mostra()
             }
         }
     }
 
     /** L'elenco filtrato dalla ricerca, o lo stato vuoto. */
     private fun mostra() {
+        if (!viewModel.caricati.value) return
         val trovati = PlayersManagementViewModel.cerca(ultimi, searchQuery, conRuoli = contaIGol) { RoleUtils.nome(this, it) }
         adapter.submitList(trovati)
         mostraElencoOVuoto(trovati.isEmpty())
@@ -204,8 +211,12 @@ class PlayersManagementActivity : AppCompatActivity() {
             emptyState.setMessage(getString(R.string.no_players_yet), getString(R.string.no_players_hint))
         }
         emptyState.actionButton.visibility = if (filtrato) View.GONE else View.VISIBLE
+        // Senza nessun giocatore non c'e' niente da cercare ne' da filtrare: resta solo la strada per aggiungerne.
+        val nessuno = vuoto && !filtrato
+        searchLayout.visibility = if (nessuno) View.GONE else View.VISIBLE
+        rolesFilter.visibility = if (!nessuno && contaIGol && ciSonoRuoli) View.VISIBLE else View.GONE
         // Un primario per volta: con lo stato vuoto e il suo bottone, il FAB sta nascosto.
-        if (vuoto && !filtrato) fab.hide() else fab.show()
+        if (nessuno) fab.hide() else fab.show()
     }
 
     private fun setupRoleFilterChips(roles: List<Role>) {

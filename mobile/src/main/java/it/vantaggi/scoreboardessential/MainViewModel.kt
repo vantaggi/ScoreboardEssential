@@ -3072,6 +3072,9 @@ class MainViewModel(
                 team2Color = _team2Color.value,
                 team2Players = _team2Players.value ?: emptyList(),
                 matchEvents = _matchEvents.value ?: emptyList(),
+                sportId = sportRules.id,
+                startedAt = matchStartedAt ?: matchClock.startEpoch,
+                elapsedMillis = _matchTimerValue.value?.takeIf { it > 0L },
             )
         shareMatchReportData.postValue(data)
     }

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Un posto della prossima partita: il turno di battuta, grande, e il nome. Si tocca per scambiarlo con un altro. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     style="@style/Widget.App.Pressable"
     android:layout_width="match_parent"
@@ -23,7 +24,7 @@
         android:textAppearance="@style/TextAppearance.App.Titolo.DiFoglio"
         tools:text="1" />
 
-    <TextView
+    <it.vantaggi.scoreboardessential.ui.TestoCheSiStringe
         android:id="@+id/posto_nome"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -31,5 +32,6 @@
         android:importantForAccessibility="no"
         android:maxLines="2"
         android:textAppearance="@style/TextAppearance.App.RowTitle"
+        app:minimo="14dp"
         tools:text="Rosa" />
 </LinearLayout>

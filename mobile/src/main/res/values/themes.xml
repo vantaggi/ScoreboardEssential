@@ -498,6 +498,12 @@
     <style name="TextAppearance.App.Punteggio.Medio">
         <item name="android:textSize">16sp</item>
     </style>
+    <!-- La B del break, nell'angolo di un cartellino della Cronaca. -->
+    <style name="TextAppearance.App.Cronaca.Break" parent="android:TextAppearance">
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:textSize">10sp</item>
+    </style>
     <style name="TextAppearance.App.Punteggio.Piccolo">
         <item name="android:textSize">14sp</item>
     </style>
