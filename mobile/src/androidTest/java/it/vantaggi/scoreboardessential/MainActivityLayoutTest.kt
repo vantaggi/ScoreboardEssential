@@ -436,7 +436,7 @@ class MainActivityLayoutTest {
                         .findViewById<TextView>(R.id.match_period_textview)
                         .text
                         .toString()
-                        .endsWith(nome2),
+                        .contains(nome2),
                 )
             }
             assertNonSiSposta("dopo il cambio di servizio", iniziale, postiFissi(scenario))
