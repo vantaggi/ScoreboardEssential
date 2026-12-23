@@ -175,7 +175,12 @@ object WearConstants {
      */
     const val KEY_AT_MILLIS = "at_millis"
 
-    /** Le voci dell'arretrato: `kind,side,atMillis` separate da `;`. */
+    /**
+     * Le voci dell'arretrato: `kind,side,atMillis,seq` separate da `;`. L'ultimo campo e' la sequenza del
+     * tocco ([KEY_SEQ]): il telefono salta le voci che ha gia' preso dal vivo, e il polso puo' rimettere in
+     * coda un tocco consegnato ma senza conferma. Additivo: una voce senza si applica sempre, e un telefono
+     * non aggiornato legge i primi tre campi.
+     */
     const val KEY_INTENT_BATCH = "intent_batch"
     const val BATCH_SEPARATOR = ";"
     const val BATCH_FIELD_SEPARATOR = ","

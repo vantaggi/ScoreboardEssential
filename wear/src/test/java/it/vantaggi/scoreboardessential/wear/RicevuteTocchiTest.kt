@@ -29,9 +29,13 @@ import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.Mockito
 import org.mockito.MockitoAnnotations
+import org.mockito.invocation.Invocation
 import org.mockito.stubbing.Answer
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
+import kotlin.coroutines.resume
 
 /** Il vibratore finto: registra i pattern, cosi' "la conferma destra" e' una cosa che si verifica. */
 private class VibratoreFinto(
@@ -95,6 +99,9 @@ class RicevuteTocchiTest {
     /** Se non e' null, viene eseguito dentro sendMessage, prima che questo ritorni. */
     private var durantInvio: (() -> Unit)? = null
 
+    /** Se non e' null, sendMessage resta sospesa: riceve la risposta da dare quando si sblocca. */
+    private var invioAppeso: (((Boolean) -> Unit) -> Unit)? = null
+
     private val inizio = 1_700_000_000_000L
 
     @Before
@@ -126,7 +133,15 @@ class RicevuteTocchiTest {
                     when (invocazione.method.name) {
                         "sendMessage" -> {
                             durantInvio?.invoke()
-                            consegnato
+                            val appeso = invioAppeso
+                            if (appeso == null) {
+                                consegnato
+                            } else {
+                                @Suppress("UNCHECKED_CAST")
+                                val continuazione = (invocazione as Invocation).rawArguments.last() as Continuation<Boolean>
+                                appeso { continuazione.resume(it) }
+                                COROUTINE_SUSPENDED
+                            }
                         }
 
                         else -> {
@@ -252,10 +267,10 @@ class RicevuteTocchiTest {
         assertEquals(listOf(HapticFeedbackManager.PATTERN_UNDO.toList()), vibrazioni())
     }
 
-    // --- Senza stato: NON CONFERMATO, e niente coda ---
+    // --- Senza stato in tempo: il tocco va in coda con la sua sequenza ---
 
     @Test
-    fun `senza stato in 2,5 secondi suona il colpo lungo e dice NON CONFERMATO, la coda non cambia`() {
+    fun `senza stato in 2,5 secondi il tocco va in coda e riparte con la sua sequenza`() {
         viewModel.incrementScore(2)
         assestati()
 
@@ -263,26 +278,112 @@ class RicevuteTocchiTest {
         assertTrue("prima della scadenza: ${vibrazioni()}", vibratore.suonati.isEmpty())
 
         avanza(1)
-        assertEquals(listOf(listOf(0L, 400L)), vibrazioni())
-        assertEquals(Transitorio.NonConfermato, viewModel.statoFiducia.value)
-
-        // Il tocco NON e' stato messo in coda ne' rimandato: senza id idempotente conterebbe due volte.
-        assertEquals(0, coda.size)
-        assertEquals(0, viewModel.pendingCount.value)
-        avanza(10_000)
-        assertEquals(1, invii(WearConstants.MSG_SCORE_INTENT))
+        assertEquals(listOf(WearPatterns.IN_CODA_DESTRA.toList()), vibrazioni())
+        assertEquals(1, viewModel.pendingCount.value)
+        // Riparte subito, e porta la sequenza del tocco: e' con quella che il telefono non lo conta due volte.
+        assertEquals(1, invii(WearConstants.MSG_INTENT_BATCH))
+        val voce = ultimoBatch().getString(WearConstants.KEY_INTENT_BATCH).orEmpty().split(",")
+        assertEquals(sequenzaDelTocco().toString(), voce[3])
     }
 
+    /** Prove del 23 dicembre 2026: telefono in aereo e orologio in rete, cinque tocchi persi. */
     @Test
-    fun `NON CONFERMATO sparisce dopo 3 secondi e la riga torna sola`() {
+    fun `i tocchi senza conferma vanno in coda tutti e nell'ordine, e la conferma svuota la coda`() {
+        listOf(1, 2, 2).forEach {
+            viewModel.incrementScore(it)
+            assestati()
+            avanza(300)
+        }
+        avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
+
+        assertEquals(3, viewModel.pendingCount.value)
+        assertEquals(listOf(1, 2, 2), coda.all().map { it.side })
+        assertEquals("15", viewModel.scoreState.value?.side1Primary)
+        assertEquals("30", viewModel.scoreState.value?.side2Primary)
+
+        // Il telefono non risponde: l'arretrato riparte con lo stesso id, e i tocchi non si perdono.
+        val id = idDelBatch()
+        avanza(WearViewModel.TIMEOUT_BATCH_MS)
+        viewModel.flushPending()
+        assestati()
+        assertEquals(id, idDelBatch())
+        assertEquals(3, coda.size)
+
+        // Li aveva contati: solo lo stato non tornava. Fra l'ack e lo stato il punteggio non torna indietro.
+        viewModel.onBatchAck(sequenzaDelBatch(), id)
+        assestati()
+        assertEquals(0, coda.size)
+        assertEquals("30", viewModel.scoreState.value?.side2Primary)
+    }
+
+    /** Lo stato arriva tardi, a tocco gia' in coda: contiene il punto, e sommarci la coda lo mostrerebbe doppio. */
+    @Test
+    fun `uno stato in ritardo non mostra doppio il tocco in coda`() {
         viewModel.incrementScore(1)
         assestati()
         avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
-        assertEquals(Transitorio.NonConfermato, viewModel.statoFiducia.value)
+        viewModel.applyStateV2(stato(registro(1)).copy(side1Primary = "15"))
+        avanza(WearViewModel.TIMEOUT_BATCH_MS)
+        assertEquals("15", viewModel.scoreState.value?.side1Primary)
 
-        avanza(StatoFiducia.DURATA_TRANSITORIO_MS)
+        viewModel.flushPending()
+        assestati()
+        viewModel.onBatchAck(sequenzaDelBatch(), idDelBatch())
+        assertEquals("15", viewModel.scoreState.value?.side1Primary)
+    }
 
-        assertFalse(viewModel.statoFiducia.value is Transitorio)
+    /** L'invio passa dalla rete e resta appeso: la scadenza corre dal tocco, non dalla risposta di sendMessage. */
+    @Test
+    fun `con l'invio appeso il polso mostra il tocco entro 2,5 secondi e non lo accoda due volte`() {
+        var rispondi: ((Boolean) -> Unit)? = null
+        invioAppeso = { rispondi = it }
+        viewModel.incrementScore(1)
+        assestati()
+        viewModel.incrementScore(1)
+        assestati()
+
+        avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
+        assertEquals(2, viewModel.pendingCount.value)
+        assertEquals("30", viewModel.scoreState.value?.side1Primary)
+
+        // L'invio si sblocca, prima dice di no: i tocchi sono gia' in coda, una volta sola.
+        invioAppeso = null
+        rispondi?.invoke(false)
+        assestati()
+        assertEquals(2, coda.size)
+        assertEquals("il secondo non parte piu' dal vivo", 1, invii(WearConstants.MSG_SCORE_INTENT))
+    }
+
+    /** Il telefono non ha ancora parlato dal vivo: prima il tocco perso spariva senza una parola. */
+    @Test
+    fun `un tocco dato prima di uno stato dal vivo va in coda se nessuno risponde`() {
+        val freddo = WearViewModel(application, telefono, orologio = { inizio + testDispatcher.scheduler.currentTime }, haptics = vibratore)
+        freddo.incrementScore(1)
+        assestati()
+        avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
+
+        assertEquals(1, freddo.pendingCount.value)
+        assertEquals(1, coda.size)
+    }
+
+    /** Un blocco con tocchi forse gia' contati non dice di quanto e' cresciuto il registro. */
+    @Test
+    fun `lo stato di un blocco in dubbio non chiude la ricevuta di un tocco nuovo`() {
+        viewModel.incrementScore(1)
+        assestati()
+        avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
+        val id = idDelBatch()
+        viewModel.onBatchAck(sequenzaDelBatch(), id)
+        viewModel.incrementScore(2)
+        assestati()
+        vibratore.suonati.clear()
+
+        viewModel.applyStateV2(stato(registro(3), lastBatchId = id))
+        assestati()
+        dopoIlTick()
+        assertTrue("non si sa se il tocco nuovo c'e': ${vibrazioni()}", vibratore.suonati.isEmpty())
+        avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
+        assertEquals("il dubbio lo scioglie il telefono", 1, coda.size)
     }
 
     // --- L5 custodia: il telefono ha messo da parte il tocco (la sua app e' chiusa) ---
@@ -330,9 +431,9 @@ class RicevuteTocchiTest {
         viewModel.onCustodia(primo)
         assestati()
 
-        // Il secondo tocco non e' in custodia: allo scadere dice NON CONFERMATO come sempre.
+        // Il secondo tocco non e' in custodia: allo scadere va in coda, e solo lui.
         avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
-        assertEquals(Transitorio.NonConfermato, viewModel.statoFiducia.value)
+        assertEquals(listOf(2), coda.all().map { it.side })
     }
 
     @Test
@@ -351,12 +452,12 @@ class RicevuteTocchiTest {
     }
 
     @Test
-    fun `una custodia arrivata dopo la scadenza corregge il NON CONFERMATO`() {
+    fun `una custodia arrivata dopo la scadenza dice IN ATTESA`() {
         viewModel.incrementScore(1)
         assestati()
         val seq = sequenzaDelTocco()
         avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
-        assertEquals(Transitorio.NonConfermato, viewModel.statoFiducia.value)
+        assertEquals(Frase.Invio(1), viewModel.statoFiducia.value)
 
         viewModel.onCustodia(seq)
         assestati()
@@ -374,7 +475,7 @@ class RicevuteTocchiTest {
         viewModel.applyStateV2(stato(registro(1)))
         assestati()
 
-        // Il polso ha gia' detto NON CONFERMATO: una conferma dopo lo smentirebbe a meta' frase.
+        // Il polso ha gia' detto che il tocco e' in coda: la conferma e' quella dell'arretrato.
         assertEquals(1, vibrazioni().size)
     }
 
@@ -389,7 +490,7 @@ class RicevuteTocchiTest {
         assertTrue(vibratore.suonati.isEmpty())
 
         avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
-        assertEquals(listOf(listOf(0L, 400L)), vibrazioni())
+        assertEquals(listOf(WearPatterns.IN_CODA_DESTRA.toList()), vibrazioni())
     }
 
     @Test
@@ -403,7 +504,7 @@ class RicevuteTocchiTest {
         assertTrue(vibratore.suonati.isEmpty())
 
         avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
-        assertEquals(listOf(listOf(0L, 400L)), vibrazioni())
+        assertEquals(listOf(WearPatterns.IN_CODA_DESTRA.toList()), vibrazioni())
     }
 
     // --- Invio fallito: la coda di sempre, col pattern del lato ---
@@ -597,7 +698,7 @@ class RicevuteTocchiTest {
 
         avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
 
-        assertEquals(WearPatterns.NON_CONFERMATO.toList(), vibrazioni().last())
+        assertEquals(WearPatterns.IN_CODA_DESTRA.toList(), vibrazioni().last())
         assertEquals(2, vibrazioni().size)
     }
 
@@ -700,8 +801,8 @@ class RicevuteTocchiTest {
 
         avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
 
-        // Il colpo lungo c'e' (il tocco non e' confermato), la scritta no: resta CHIUSURA...
-        assertEquals(listOf(WearPatterns.NON_CONFERMATO.toList()), vibrazioni().drop(giaSuonato))
+        // La vibrazione c'e' (il tocco e' in coda), la scritta no: resta CHIUSURA...
+        assertEquals(listOf(WearPatterns.IN_CODA_DESTRA.toList()), vibrazioni().drop(giaSuonato))
         assertEquals(Transitorio.Chiusura, viewModel.statoFiducia.value)
     }
 

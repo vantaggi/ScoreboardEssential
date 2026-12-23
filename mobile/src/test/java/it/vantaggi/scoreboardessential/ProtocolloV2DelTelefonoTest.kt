@@ -353,6 +353,65 @@ class ProtocolloV2DelTelefonoTest {
         assertEquals(null, ricevuti[1].getStringExtra(WearConstants.KEY_SPORT_ID))
     }
 
+    private fun arretratoCon(
+        nodo: String,
+        seq: Long,
+        voci: String,
+    ): MessageEvent =
+        messaggio(
+            nodo,
+            WearConstants.MSG_INTENT_BATCH,
+            DataMap().apply {
+                putString(WearConstants.KEY_INTENT_BATCH, voci)
+                putLong(WearConstants.KEY_SEQ, seq)
+                putLong(WearConstants.KEY_BATCH_ID, 950L)
+                putString(WearConstants.KEY_BATCH_BASE, "0")
+            },
+        )
+
+    /**
+     * Il polso rimette in coda i tocchi senza conferma: quelli arrivati non si contano due volte. Il 10
+     * e' perso e l'11 no, quindi non basta l'ultima sequenza vista.
+     */
+    @Test
+    fun `l'arretrato salta i tocchi gia' presi dal vivo e tiene quelli persi`() {
+        consegna(tocco(nodoA, 11, lato = 2))
+        ricevuti.clear()
+        // Il processo del telefono muore fra il tocco e l'arretrato: le sequenze viste stanno su disco.
+        val ultime = SimplifiedDataLayerListenerService::class.java.getDeclaredField("lastSeqByNode")
+        ultime.isAccessible = true
+        (ultime.get(null) as MutableMap<*, *>).clear()
+
+        consegna(arretratoCon(nodoA, 20, "point,1,100,10;point,2,200,11;point,1,300"))
+
+        assertEquals("point,1,100,10;point,1,300", ricevuti.single().getStringExtra(WearConstants.KEY_INTENT_BATCH))
+    }
+
+    @Test
+    fun `le sequenze viste di un orologio non valgono per un altro`() {
+        consegna(tocco(nodoA, 11))
+        ricevuti.clear()
+
+        consegna(arretratoCon(nodoB, 20, "point,1,200,11"))
+
+        assertEquals("point,1,200,11", ricevuti.single().getStringExtra(WearConstants.KEY_INTENT_BATCH))
+    }
+
+    @Test
+    fun `un arretrato di soli tocchi gia' presi si conferma senza applicarlo`() {
+        consegna(tocco(nodoA, 11, lato = 2))
+        ricevuti.clear()
+        catturaLeRisposte()
+        try {
+            consegna(arretratoCon(nodoA, 20, "point,2,200,11"))
+        } finally {
+            SimplifiedDataLayerListenerService.rispondi = rispondiDiProduzione
+        }
+
+        assertTrue("non deve arrivare al motore: $ricevuti", ricevuti.isEmpty())
+        assertEquals(listOf(WearConstants.MSG_BATCH_ACK), risposte.map { it.path })
+    }
+
     /** Rilievo 2: l'app chiusa non deve consumare la sequenza, o il rinvio verrebbe scartato come "gia' visto". */
     @Test
     fun `un batch senza ricevitori non consuma la sequenza e il telefono dice di riprovare`() {

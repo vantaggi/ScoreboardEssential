@@ -17,6 +17,15 @@ import it.vantaggi.scoreboardessential.shared.communication.PresenzaAppTelefono
 object AppDelTelefono {
     private const val TAG = "AppDelTelefono"
 
+    /** L'id della versione pubblicata: solo lei ha una pagina sul negozio. */
+    internal const val ID_PUBBLICATO = "it.vantaggi.tabellone"
+
+    /**
+     * La versione personale ha un altro id: sullo store non c'e', e quella pubblica non parlerebbe con lei.
+     * La' l'invito a installare non si mostra.
+     */
+    internal fun eSulNegozio(packageName: String): Boolean = packageName == ID_PUBBLICATO
+
     internal fun paginaDelNegozio(context: Context): Intent =
         Intent(Intent.ACTION_VIEW)
             .addCategory(Intent.CATEGORY_BROWSABLE)

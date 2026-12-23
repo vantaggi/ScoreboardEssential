@@ -687,7 +687,9 @@ class MainActivity : ComponentActivity() {
     private var appTelefonoManca = false
 
     /** Iniettabile: i test non hanno un Data Layer che risponda. */
-    internal var cercaAppTelefono: suspend () -> Boolean = { PresenzaAppTelefono.manca(this) }
+    internal var cercaAppTelefono: suspend () -> Boolean = {
+        AppDelTelefono.eSulNegozio(packageName) && PresenzaAppTelefono.manca(this)
+    }
 
     private fun aggiornaAppTelefono() {
         lifecycleScope.launch { appTelefonoManca = cercaAppTelefono() }

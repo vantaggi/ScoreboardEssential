@@ -9,10 +9,9 @@ import androidx.core.content.edit
  *
  * Il servizio riceve i messaggi anche ad app chiusa, ma non conosce le regole: puo' solo inoltrare
  * a un ViewModel, e senza ricevitori il broadcast andava nel vuoto. L'orologio non vibra la
- * conferma finche' non torna uno stato col registro cresciuto, e dopo la scadenza dice NON
- * CONFERMATO senza rimettere il tocco in coda (potrebbe essere gia' contato): il punto restava
- * perso. Qui il servizio lo mette da parte, e il ViewModel lo applica quando nasce, nell'ordine di
- * arrivo. Un solo percorso, quindi nessun doppio conteggio: il tocco non torna dall'orologio.
+ * conferma finche' non torna uno stato col registro cresciuto. Qui il servizio lo mette da parte, e il
+ * ViewModel lo applica quando nasce, nell'ordine di arrivo. Nessun doppio conteggio: se il polso lo
+ * rimette in coda perche' non ha visto la conferma, il servizio lo riconosce ([SequenzeViste]).
  *
  * Solo punti, annullamenti e correzioni. Una chiusura o un cambio sport arrivati ore dopo
  * agirebbero su un'altra partita. Le voci piu' vecchie di [VALIDITA_MS] si buttano: una partita non
