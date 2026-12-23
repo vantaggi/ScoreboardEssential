@@ -84,6 +84,7 @@ import it.vantaggi.scoreboardessential.shared.PlayerData
 import it.vantaggi.scoreboardessential.shared.communication.OptimizedWearDataSync
 import it.vantaggi.scoreboardessential.shared.communication.WearConstants
 import it.vantaggi.scoreboardessential.shared.utils.WearDataValidator
+import it.vantaggi.scoreboardessential.utils.LocaleHelper
 import it.vantaggi.scoreboardessential.utils.RoleUtils
 import it.vantaggi.scoreboardessential.utils.SingleLiveEvent
 import it.vantaggi.scoreboardessential.utils.TimeUtils
@@ -485,6 +486,9 @@ class MainViewModel(
         }
     }
 
+    // Avvisa i nomi mostrati che la lingua puo' essere cambiata (vedi [rileggiLaLingua]).
+    private val linguaInUso = MutableLiveData(Unit)
+
     // Team Names: i nomi scelti (impostazioni o dialogo) e quelli mostrati, che senza un nome
     // scelto sono le sigle della coppia ([EtichettaSquadra]).
     private val _team1Name = MutableLiveData("TEAM 1")
@@ -516,7 +520,16 @@ class MainViewModel(
             addSource(scelto) { ricalcola() }
             addSource(rosa) { ricalcola() }
             addSource(avversari) { ricalcola() }
+            addSource(linguaInUso) { ricalcola() }
         }
+
+    /**
+     * Riscrive i nomi predefiniti nella lingua in uso. Il modello vive piu' della schermata: cambiata la lingua,
+     * il tabellone diceva ancora "Team 1" e le impostazioni "Squadra 1".
+     */
+    fun rileggiLaLingua() {
+        linguaInUso.value = Unit
+    }
 
     /**
      * Il nome come lo leggono l'orologio e le partite salvate: il predefinito resta "TEAM 1" nei dati
@@ -761,8 +774,9 @@ class MainViewModel(
             val righe = matchEventLog.toList()
             _matchEvents.postValue(righe)
             tieniIMinuti(righe)
+            val aGame = registroAGame(righe, MatchNarrative.of(engine), team1Name.value.orEmpty(), team2Name.value.orEmpty())
             _registroDelFoglio.postValue(
-                registroAGame(righe, MatchNarrative.of(engine), team1Name.value.orEmpty(), team2Name.value.orEmpty()),
+                if (engine.rules.capabilities.attributesScorer) conIlRisultato(aGame, engine.punteggi()) else aGame,
             )
         }
     }
@@ -1183,7 +1197,7 @@ class MainViewModel(
         // Niente "premi START": nel padel e nel tennis START e' nascosto. Scegliere la frase
         // dalle capacita' qui non basterebbe: all'avvio questa riga nasce col calcio di default
         // e resta quando le impostazioni portano un altro sport (applySport non la riscrive).
-        addMatchEvent(getApplication<Application>().getString(R.string.match_ready))
+        addMatchEvent(testo(R.string.match_ready))
         sendMatchStateUpdate(true)
     }
 
@@ -1839,7 +1853,7 @@ class MainViewModel(
             updateScore(attiva.team1Score, attiva.team2Score)
         }
         rebuildEventsAndUndo()
-        addMatchEvent(getApplication<Application>().getString(R.string.match_resumed))
+        addMatchEvent(testo(R.string.match_resumed))
     }
 
     /**
@@ -2625,7 +2639,7 @@ class MainViewModel(
     private fun testo(
         @StringRes id: Int,
         vararg argomenti: Any,
-    ): String = getApplication<Application>().getString(id, *argomenti)
+    ): String = LocaleHelper.wrapForService(getApplication()).getString(id, *argomenti)
 
     /** Il nome della squadra nel registro: il predefinito ("Team 1") nella lingua in uso. */
     private fun nomeNelRegistro(squadra: Int): String =
@@ -3068,6 +3082,9 @@ class MainViewModel(
                 team2Color = _team2Color.value,
                 team2Players = _team2Players.value ?: emptyList(),
                 matchEvents = _matchEvents.value ?: emptyList(),
+                sportId = sportRules.id,
+                startedAt = matchStartedAt ?: matchClock.startEpoch,
+                elapsedMillis = _matchTimerValue.value?.takeIf { it > 0L },
             )
         shareMatchReportData.postValue(data)
     }

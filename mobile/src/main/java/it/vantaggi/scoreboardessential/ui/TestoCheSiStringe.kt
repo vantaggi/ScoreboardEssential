@@ -61,6 +61,20 @@ class TestoCheSiStringe
             super.setMaxLines(maxLines)
         }
 
+        /**
+         * Un testo nuovo della stessa altezza non rimisura la vista (TextView ridisegna e basta), e la misura
+         * di prima restava: il nome arrivato dopo il primo disegno finiva coi puntini senza stringersi.
+         */
+        override fun onTextChanged(
+            text: CharSequence?,
+            start: Int,
+            lengthBefore: Int,
+            lengthAfter: Int,
+        ) {
+            super.onTextChanged(text, start, lengthBefore, lengthAfter)
+            requestLayout()
+        }
+
         private fun interlineaNaturale() {
             if (lineSpacingExtra != 0f || lineSpacingMultiplier != 1f) setLineSpacing(0f, 1f)
         }

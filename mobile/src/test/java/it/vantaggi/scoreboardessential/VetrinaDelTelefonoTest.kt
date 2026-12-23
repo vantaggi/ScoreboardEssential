@@ -14,11 +14,12 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.material.card.MaterialCardView
+import it.vantaggi.scoreboardessential.cartelli.Cartelli
 import it.vantaggi.scoreboardessential.core.MatchEngine
 import it.vantaggi.scoreboardessential.core.RacketRules
 import it.vantaggi.scoreboardessential.core.ScoringEvent
 import it.vantaggi.scoreboardessential.core.SportRegistry
-import it.vantaggi.scoreboardessential.utils.NumberRoll
+import it.vantaggi.scoreboardessential.core.dettaglioDelLato
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,6 +50,8 @@ class VetrinaDelTelefonoTest {
     private fun gonfia(): View {
         val app = ApplicationProvider.getApplicationContext<Context>()
         val contesto = ContextThemeWrapper(app, R.style.Theme_ScoreboardEssential)
+        // Il tema del primo avvio: i cartelli pieni.
+        contesto.theme.applyStyle(R.style.ThemeOverlay_App_Chiaro, true)
         val radice = LayoutInflater.from(contesto).inflate(R.layout.content_scoreboard_live, null)
         radice.layoutDirection = View.LAYOUT_DIRECTION_LTR
         return radice
@@ -85,11 +88,11 @@ class VetrinaDelTelefonoTest {
             visibility = View.VISIBLE
             text = c.getString(R.string.score_period_serving, sportLabel(c, sport), alServizio)
         }
-        // Come bindScoreDetail: il dettaglio letto dalla squadra di sinistra.
-        radice.findViewById<TextView>(R.id.score_detail_value).text = d.side1Secondary.orEmpty()
-        radice.findViewById<TextView>(R.id.score_detail_caption).text =
-            didascaliaDelDettaglio(d.side1Secondary, partitaFinita = false)?.let { c.getString(it) }.orEmpty()
-        radice.findViewById<View>(R.id.score_detail_container).visibility = View.VISIBLE
+        val aPiuSet = SportRegistry.byId(sport).config.sets > 1
+        listOf(R.id.team1_detail_textview to d.side1Secondary, R.id.team2_detail_textview to d.side2Secondary).forEach { (id, testo) ->
+            val vista = radice.findViewById<TextView>(id)
+            vista.text = testoDelDettaglio(vista, dettaglioDelLato(testo, d.matchOver, aPiuSet), aPiuSet)
+        }
         val ultimo = (eventi.lastOrNull() as? ScoringEvent.Point)?.let { nomi[it.side - 1] } ?: nomi[0]
         radice.findViewById<TextView>(R.id.last_action_text).text =
             c.getString(R.string.strip_point, ultimo, "${d.side1Primary}-${d.side2Primary}")
@@ -97,25 +100,27 @@ class VetrinaDelTelefonoTest {
 
     private fun coloraLeZone(radice: View) {
         val c = radice.context
-        val zone =
+        val fogli =
             listOf(
-                listOf(R.id.team1_add_button_card, R.id.team1_plus_icon, R.id.team1_color_bar, R.id.team1_zone_bar, R.color.team_side_1),
-                listOf(R.id.team2_add_button_card, R.id.team2_plus_icon, R.id.team2_color_bar, R.id.team2_zone_bar, R.color.team_side_2),
+                Triple(R.id.team1_foglio, R.id.team1_add_button_card, R.id.team1_plus_icon) to R.color.team_side_1,
+                Triple(R.id.team2_foglio, R.id.team2_add_button_card, R.id.team2_plus_icon) to R.color.team_side_2,
             )
-        zone.forEach { (zona, glifo, barretta, barra, colore) ->
-            applicaStatoDellaZona(
-                radice.findViewById<MaterialCardView>(zona),
-                radice.findViewById<ImageView>(glifo),
-                radice.findViewById(barretta),
-                radice.findViewById(barra),
-                ContextCompat.getColor(c, colore),
-                finita = false,
+        fogli.forEachIndexed { i, (viste, risorsa) ->
+            val foglio = radice.findViewById<View>(viste.first)
+            val cartelli = Cartelli(foglio.context)
+            val colore = ContextCompat.getColor(c, risorsa)
+            dipingiIlFoglio(cartelli, foglio, i + 1, colore, perso = false)
+            applicaColoreDiSquadra(
+                cartelli,
+                radice.findViewById<MaterialCardView>(viste.second),
+                radice.findViewById<ImageView>(viste.third),
+                colore,
             )
         }
         // L'orologio collegato, come in aggiornaIconaOrologio.
         radice.findViewById<ImageView>(R.id.wear_status_icon).apply {
             setImageResource(R.drawable.ic_watch)
-            imageTintList = ColorStateList.valueOf(ContextCompat.getColor(c, R.color.text_primary))
+            imageTintList = ColorStateList.valueOf(ContextCompat.getColor(c, R.color.text_on_watch))
         }
     }
 
@@ -128,6 +133,7 @@ class VetrinaDelTelefonoTest {
         radice.findViewById<TextView>(R.id.team1_name_textview).text = nomi[0]
         radice.findViewById<TextView>(R.id.team2_name_textview).text = nomi[1]
         mostraGliSlotDelServizio(radice, sportConServizio = false)
+        listOf(R.id.team1_detail_textview, R.id.team2_detail_textview).forEach { radice.findViewById<View>(it).visibility = View.GONE }
         coloraLeZone(radice)
         radice.findViewById<TextView>(R.id.timer_start_button).text = "32:15"
         radice.findViewById<TextView>(R.id.keeper_timer_textview).text = "03:20"
@@ -144,25 +150,24 @@ class VetrinaDelTelefonoTest {
         radice.layout(0, 0, radice.measuredWidth, radice.measuredHeight)
     }
 
-    /** Come MainActivity.dimensionaINumeri: il token piu' largo della racchetta nella meta' di colonna. */
+    /** Come MainActivity.dimensionaINumeri: il token piu' largo della racchetta sul foglio. */
     private fun dimensionaINumeri(radice: View) {
         val token = "AV"
-        val riga = radice.findViewById<View>(R.id.score_row)
+        val scatola = radice.findViewById<View>(R.id.team1_score_box)
         val uno = radice.findViewById<TextView>(R.id.team1_score_textview)
         val due = radice.findViewById<TextView>(R.id.team2_score_textview)
         val r = radice.resources
         val prova = Paint(uno.paint).apply { textSize = 100f }
         val metriche = prova.fontMetrics
-        val disponibile = riga.width / 2f - 16 * r.displayMetrics.density
+        val disponibile = scatola.width - r.getDimension(R.dimen.space_16)
         val pixel =
             minOf(
                 r.getDimension(R.dimen.score_text_max),
                 100f * disponibile / prova.measureText(token),
-                100f * riga.height / (metriche.descent - metriche.ascent),
+                100f * scatola.height / (metriche.descent - metriche.ascent),
             ).coerceAtLeast(r.getDimension(R.dimen.score_text_min))
         listOf(uno, due).forEach {
             it.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixel)
-            NumberRoll.fissaLaScatola(it, token)
         }
     }
 

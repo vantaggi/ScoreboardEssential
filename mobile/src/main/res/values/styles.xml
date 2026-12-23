@@ -56,7 +56,7 @@
         <item name="android:stateListAnimator">?attr/pressFeedback</item>
     </style>
 
-    <!-- Testuale: solo testo, nel colore del testo primario (il lime e' del primario). -->
+    <!-- Testuale: solo testo, nel colore del testo primario (il pieno d'inchiostro e' del primario). -->
     <style name="Widget.App.Button.Text" parent="Widget.Material3.Button.TextButton">
         <item name="android:textAppearance">@style/TextAppearance.App.Button</item>
         <item name="shapeAppearance">@style/ShapeAppearance.App.Control</item>
@@ -68,6 +68,126 @@
         <item name="android:stateListAnimator">?attr/pressFeedback</item>
     </style>
 
+
+    <!-- Un comando scritto su un foglio colorato: l'inchiostro lo mette il codice (dipingiLaRosa). -->
+    <style name="Widget.App.Button.SulFoglio" parent="Widget.App.Button.Text">
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="iconSize">@dimen/icon_standard</item>
+        <item name="iconPadding">@dimen/space_8</item>
+    </style>
+
+    <!-- Comandi uguali fra loro, affiancati: superficie tonale, il testo va a capo invece di tagliarsi. -->
+    <style name="Widget.App.Button.Tonale" parent="Widget.App.Button.Text">
+        <item name="backgroundTint">@color/background_surface</item>
+        <!-- Come il gruppo: un filo appena visibile, che nell'alto contrasto diventa il bordo del comando. -->
+        <item name="strokeColor">@color/border_group</item>
+        <item name="strokeWidth">@dimen/border_width</item>
+        <item name="android:paddingStart">@dimen/space_8</item>
+        <item name="android:paddingEnd">@dimen/space_8</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:maxLines">2</item>
+    </style>
+
+    <!-- Un comando come riga di un gruppo: il testo a sinistra e la freccia a destra. -->
+    <style name="Widget.App.Button.Riga" parent="Widget.App.Button.Text">
+        <item name="android:textAppearance">@style/TextAppearance.App.RowTitle</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:paddingStart">@dimen/space_16</item>
+        <item name="android:paddingEnd">@dimen/space_16</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="icon">@drawable/ic_chevron_right</item>
+        <item name="iconGravity">end</item>
+        <item name="iconSize">@dimen/icon_standard</item>
+        <item name="iconTint">@color/text_secondary</item>
+    </style>
+
+    <!-- Il titolo di un gruppo, fuori dal gruppo e sopra: piccolo, 600, in testo secondario. -->
+    <style name="Widget.App.TitoloDelGruppo" parent="">
+        <item name="android:textAppearance">@style/TextAppearance.App.TitoloDelGruppo</item>
+        <item name="android:layout_marginStart">@dimen/space_16</item>
+        <item name="android:layout_marginEnd">@dimen/space_16</item>
+        <item name="android:layout_marginTop">@dimen/space_24</item>
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+
+    <!-- Un posto dell'app: superficie, icona e parola. Uguali fra loro, si toccano intere. -->
+    <style name="Widget.App.Mattonella" parent="Widget.App.Pressable">
+        <item name="android:background">@drawable/fondo_mattonella</item>
+        <item name="android:foreground">@drawable/bg_focus_ring</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">72dp</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">@dimen/space_12</item>
+    </style>
+
+    <!-- Una scelta fra poche, disegnata coi fogli: ui/ScelteColFoglio.kt ne fa una sola in uso. -->
+    <style name="Widget.App.Scelta" parent="Widget.App.Pressable">
+        <item name="android:background">@drawable/fondo_scelta</item>
+        <item name="android:foreground">@drawable/bg_focus_ring</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:padding">@dimen/space_8</item>
+    </style>
+
+    <!-- Un cartellino con una cifra: il fondo (di squadra o neutro) lo mette Cartelli. -->
+    <style name="Widget.App.Cartellino" parent="">
+        <item name="android:textAppearance">@style/TextAppearance.App.Punteggio.Medio</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minWidth">32dp</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:paddingStart">@dimen/space_4</item>
+        <item name="android:paddingEnd">@dimen/space_4</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="Widget.App.Cartellino.Risultato">
+        <item name="android:textAppearance">@style/TextAppearance.App.Punteggio.Grande</item>
+        <item name="android:minWidth">44dp</item>
+        <item name="android:minHeight">60dp</item>
+        <item name="android:paddingBottom">@dimen/space_4</item>
+    </style>
+    <!-- Il colore di una squadra nelle Impostazioni, col suo numero: si tocca e apre la tavolozza. -->
+    <style name="Widget.App.Cartellino.Colore">
+        <item name="android:textAppearance">@style/TextAppearance.App.Punteggio.Grande</item>
+        <item name="android:minWidth">@dimen/control_touch</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:paddingBottom">@dimen/space_4</item>
+        <item name="android:foreground">@drawable/bg_focus_ring</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:stateListAnimator">?attr/pressFeedback</item>
+    </style>
+    <style name="Widget.App.Cartellino.Piccolo">
+        <item name="android:textAppearance">@style/TextAppearance.App.Punteggio.Piccolo</item>
+        <item name="android:minWidth">24dp</item>
+        <item name="android:minHeight">32dp</item>
+        <item name="android:paddingBottom">@dimen/space_4</item>
+    </style>
+
+    <!-- Il numero in testa a una riga (partite, gol, vinte): una colonna sola, cosi' i nomi restano in fila. -->
+    <style name="Widget.App.NumeroDiRiga" parent="">
+        <item name="android:textAppearance">@style/TextAppearance.App.Punteggio.DiRiga</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minWidth">@dimen/numero_di_riga</item>
+        <item name="android:layout_marginEnd">@dimen/space_12</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- L'asta a cui stanno appesi i fogli. -->
+    <style name="Widget.App.Asta" parent="">
+        <item name="android:background">@color/ferro</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
 
     <!--
         GRUPPO TONALE: superficie su canvas, bordo di 1dp, raggio radius-surface, nessuna ombra. E' il
@@ -84,7 +204,7 @@
 
     <!--
         CARD: solo per un elemento indipendente (spostabile, selezionabile, sollevato). Raggio 14, bordo,
-        nessuna ombra; selezionata prende il bordo lime. Pressione condivisa.
+        nessuna ombra; selezionata prende il bordo d'inchiostro. Pressione condivisa.
     -->
     <style name="Widget.App.Card" parent="Widget.Material3.CardView.Filled">
         <item name="cardBackgroundColor">@color/background_elevated</item>
@@ -97,7 +217,7 @@
         <item name="android:stateListAnimator">?attr/pressFeedback</item>
     </style>
 
-    <!-- CAMPO DI TESTO: fondo, bordo a 3:1, fuoco lime di 2dp, errore sotto il campo (col testo in colore errore). -->
+    <!-- CAMPO DI TESTO: fondo, bordo a 3:1, fuoco d'inchiostro di 2dp, errore sotto il campo (col testo in colore errore). -->
     <style name="Widget.App.TextInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
         <item name="shapeAppearance">@style/ShapeAppearance.App.Control</item>
         <item name="boxBackgroundColor">@color/background_surface</item>
@@ -126,14 +246,16 @@
     </style>
 
     <!--
-        CHIP e BADGE: solo bordo e testo, raggio 6dp. Il chip selezionato prende bordo e testo lime e il
+        CHIP e BADGE: solo bordo e testo, raggio 6dp. Il chip selezionato diventa pieno d'inchiostro e prende il
         segno di spunta (secondo segno). Il badge (il ruolo di un giocatore) e' lo stesso chip, non
         selezionabile: view_role_chip.
     -->
     <style name="Widget.App.Chip" parent="Widget.Material3.Chip.Filter">
         <item name="shapeAppearance">@style/ShapeAppearance.App.Badge</item>
         <item name="android:textAppearance">@style/TextAppearance.App.Button</item>
-        <item name="chipBackgroundColor">@android:color/transparent</item>
+        <item name="chipBackgroundColor">@color/chip_fill</item>
+        <item name="chipSurfaceColor">@android:color/transparent</item>
+        <item name="checkedIconTint">@color/chip_text</item>
         <item name="chipStrokeColor">@color/chip_stroke</item>
         <item name="chipStrokeWidth">@dimen/border_width</item>
         <item name="android:textColor">@color/chip_text</item>
@@ -143,13 +265,13 @@
 
     <!--
         BARRA, LINEA DELLE RIGHE, SCHEDE (G-4). La barra prende il fondo della pagina (nessun riquadro) e
-        il titolo e' section-heading. La linea fra le righe di un gruppo e' border-subtle di 1dp: il
-        layout la rientra fino al bordo del testo (marginStart). Le schede hanno un solo indicatore lime
+        il titolo e' nel carattere dei cartelli. La linea fra le righe di un gruppo e' border-subtle di 1dp: il
+        layout la rientra fino al bordo del testo (marginStart). Le schede hanno un solo indicatore d'inchiostro
         e il peso 600 sulla scheda scelta (secondo segno oltre al colore).
     -->
     <style name="Widget.App.Toolbar" parent="Widget.Material3.Toolbar">
         <item name="android:background">@android:color/transparent</item>
-        <item name="titleTextAppearance">@style/TextAppearance.App.SectionHeading</item>
+        <item name="titleTextAppearance">@style/TextAppearance.App.Titolo.Barra</item>
         <item name="titleTextColor">@color/text_primary</item>
         <item name="navigationIconTint">@color/text_primary</item>
     </style>
@@ -179,9 +301,10 @@
         <item name="tabMinWidth">@dimen/control_touch</item>
     </style>
 
-    <!-- INTERRUTTORI E CASELLE: selezione col lime e un secondo segno (la spunta). -->
+    <!-- INTERRUTTORI E CASELLE: selezione con l'inchiostro e un secondo segno (la spunta). -->
     <style name="Widget.App.CheckBox" parent="Widget.Material3.CompoundButton.CheckBox">
         <item name="buttonTint">@color/selection_tint</item>
+        <item name="android:textColor">@color/text_primary</item>
         <item name="android:minHeight">@dimen/control_touch</item>
         <item name="android:stateListAnimator">?attr/pressFeedback</item>
     </style>

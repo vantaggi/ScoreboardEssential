@@ -9,10 +9,16 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.graphics.Insets
+import androidx.core.os.LocaleListCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.room.Room
+import androidx.test.platform.app.InstrumentationRegistry
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.database.AppDatabase
 import it.vantaggi.scoreboardessential.database.Player
@@ -20,10 +26,15 @@ import it.vantaggi.scoreboardessential.database.PlayerWithRoles
 import it.vantaggi.scoreboardessential.database.Role
 import it.vantaggi.scoreboardessential.padelelite.PadelEliteConfig
 import it.vantaggi.scoreboardessential.service.MatchTimerService
+import it.vantaggi.scoreboardessential.shared.cartelli.FoglioCheGira
 import it.vantaggi.scoreboardessential.ui.scegliDaElenco
+import it.vantaggi.scoreboardessential.utils.LocaleHelper
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -180,17 +191,17 @@ class PartitaASchermoTest {
         attendi("Bruno entra in Rondine, non ${righe()}") { "Bruno entra in Rondine" in righe() }
     }
 
-    /** Rosso se rose e coppie dicono «Squadra 1» anche quando la squadra ha un nome. */
+    /** Rosso se il foglio della rosa dice «Squadra 1» anche quando la squadra ha un nome. */
     @Test
-    fun `rose e coppie portano il nome scelto`() {
+    fun `la rosa porta il nome scelto`() {
         val (activity, viewModel) = partitaDiCalcio()
-        val titoli = { listOf(R.id.team1_roster_label, R.id.team1_pair_label).map { activity.findViewById<TextView>(it).text.toString() } }
+        val titolo = { activity.findViewById<TextView>(R.id.team1_roster_label).text.toString() }
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(listOf("Squadra 1", "Squadra 1"), titoli())
+        assertEquals("Squadra 1", titolo())
 
         viewModel.setTeam1Name("Rondine")
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(listOf("Rondine", "Rondine"), titoli())
+        assertEquals("Rondine", titolo())
     }
 
     /** Rosso se il campo mostra «Team 1», il nome interno, a chi ha l'app in italiano. */
@@ -298,5 +309,144 @@ class PartitaASchermoTest {
 
         assertEquals("il contenuto comincia sotto la barra", barra, foglio.paddingTop)
         assertTrue("e ci resta anche scorrendo", foglio.clipToPadding)
+    }
+
+    private fun fogli(activity: MainActivity) =
+        activity.findViewById<FoglioCheGira>(R.id.team1_foglio) to activity.findViewById<FoglioCheGira>(R.id.team2_foglio)
+
+    /**
+     * Rosso se un punto gira il foglio sbagliato o tutti e due, se il nome fa girare un foglio, se si gira
+     * rientrando nell'app o se uscendo resta un giro a meta'.
+     */
+    @Test
+    fun `un punto gira solo il suo foglio, e aprire o rinominare non gira niente`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        val (uno, due) = fogli(activity)
+        val looper = shadowOf(Looper.getMainLooper())
+        assertEquals("aprendo la partita non gira niente", 0 to 0, uno.giriPartiti to due.giriPartiti)
+        InstrumentationRegistry.getInstrumentation().callActivityOnStop(activity)
+        InstrumentationRegistry.getInstrumentation().callActivityOnStart(activity)
+        viewModel.addScore(1)
+        looper.idle()
+        assertEquals("nel primo mezzo secondo no", 0, uno.giriPartiti)
+        looper.idleFor(Duration.ofSeconds(1))
+
+        viewModel.addScore(1)
+        looper.idle()
+        assertEquals(1 to 0, uno.giriPartiti to due.giriPartiti)
+        viewModel.addScore(2)
+        looper.idle()
+        assertEquals(1 to 1, uno.giriPartiti to due.giriPartiti)
+        activity.findViewById<View>(R.id.team2_subtract_button_card).performClick()
+        looper.idle()
+        assertEquals("il -1 gira il suo", 1 to 2, uno.giriPartiti to due.giriPartiti)
+        viewModel.setTeam1Name("Leoni")
+        looper.idle()
+        assertEquals("il nome non e' un punto", 1 to 2, uno.giriPartiti to due.giriPartiti)
+        assertEquals("2", activity.findViewById<TextView>(R.id.team1_score_textview).text.toString())
+        assertEquals("0", activity.findViewById<TextView>(R.id.team2_score_textview).text.toString())
+    }
+
+    /** Rosso se un punto riscrive anche la cifra dell'altro lato: TalkBack leggerebbe tutti e due i punteggi. */
+    @Test
+    fun `un punto riscrive solo la cifra del suo lato`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        var riscritte = 0
+        activity.findViewById<TextView>(R.id.team2_score_textview).doAfterTextChanged { riscritte++ }
+        viewModel.addScore(1)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("1", activity.findViewById<TextView>(R.id.team1_score_textview).text.toString())
+        assertEquals(0, riscritte)
+    }
+
+    /** Rosso se "Vince ..." tiene il nome vecchio, o se il doppio tocco sull'ultimo punto apre il dialogo di fine. */
+    @Test
+    fun `a partita finita il nome nuovo arriva anche a chi ha vinto, e il bottone aspetta`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        assertTrue(viewModel.selectSport(SportRegistry.PADEL))
+        val looper = shadowOf(Looper.getMainLooper())
+        looper.idleFor(Duration.ofSeconds(1))
+        repeat(24) { viewModel.addScore(1) }
+        val titolo = activity.findViewById<TextView>(R.id.esito_titolo)
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.esito).visibility)
+        viewModel.setTeam1Name("Leoni")
+        looper.idle()
+        assertEquals("Vince Leoni", titolo.text.toString())
+
+        val nuova = activity.findViewById<View>(R.id.new_match_button)
+        ShadowDialog.reset()
+        nuova.performClick()
+        assertNull("il doppio tocco ha aperto il dialogo", ShadowDialog.getLatestDialog())
+        looper.idleFor(Duration.ofSeconds(1))
+        nuova.performClick()
+        assertNotNull(ShadowDialog.getLatestDialog())
+    }
+
+    /**
+     * Rosso se il tabellone tiene i nomi predefiniti nella lingua di prima: il modello vive piu' della schermata, e diceva
+     * "Team 1" con le impostazioni che dicevano "Squadra 1". Non prova la lingua dell'applicazione fino ad Android 12
+     * (`testo` nel ViewModel): in Robolectric schermata e applicazione hanno le stesse risorse.
+     */
+    @Test
+    @Config(sdk = [30], qualifiers = "en-w411dp-h923dp-xxhdpi")
+    fun `cambiata la lingua nell'app il tabellone dice Squadra 1`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        assertEquals("Team 1", viewModel.team1Name.value)
+        try {
+            LocaleHelper.apply("it")
+            shadowOf(Looper.getMainLooper()).idle()
+            val riaperta = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertEquals("Squadra 1", viewModel.team1Name.value)
+            assertEquals("Squadra 1", riaperta.findViewById<TextView>(R.id.team1_name_textview).text.toString())
+        } finally {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+            activity.finish()
+        }
+    }
+
+    private fun iconeScure(activity: MainActivity) =
+        WindowCompat.getInsetsController(activity.window, activity.window.decorView).isAppearanceLightStatusBars
+
+    private fun portaIlFoglio(
+        activity: MainActivity,
+        stato: Int,
+    ) {
+        BottomSheetBehavior.from(activity.findViewById<View>(R.id.match_sheet)).state = stato
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+    }
+
+    /** Rosso se col tema chiaro ora e batteria restano bianche sul foglio Partita aperto, o scure sul nero della partita. */
+    @Test
+    fun `le icone di stato diventano scure sul foglio chiaro e tornano chiare`() {
+        val (activity, _) = partitaDiCalcio()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertFalse(iconeScure(activity))
+
+        portaIlFoglio(activity, BottomSheetBehavior.STATE_EXPANDED)
+        val foglio = activity.findViewById<View>(R.id.match_sheet)
+        assertTrue("con le rose vuote il foglio e' corto e sopra resta il nero", foglio.top > 0)
+        assertFalse(iconeScure(activity))
+
+        // Le rose si riempiono a foglio aperto: cresce fino in cima senza che cambi stato.
+        activity.findViewById<View>(R.id.scoreboard_details).minimumHeight = activity.findViewById<View>(R.id.main_root).height
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertEquals(0, foglio.top)
+        assertTrue(iconeScure(activity))
+
+        portaIlFoglio(activity, BottomSheetBehavior.STATE_HIDDEN)
+        assertFalse(iconeScure(activity))
+    }
+
+    /** Rosso se le icone diventano scure anche sul foglio nero del tema scuro. */
+    @Test
+    fun `sul foglio scuro le icone di stato restano chiare`() {
+        preferenze("user_preferences").edit().putString("appearance", "dark").commit()
+        val (activity, _) = partitaDiCalcio()
+
+        portaIlFoglio(activity, BottomSheetBehavior.STATE_EXPANDED)
+
+        assertFalse(iconeScure(activity))
     }
 }

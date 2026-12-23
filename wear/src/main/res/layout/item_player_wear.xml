@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Una riga della scelta del marcatore: la barra del colore della squadra e il nome, niente card
-    e niente ruolo (il marcatore si riconosce dal nome). Alta almeno 52dp, il minimo per un tocco
+    Una riga della scelta del marcatore: la barra del colore della squadra e il nome sul
+    suo tono, niente ruolo (il marcatore si riconosce dal nome). Alta almeno 52dp, il minimo per un tocco
     sicuro con il polso in movimento. La stessa riga serve a SALTA, con la barra spenta.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/space_4"
+    android:background="@drawable/bg_group"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"

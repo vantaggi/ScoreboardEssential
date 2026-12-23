@@ -113,7 +113,15 @@ class GiocatoriPerSportTest {
         lista.layout(0, 0, 1080, 2000)
         return (0 until lista.childCount).map { i ->
             val riga = lista.getChildAt(i)
-            "${riga.findViewById<TextView>(R.id.player_name).text}: ${riga.findViewById<TextView>(R.id.player_value).text}"
+            val gol = riga.findViewById<TextView>(R.id.player_value)
+            val partite = riga.findViewById<TextView>(R.id.player_matches)
+            assertEquals(
+                "il numero grande e la sua descrizione",
+                partite.text.toString(),
+                partite.contentDescription.toString().substringBefore(' '),
+            )
+            "${riga.findViewById<TextView>(R.id.player_name).text}: ${partite.contentDescription}" +
+                if (gol.visibility == View.VISIBLE) " · ${gol.text}" else ""
         }
     }
 
@@ -152,7 +160,7 @@ class GiocatoriPerSportTest {
         val giocatori = Robolectric.buildActivity(PlayersManagementActivity::class.java).setup().get()
         val lista = giocatori.findViewById<RecyclerView>(R.id.players_recyclerview)
         attendi("le righe del calcio non sono arrivate") {
-            valori(lista) == listOf("Bruno: 3 partite · 0 gol", "Nicolò: 1 partita · 2 gol")
+            valori(lista) == listOf("Bruno: 3 partite", "Nicolò: 1 partita · 2 gol")
         }
 
         attendi("i filtri per ruolo non sono comparsi") {

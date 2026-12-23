@@ -44,7 +44,7 @@ class MenuG7Test {
     ) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, valore, attivita.resources.displayMetrics)
 
     @Test
-    fun `le voci sono righe sul loro tono separate dal nero, senza ombra e a raggio 8`() {
+    fun `le voci sono righe sul loro tono separate dal nero, senza ombra e a raggio 14`() {
         val attivita = apri()
         val gruppo = attivita.findViewById<LinearLayout>(R.id.menu_voci)
 
@@ -63,7 +63,7 @@ class MenuG7Test {
             assertEquals(attivita.getColor(R.color.background_surface), riga.cardBackgroundColor.defaultColor)
             val angolo = riga.shapeAppearanceModel.topLeftCorner
             assertTrue("forma tagliata nella riga $it", angolo is RoundedCornerTreatment)
-            assertEquals(dp(attivita, 8f), riga.shapeAppearanceModel.topLeftCornerSize.getCornerSize(RectF(0f, 0f, 200f, 52f)), 0.5f)
+            assertEquals(dp(attivita, 14f), riga.shapeAppearanceModel.topLeftCornerSize.getCornerSize(RectF(0f, 0f, 200f, 52f)), 0.5f)
             assertNotNull("pressione condivisa sulla riga $it", riga.stateListAnimator)
         }
     }

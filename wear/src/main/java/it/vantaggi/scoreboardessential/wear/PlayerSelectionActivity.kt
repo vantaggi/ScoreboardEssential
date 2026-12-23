@@ -21,7 +21,6 @@ import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.RecyclerView
 import androidx.wear.widget.WearableLinearLayoutManager
 import androidx.wear.widget.WearableRecyclerView
-import it.vantaggi.scoreboardessential.core.TeamInk
 import it.vantaggi.scoreboardessential.shared.HapticFeedbackManager
 import it.vantaggi.scoreboardessential.shared.PlayerData
 import it.vantaggi.scoreboardessential.shared.communication.OptimizedWearDataSync
@@ -120,7 +119,7 @@ class PlayerSelectionActivity : ComponentActivity() {
         val rawTeamNumber = intent.getIntExtra(WearConstants.EXTRA_TEAM_NUMBER, 1)
         teamNumber = if (WearDataValidator.isValidTeamNumber(rawTeamNumber)) rawTeamNumber else 1
 
-        val colore = coloreBarra(intent.getIntExtra(EXTRA_COLOR, defaultColore(teamNumber)))
+        val colore = intent.getIntExtra(EXTRA_COLOR, defaultColore(teamNumber))
         setupRecyclerView(colore, intestazione(intent.getStringExtra(EXTRA_RISULTATO).orEmpty()))
         showPlayers(PlayerData.decodeList(intent.getStringExtra(WearDataLayerService.EXTRA_PLAYERS)))
         riarmaChiusura()
@@ -131,9 +130,6 @@ class PlayerSelectionActivity : ComponentActivity() {
         // Solo la prima volta: tornare dal blocco schermo non e' un'apertura nuova.
         if (apertaAlle == null) apertaAlle = orologio()
     }
-
-    /** Il colore della squadra e' grafica: portato a 3:1 sul nero, mai colore di un testo. */
-    private fun coloreBarra(colore: Int): Int = TeamInk.graphicOnBlack(colore) or TeamInk.NERO
 
     private fun defaultColore(lato: Int): Int = ContextCompat.getColor(this, if (lato == 2) R.color.team_side_2 else R.color.team_side_1)
 
@@ -149,11 +145,11 @@ class PlayerSelectionActivity : ComponentActivity() {
         titolo: String,
     ) {
         playerList = findViewById(R.id.player_list)
-        adapter = PlayerAdapter(colore) { player -> selectPlayer(player) }
+        adapter = PlayerAdapter(teamNumber, colore) { player -> selectPlayer(player) }
         // L'intestazione e' la prima riga e scorre via con la lista (08-wearable): non ruba spazio
         // ai nomi per tutto il tempo. Sul tondo le righe si stringono vicino al bordo come nel menu.
         playerList.layoutManager = WearableLinearLayoutManager(this, ScalaTonda())
-        playerList.adapter = ConcatAdapter(IntestazioneAdapter(titolo, colore), adapter)
+        playerList.adapter = ConcatAdapter(IntestazioneAdapter(titolo, teamNumber, colore), adapter)
         // Anche scorrere con la corona e' input: non deve chiudere la lista sotto le dita.
         playerList.addOnScrollListener(
             object : RecyclerView.OnScrollListener() {
@@ -252,6 +248,7 @@ class PlayerSelectionActivity : ComponentActivity() {
 /** La prima riga della lista: QUALE gol e la barra della squadra. Una sola, mai toccabile. */
 class IntestazioneAdapter(
     private val titolo: String,
+    private val lato: Int,
     private val coloreBarra: Int,
 ) : RecyclerView.Adapter<IntestazioneAdapter.Riga>() {
     override fun onCreateViewHolder(
@@ -264,7 +261,7 @@ class IntestazioneAdapter(
         position: Int,
     ) {
         holder.itemView.findViewById<TextView>(R.id.goal_header).text = titolo
-        holder.itemView.findViewById<View>(R.id.goal_bar).setBackgroundColor(coloreBarra)
+        holder.itemView.findViewById<View>(R.id.goal_bar).mostraLaBarra(lato, coloreBarra)
     }
 
     override fun getItemCount() = 1
@@ -275,6 +272,7 @@ class IntestazioneAdapter(
 }
 
 class PlayerAdapter(
+    private val lato: Int,
     private val coloreBarra: Int,
     private val onPlayerClick: (WearPlayer) -> Unit,
 ) : RecyclerView.Adapter<PlayerAdapter.PlayerViewHolder>() {
@@ -301,7 +299,7 @@ class PlayerAdapter(
         position: Int,
     ) {
         // La prima voce e' SALTA: grigia e senza barra, perche' non e' di nessuna squadra.
-        holder.bind(players[position], coloreBarra, position == 0, onPlayerClick)
+        holder.bind(players[position], lato, coloreBarra, position == 0, onPlayerClick)
     }
 
     override fun getItemCount() = players.size
@@ -314,6 +312,7 @@ class PlayerAdapter(
 
         fun bind(
             player: WearPlayer,
+            lato: Int,
             coloreBarra: Int,
             salta: Boolean,
             onPlayerClick: (WearPlayer) -> Unit,
@@ -324,7 +323,7 @@ class PlayerAdapter(
             )
             // INVISIBLE e non GONE: SALTA resta allineato ai nomi.
             playerBar.visibility = if (salta) View.INVISIBLE else View.VISIBLE
-            playerBar.setBackgroundColor(coloreBarra)
+            playerBar.mostraLaBarra(lato, coloreBarra)
 
             itemView.setOnClickListener {
                 val position = bindingAdapterPosition

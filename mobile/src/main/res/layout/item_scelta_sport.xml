@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uno sport da scegliere: il suo punteggio su due fogli, il nome e le regole che il motore applica. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.App.Scelta"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/space_8"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <it.vantaggi.scoreboardessential.cartelli.FogliInMostra
+        android:id="@+id/scelta_disegno"
+        android:layout_width="96dp"
+        android:layout_height="72dp"
+        android:background="@drawable/fondo_gioco_in_mostra" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_12"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/scelta_nome"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.App.Titolo.Medio"
+            tools:text="Padel" />
+
+        <TextView
+            android:id="@+id/scelta_descrizione"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:textAppearance="@style/TextAppearance.App.Caption"
+            tools:text="Set unico" />
+    </LinearLayout>
+</LinearLayout>

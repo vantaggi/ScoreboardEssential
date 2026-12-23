@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -15,7 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** La prima schermata di chi installa l'app: icona grande e testo al centro, scelta di Cioti (23 dicembre 2026). */
+/** La prima schermata di chi installa l'app: due fogli appesi, il titolo e una frase. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "it-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -51,30 +52,31 @@ class BenvenutoTest {
         return vista
     }
 
-    /** Rosso se il blocco torna in alto, o se l'icona torna piccola. */
+    /** Rosso se i fogli si rimpiccioliscono anche quando c'e' posto, o se il testo non parte sotto di loro. */
     @Test
-    fun `icona grande e blocco a meta' della pagina`() {
+    fun `i fogli prendono meta' della pagina e il testo sta sotto`() {
         val vista = pagina(411, 923, 1f, passi[0])
-        val icona = vista.findViewById<View>(R.id.onboarding_icon)
-        val testo = vista.findViewById<View>(R.id.onboarding_description)
+        val fogli = vista.findViewById<View>(R.id.onboarding_fogli)
+        val titolo = vista.findViewById<View>(R.id.onboarding_title)
 
-        assertEquals(64 * vista.resources.displayMetrics.density, icona.height.toFloat(), 0.5f)
-        val centro = (icona.top + testo.bottom) / 2f / vista.height
-        assertTrue("il blocco sta al $centro della pagina", centro in 0.4f..0.55f)
+        assertTrue("fogli alti ${fogli.height} su ${vista.height}", fogli.height >= vista.height * 0.45f)
+        assertEquals(vista.width, fogli.width)
+        assertTrue(titolo.top >= fogli.bottom)
     }
 
-    /** Rosso se a carattere grande il blocco centrato esce dalla pagina: sopra l'icona, sotto il testo. */
+    /**
+     * Rosso se a carattere grande la pagina non ci sta e non scorre: i fogli scendono fino al minimo e, se non basta,
+     * il testo si raggiunge scorrendo.
+     */
     @Test
-    fun `a carattere grande e schermo piccolo resta tutto dentro`() {
+    fun `a carattere grande e schermo piccolo il testo si raggiunge tutto`() {
         for ((larghezza, altezza) in listOf(360 to 640, 320 to 568)) {
             passi.forEach { passo ->
-                val vista = pagina(larghezza, altezza, 2f, passo)
-                val icona = vista.findViewById<View>(R.id.onboarding_icon)
+                val vista = pagina(larghezza, altezza, 2f, passo) as ViewGroup
                 val testo = vista.findViewById<View>(R.id.onboarding_description)
-                assertTrue(
-                    "a ${larghezza}dp: icona ${icona.top}, testo ${testo.bottom} su ${vista.height}",
-                    icona.top >= 0 && testo.bottom <= vista.height,
-                )
+                val contenuto = vista.getChildAt(0)
+                assertTrue(testo.bottom <= contenuto.height)
+                if (contenuto.height > vista.height) assertTrue("non scorre", vista.canScrollVertically(1))
             }
         }
     }

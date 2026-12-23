@@ -56,4 +56,6 @@ data class MatchEvent(
     val playerId: Int? = null,
     /** Il game, quando la riga e' di tipo [MatchEventType.GAME]; [team] e [player] sono chi l'ha vinto. */
     val game: GameLine? = null,
+    /** Il punteggio subito dopo questa riga, lato 1 per primo: lo mostrano i cartellini. Null se la riga non lo cambia. */
+    val dopo: Pair<Int, Int>? = null,
 )

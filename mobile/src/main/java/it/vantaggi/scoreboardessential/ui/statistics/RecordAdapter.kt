@@ -12,7 +12,7 @@ import it.vantaggi.scoreboardessential.database.PlayerRecord
 
 /**
  * La classifica del padel e del tennis (passo 6): la stessa riga di quella dei gol (`item_player_stat`),
- * con le partite vinte su quelle giocate al posto dei gol. Il lime solo per un primo vero.
+ * con le partite vinte su quelle giocate al posto dei gol.
  */
 class RecordAdapter(
     private val onPlayerClick: (Int) -> Unit = {},
@@ -27,7 +27,7 @@ class RecordAdapter(
         position: Int,
     ) {
         val item = getItem(position)
-        holder.bind(item, position, leader = position == 0 && Classifica.haUnPrimo(currentList.map { it.won }))
+        holder.bind(item, position)
         holder.itemView.setOnClickListener { onPlayerClick(item.playerId) }
     }
 
@@ -35,22 +35,18 @@ class RecordAdapter(
         itemView: View,
     ) : RecyclerView.ViewHolder(itemView) {
         private val name: TextView = itemView.findViewById(R.id.text_player_name)
+        private val played: TextView = itemView.findViewById(R.id.text_su_quante)
         private val value: TextView = itemView.findViewById(R.id.text_goals)
-
-        init {
-            itemView.findViewById<View>(R.id.stat_chevron).visibility = View.VISIBLE
-        }
 
         fun bind(
             item: PlayerRecord,
             position: Int,
-            leader: Boolean,
         ) {
             val resources = itemView.resources
             name.text = item.playerName
             val vinte = resources.getQuantityString(R.plurals.stats_wins, item.won, item.won, item.played)
-            value.text = vinte
-            value.setTextColor(itemView.context.getColor(if (leader) R.color.accent_default else R.color.text_primary))
+            value.text = item.won.toString()
+            played.text = resources.getString(R.string.stats_out_of, item.played)
             itemView.contentDescription = resources.getString(R.string.stats_record_description, position + 1, item.playerName, vinte)
         }
     }

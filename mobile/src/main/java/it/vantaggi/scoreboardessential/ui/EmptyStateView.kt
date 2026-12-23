@@ -10,11 +10,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.google.android.material.button.MaterialButton
 import it.vantaggi.scoreboardessential.R
+import it.vantaggi.scoreboardessential.cartelli.FogliInMostra
 
 /**
  * Lo stato vuoto della UI Constitution (EmptyState): dice che cosa e' vuoto (titolo), perche' e cosa
- * fare (motivo) e, se c'e' una strada, offre il comando. Vive al centro della regione che sarebbe
- * stata piena. L'icona e' a icon-prominent e non e' letta da TalkBack: e' un aiuto, non il messaggio.
+ * fare (motivo) e, se c'e' una strada, offre il comando. Comincia dove sarebbe cominciato il
+ * contenuto, allineato a sinistra. L'icona e' a icon-prominent e non e' letta da TalkBack: e' un aiuto, non il messaggio.
  */
 class EmptyStateView
     @JvmOverloads
@@ -29,9 +30,9 @@ class EmptyStateView
 
         init {
             orientation = VERTICAL
-            gravity = Gravity.CENTER
-            val gutter = resources.getDimensionPixelSize(R.dimen.space_32)
-            setPadding(gutter, gutter, gutter, gutter)
+            gravity = Gravity.START
+            val aria = resources.getDimensionPixelSize(R.dimen.space_16)
+            setPadding(0, aria, 0, aria)
             LayoutInflater.from(context).inflate(R.layout.view_empty_state, this, true)
             titleView = findViewById(R.id.empty_title)
             reasonView = findViewById(R.id.empty_reason)
@@ -42,6 +43,12 @@ class EmptyStateView
             try {
                 val iconaId = letti.getResourceId(R.styleable.EmptyStateView_emptyIcon, 0)
                 if (iconaId != 0) icona.setImageResource(iconaId) else icona.visibility = View.GONE
+                if (letti.getBoolean(R.styleable.EmptyStateView_emptySheets, false)) {
+                    icona.visibility = View.GONE
+                    val fogli = findViewById<FogliInMostra>(R.id.empty_sheets)
+                    fogli.visibility = View.VISIBLE
+                    fogli.mostra(FogliInMostra.vuoto(context), FogliInMostra.vuoto(context))
+                }
                 titleView.text = letti.getText(R.styleable.EmptyStateView_emptyTitle)
                 reasonView.text = letti.getText(R.styleable.EmptyStateView_emptyReason)
                 val azione = letti.getText(R.styleable.EmptyStateView_emptyAction)

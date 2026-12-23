@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Il riquadro di un avviso: contorno del colore dello stato su un velo dello stesso colore. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/status_error_subtle" />
+    <stroke
+        android:width="@dimen/border_width"
+        android:color="@color/status_error" />
+    <corners android:radius="@dimen/radius_control" />
+</shape>

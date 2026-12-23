@@ -22,6 +22,9 @@ class InsetDividerDecoration(
             style = Paint.Style.FILL
         }
 
+    /** Il colore della linea: sulle rose e' l'inchiostro del foglio, attenuato. */
+    var colore: Int by pennello::color
+
     override fun onDrawOver(
         canvas: Canvas,
         parent: RecyclerView,

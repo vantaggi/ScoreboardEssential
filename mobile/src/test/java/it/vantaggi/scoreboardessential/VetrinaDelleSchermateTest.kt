@@ -206,6 +206,7 @@ class VetrinaDelleSchermateTest {
                         timestamp = inizio + 62 * 60_000L,
                         sportId = sport,
                         startedAt = inizio,
+                        elapsedMillis = (62 * 60_000L).takeIf { sport == SportRegistry.FOOTBALL },
                     ),
                 )
             }

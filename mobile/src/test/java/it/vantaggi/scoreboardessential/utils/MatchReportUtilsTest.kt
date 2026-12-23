@@ -76,8 +76,9 @@ class MatchReportUtilsTest {
     fun `un gol non attribuito non finisce nel tabellino sotto il nome della squadra`() {
         val view = MatchReportUtils.buildReportView(context, report(listOf(puntoDiSquadra("SQUADRA1"))), attributesScorer = true)
 
-        val tabellino = view.findViewById<LinearLayout>(R.id.pdf_scorers_list)
-        assertEquals(listOf(context.getString(R.string.report_pdf_no_scorers)), testi(tabellino))
+        listOf(R.id.pdf_team1_scorers_list, R.id.pdf_team2_scorers_list).forEach {
+            assertEquals(listOf(context.getString(R.string.report_pdf_no_scorers)), testi(view.findViewById(it)))
+        }
     }
 
     @Test
@@ -85,7 +86,7 @@ class MatchReportUtilsTest {
         val punti = List(3) { puntoDiSquadra("SQUADRA1") }
         val view = MatchReportUtils.buildReportView(context, report(punti), attributesScorer = false)
 
-        listOf(R.id.pdf_formations_title, R.id.pdf_formations, R.id.pdf_scorers_title, R.id.pdf_scorers_list).forEach {
+        listOf(R.id.pdf_formations_title, R.id.pdf_formations, R.id.pdf_scorers_title, R.id.pdf_scorers).forEach {
             assertEquals(context.resources.getResourceEntryName(it), View.GONE, view.findViewById<View>(it).visibility)
         }
     }

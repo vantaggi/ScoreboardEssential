@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Il foglio di una squadra appeso all'asta, col suo nome: segue il nome e il colore mentre si scelgono (ui/SquadraInMostra.kt). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:importantForAccessibility="noHideDescendants">
+
+    <View
+        style="@style/Widget.App.Asta"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/asta_altezza"
+        android:layout_marginTop="@dimen/asta_dall_alto" />
+
+    <it.vantaggi.scoreboardessential.ui.TestoCheSiStringe
+        android:id="@+id/foglio_nome"
+        android:layout_width="match_parent"
+        android:layout_height="136dp"
+        android:layout_marginHorizontal="@dimen/space_24"
+        android:layout_marginTop="@dimen/fogli_dall_alto"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:paddingHorizontal="@dimen/space_12"
+        android:paddingTop="@dimen/space_24"
+        android:paddingBottom="@dimen/space_16"
+        android:textAppearance="@style/TextAppearance.App.Titolo.DiFoglio"
+        app:aCapoSeNonBasta="true"
+        app:massimoADueRighe="28dp"
+        app:minimo="20dp"
+        tools:text="Leoni" />
+
+    <it.vantaggi.scoreboardessential.cartelli.AnelliView
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/anelli_altezza"
+        android:layout_marginHorizontal="@dimen/space_24"
+        android:layout_marginTop="@dimen/anelli_dall_alto"
+        app:coloreDegliAnelli="@color/text_secondary"
+        app:fogli="1" />
+</FrameLayout>

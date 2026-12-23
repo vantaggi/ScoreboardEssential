@@ -1,120 +1,182 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    La pagina del report PDF (G-8). Esce dal telefono e si stampa, quindi sta su carta chiara: gli
-    stessi ruoli del tema scuro nei valori print_* (DESIGN.md, conflitto 14). Un solo compito: il
-    risultato. Il resto sono due gruppi tonali con righe sottili. Il colore di squadra e' solo la
-    barretta accanto al nome (si mette dal codice); il testo e' sempre text-primary. Numeri e testi
-    in Inter con cifre tabulari, pesi 400 e 600, niente maiuscolo, niente ombre.
+    La pagina del report PDF. Esce dal telefono e si stampa, quindi sta su carta bianca, coi ruoli print_*
+    (DESIGN.md, conflitto 14) e i fogli pieni del tema chiaro. Un solo compito: il risultato, sui due fogli
+    appesi. Sotto, marcatori e formazioni in due colonne con la barra della squadra. Niente maiuscolo ne' ombre.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@color/background_canvas_print"
     android:orientation="vertical"
-    android:padding="@dimen/space_24"
+    android:padding="@dimen/space_32"
     tools:ignore="Overdraw">
 
     <TextView
+        android:id="@+id/pdf_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/space_16"
         android:fontFeatureSettings="tnum"
-        android:text="@string/report_pdf_title"
-        android:textAppearance="?attr/textAppearanceHeadlineLarge"
+        android:includeFontPadding="false"
+        android:textAppearance="@style/TextAppearance.App.Titolo"
         android:textColor="@color/text_primary_print"
-        android:textFontWeight="600" />
+        tools:text="Leoni, Aquile" />
 
-    <!-- Il risultato: un gruppo, una riga per squadra, il punteggio a destra. -->
-    <LinearLayout
+    <TextView
+        android:id="@+id/pdf_subtitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_print_group"
-        android:divider="@drawable/print_divider"
-        android:orientation="vertical"
-        android:paddingHorizontal="@dimen/space_16"
-        android:showDividers="middle">
+        android:layout_marginTop="@dimen/space_4"
+        android:fontFeatureSettings="tnum"
+        android:textAppearance="@style/TextAppearance.App.Caption"
+        android:textColor="@color/text_secondary_print"
+        tools:text="Calcio · 1 novembre 2026, 18:00 · 1 h 02 min" />
+
+    <!-- Il risultato: i due fogli appesi, col nome in alto a sinistra sotto gli anelli. -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_12">
+
+        <it.vantaggi.scoreboardessential.cartelli.FogliInMostra
+            android:id="@+id/pdf_fogli"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/pdf_fogli"
+            app:conAnelli="true"
+            app:conNome="true" />
 
         <LinearLayout
-            android:id="@+id/pdf_team1_band"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingVertical="@dimen/space_8">
+            android:layout_marginHorizontal="@dimen/space_16"
+            android:layout_marginTop="@dimen/pdf_nome_dall_alto"
+            android:orientation="horizontal">
 
-            <TextView
+            <it.vantaggi.scoreboardessential.ui.TestoCheSiStringe
                 android:id="@+id/pdf_team1_name"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:fontFeatureSettings="tnum"
-                android:textAppearance="@style/TextAppearance.App.SectionHeading"
-                android:textColor="@color/text_primary_print"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingHorizontal="@dimen/space_16"
+                android:textAppearance="@style/TextAppearance.App.Titolo.Medio"
+                app:minimo="@dimen/cronaca_game_minimo"
                 tools:text="Squadra 1" />
 
-            <TextView
-                android:id="@+id/pdf_team1_score"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textAppearance="@style/TextAppearance.App.Punteggio.Grande"
-                android:textColor="@color/text_primary_print"
-                tools:text="10" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/pdf_team2_band"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingVertical="@dimen/space_8">
-
-            <TextView
+            <it.vantaggi.scoreboardessential.ui.TestoCheSiStringe
                 android:id="@+id/pdf_team2_name"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:fontFeatureSettings="tnum"
-                android:textAppearance="@style/TextAppearance.App.SectionHeading"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingHorizontal="@dimen/space_16"
+                android:textAppearance="@style/TextAppearance.App.Titolo.Medio"
+                app:minimo="@dimen/cronaca_game_minimo"
+                tools:text="Squadra 2" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Marcatori: solo dove si chiede chi ha segnato, col numero dei gol a destra. -->
+    <TextView
+        android:id="@+id/pdf_scorers_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_16"
+        android:layout_marginBottom="@dimen/space_4"
+        android:fontFeatureSettings="tnum"
+        android:text="@string/report_pdf_scorers_title"
+        android:textAppearance="@style/TextAppearance.App.TitoloDelGruppo"
+        android:textColor="@color/text_secondary_print" />
+
+    <LinearLayout
+        android:id="@+id/pdf_scorers"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_12"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/pdf_team1_scorers_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:drawablePadding="@dimen/space_8"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:paddingVertical="@dimen/space_4"
+                android:textAppearance="@style/TextAppearance.App.Titolo.Medio"
+                android:textColor="@color/text_primary_print"
+                tools:text="Squadra 1" />
+
+            <LinearLayout
+                android:id="@+id/pdf_team1_scorers_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_12"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/pdf_team2_scorers_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:drawablePadding="@dimen/space_8"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:paddingVertical="@dimen/space_4"
+                android:textAppearance="@style/TextAppearance.App.Titolo.Medio"
                 android:textColor="@color/text_primary_print"
                 tools:text="Squadra 2" />
 
-            <TextView
-                android:id="@+id/pdf_team2_score"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:id="@+id/pdf_team2_scorers_list"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textAppearance="@style/TextAppearance.App.Punteggio.Grande"
-                android:textColor="@color/text_primary_print"
-                tools:text="8" />
+                android:orientation="vertical" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Formazioni: due colonne in un gruppo, ciascuna col nome della squadra e la sua barretta. -->
+    <!-- Formazioni: i nomi delle due rose. -->
     <TextView
         android:id="@+id/pdf_formations_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_16"
-        android:layout_marginBottom="@dimen/space_8"
+        android:layout_marginBottom="@dimen/space_4"
         android:fontFeatureSettings="tnum"
         android:text="@string/label_formations"
-        android:textAppearance="@style/TextAppearance.App.SectionHeading"
-        android:textColor="@color/text_primary_print" />
+        android:textAppearance="@style/TextAppearance.App.TitoloDelGruppo"
+        android:textColor="@color/text_secondary_print" />
 
     <LinearLayout
         android:id="@+id/pdf_formations"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_print_group"
         android:baselineAligned="false"
-        android:orientation="horizontal"
-        android:padding="@dimen/space_16">
+        android:orientation="horizontal">
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/space_8"
+            android:layout_marginEnd="@dimen/space_12"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -122,25 +184,25 @@
                 android:id="@+id/pdf_team1_players_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/space_8"
+                android:drawablePadding="@dimen/space_8"
                 android:fontFeatureSettings="tnum"
-                android:textAppearance="@style/TextAppearance.App.Caption"
-                android:textColor="@color/text_secondary_print"
+                android:includeFontPadding="false"
+                android:paddingVertical="@dimen/space_4"
+                android:textAppearance="@style/TextAppearance.App.Titolo.Medio"
+                android:textColor="@color/text_primary_print"
                 tools:text="Squadra 1" />
 
             <LinearLayout
                 android:id="@+id/pdf_team1_players_list"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:divider="@drawable/print_divider"
-                android:orientation="vertical"
-                android:showDividers="middle" />
+                android:orientation="vertical" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/space_8"
+            android:layout_marginStart="@dimen/space_12"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -148,42 +210,28 @@
                 android:id="@+id/pdf_team2_players_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/space_8"
+                android:drawablePadding="@dimen/space_8"
                 android:fontFeatureSettings="tnum"
-                android:textAppearance="@style/TextAppearance.App.Caption"
-                android:textColor="@color/text_secondary_print"
+                android:includeFontPadding="false"
+                android:paddingVertical="@dimen/space_4"
+                android:textAppearance="@style/TextAppearance.App.Titolo.Medio"
+                android:textColor="@color/text_primary_print"
                 tools:text="Squadra 2" />
 
             <LinearLayout
                 android:id="@+id/pdf_team2_players_list"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:divider="@drawable/print_divider"
-                android:orientation="vertical"
-                android:showDividers="middle" />
+                android:orientation="vertical" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Marcatori: solo dove si chiede chi ha segnato; il titolo e il gruppo spariscono insieme. -->
     <TextView
-        android:id="@+id/pdf_scorers_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_16"
-        android:layout_marginBottom="@dimen/space_8"
         android:fontFeatureSettings="tnum"
-        android:text="@string/report_pdf_scorers_title"
-        android:textAppearance="@style/TextAppearance.App.SectionHeading"
-        android:textColor="@color/text_primary_print" />
-
-    <LinearLayout
-        android:id="@+id/pdf_scorers_list"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@drawable/bg_print_group"
-        android:divider="@drawable/print_divider"
-        android:orientation="vertical"
-        android:paddingHorizontal="@dimen/space_16"
-        android:showDividers="middle" />
-
+        android:text="@string/app_name"
+        android:textAppearance="@style/TextAppearance.App.Caption"
+        android:textColor="@color/text_secondary_print" />
 </LinearLayout>

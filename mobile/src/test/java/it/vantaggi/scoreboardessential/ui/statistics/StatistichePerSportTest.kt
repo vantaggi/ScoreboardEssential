@@ -203,7 +203,7 @@ class StatistichePerSportTest {
         attendi("i gol non sono tornati") {
             statistiche.findViewById<View>(R.id.tabLayout).visibility == View.VISIBLE && righe(lista).size == 2
         }
-        assertEquals(View.GONE, statistiche.findViewById<View>(R.id.stats_heading).visibility)
+        assertEquals("Gol", statistiche.findViewById<TextView>(R.id.stats_heading).text.toString())
     }
 
     @Test
@@ -243,13 +243,11 @@ class StatistichePerSportTest {
         assertEquals("Partite vinte", statistiche.findViewById<TextView>(R.id.stats_heading).text.toString())
         assertEquals("Padel", chipScelto(statistiche))
         assertEquals(
-            listOf("Anna 1 vinta su 1", "Bruno 1 vinta su 1", "Carla 0 vinte su 1", "Dario 0 vinte su 1"),
+            listOf("Anna 1", "Bruno 1", "Carla 0", "Dario 0"),
             testiDelleRighe(lista),
         )
-        // Due in testa a pari merito: nessun primo, nessun lime.
-        val lime = statistiche.getColor(R.color.accent_default_standard)
-        val colori = (0 until lista.childCount).map { lista.getChildAt(it).findViewById<TextView>(R.id.text_goals).currentTextColor }
-        assertEquals(emptyList<Int>(), colori.filter { it == lime })
+        // Su quante partite sta a destra, e TalkBack lo dice insieme al nome.
+        assertEquals(List(4) { "su 1" }, righe(lista).map { it.findViewById<TextView>(R.id.text_su_quante).text.toString() })
     }
 
     @Test

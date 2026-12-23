@@ -309,13 +309,13 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `al primo avvio le squadre sono lime e ciano, non giallo e verde`() {
+    fun `al primo avvio le squadre sono arancio e celeste, i due fogli dell'icona`() {
         val predefiniti = ColorRepository(ApplicationProvider.getApplicationContext<Application>())
 
         assertEquals(predefiniti.getTeam1DefaultColor(), viewModel.team1Color.value)
         assertEquals(predefiniti.getTeam2DefaultColor(), viewModel.team2Color.value)
-        assertEquals(0xFFC8F135.toInt(), viewModel.team1Color.value)
-        assertEquals(0xFF00E5FF.toInt(), viewModel.team2Color.value)
+        assertEquals(0xFFFF8A1F.toInt(), viewModel.team1Color.value)
+        assertEquals(0xFF86CDF2.toInt(), viewModel.team2Color.value)
     }
 
     @Test
@@ -4276,7 +4276,7 @@ class MainViewModelTest {
         }
 
     @Test
-    fun `nel calcio il registro del foglio e' quello dei punti, com'era`() =
+    fun `nel calcio il registro del foglio e' quello dei punti, col punteggio di ogni gol`() =
         runTest {
             val foglioObserver = Observer<List<MatchEvent>> {}
             val eventiObserver = Observer<List<MatchEvent>> {}
@@ -4287,7 +4287,9 @@ class MainViewModelTest {
             viewModel.addScore(2)
             advanceUntilIdle()
 
-            assertEquals(viewModel.matchEvents.value, righeDelFoglio())
+            // Le stesse righe, piu' il punteggio di quel momento, che nel foglio sta nel cartellino.
+            assertEquals(viewModel.matchEvents.value, righeDelFoglio().map { it.copy(dopo = null) })
+            assertEquals(listOf(1 to 1, 1 to 0), righeDelFoglio().filter { it.type == MatchEventType.SCORE }.map { it.dopo })
             assertEquals(2, righeDiPunto().size)
             assertEquals(0, righeDeiGame().size)
 

@@ -14,30 +14,29 @@
     <color name="text_on_watch">#FFFFFF</color>
 
     <!-- background-surface: il gruppo tonale del menu e della scelta dello sport. -->
-    <color name="background_surface">#161618</color>
-    <!-- state-selected: la riga scelta per uno scambio nella prossima partita, con il nome in lime e a 600. -->
-    <color name="background_elevated">#1E1E22</color>
+    <color name="background_surface">#1F1B19</color>
     <!-- border-subtle: la linea sottile fra le righe di un gruppo. -->
-    <color name="border_subtle">#2A2A2E</color>
-    <!-- text-primary e text-secondary (contrasti sul nero 13,8 e 6,2; sul gruppo 11,9 e 5,3). -->
-    <color name="text_primary">#D1D1D8</color>
-    <color name="text_secondary">#8A8A9A</color>
+    <color name="border_subtle">#3A332F</color>
+    <!-- text-primary e text-secondary (contrasti sul nero 21 e 8,4; sul gruppo 17 e 6,8). -->
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#ABA39C</color>
     <!-- text-disabled: solo le etichette di una voce spenta, sotto 4,5 per scelta della Constitution;
          il perche' sta nel sottotitolo, che e' text-secondary. -->
-    <color name="text_disabled">#6B7077</color>
-    <!-- accent-default: il lime, sul quadrante solo per chi serve (identita' dell'orologio). -->
-    <color name="accent_default">#C8F135</color>
-    <color name="on_accent">#0D0D0F</color>
-    <!-- Ciano: sull'orologio solo come predefinito del lato 2, come sul telefono. -->
-    <color name="chart_2">#00E5FF</color>
+    <color name="text_disabled">#7D756F</color>
+    <!-- accent-default: l'inchiostro dei cartelli, bianco sul nero: il bottone primario, la riga scelta e
+         chi serve. Il colore resta alle squadre. -->
+    <color name="accent_default">#FFFFFF</color>
+    <color name="on_accent">#0F0D0C</color>
+    <!-- ferro: anelli e bordi dei fogli; sull'orologio solo il bordo della cifra che gira. -->
+    <color name="ferro">#8D857E</color>
     <!-- status-warning (ambra: coda non consegnata) e status-error (rosso: errore e distruttivo). -->
     <color name="status_warning">#E09A35</color>
-    <color name="status_error">#E05252</color>
+    <color name="status_error">#F2736B</color>
 
-    <!-- Colori predefiniti delle squadre, gli stessi del telefono (G-6): lime e ciano. Il telefono
+    <!-- Colori predefiniti delle squadre, gli stessi del telefono: arancio e celeste. Il telefono
          manda i suoi quando la partita ha colori scelti dall'utente, e quelli vincono. -->
-    <color name="team_side_1">@color/accent_default</color>
-    <color name="team_side_2">@color/chart_2</color>
+    <color name="team_side_1">#FF8A1F</color>
+    <color name="team_side_2">#86CDF2</color>
 
     <!-- Il solo grigio che parla in ambient (la riga di stato, il cronometro fermo): 11,2:1 su nero,
          senza tinta, perche' in ambient non c'e' colore. -->
@@ -45,5 +44,5 @@
 
     <!-- background-canvas: lo cita solo il fondo dell'icona (G-9), come sul telefono. L'orologio ha un
          tema solo, quello standard, quindi qui il nome e' senza suffisso. -->
-    <color name="background_canvas">#0D0D0F</color>
+    <color name="background_canvas">#0F0D0C</color>
 </resources>

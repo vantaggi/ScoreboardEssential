@@ -200,7 +200,7 @@ class QuadranteFasceTest {
             Triple(b.team1Container, b.team1Score, b.team1Stripe),
             Triple(b.team2Container, b.team2Score, b.team2Stripe),
         ).forEach { (lato, cifre, striscia) ->
-            val centroCifre = lato.left + cifre.left + cifre.width / 2f
+            val centroCifre = quadrante.rettangolo(cifre).exactCenterX()
             val centroStriscia = striscia.left + striscia.width / 2f
             assertEquals("la striscia non e' centrata sotto le cifre", centroCifre, centroStriscia, 1.5f)
             // Sotto le cifre, mai sovrapposta al bersaglio del lato.
@@ -265,8 +265,8 @@ class QuadranteFasceTest {
 
         val centro = q.dp(b.root.width) / 2f
         // Il cronometro e' allineato a destra, il K a sinistra: dal centro verso fuori.
-        val sinistra = q.dp(cronometro.right) - q.dp(penna(cronometro, 18f, TypedValue.COMPLEX_UNIT_DIP).measureText("84:12").toInt())
-        val destra = q.dp(portiere.left) + q.dp(penna(portiere, 14f, TypedValue.COMPLEX_UNIT_DIP).measureText("K 4:12").toInt())
+        val sinistra = q.dp(cronometro.right) - q.dp(penna(cronometro, 16f, TypedValue.COMPLEX_UNIT_DIP).measureText("84:12").toInt())
+        val destra = q.dp(portiere.left) + q.dp(penna(portiere, 13f, TypedValue.COMPLEX_UNIT_DIP).measureText("K 4:12").toInt())
         // Raggio interno dell'anello: la ProgressBar ha innerRadiusRatio 2.3, quindi 192/2.3 = 83.5dp.
         val raggio = centro * 2f / 2.3f
         // La corda a y=32dp. L'angolo alto del testo, che li' sfiorava l'anello, lo controlla
@@ -297,8 +297,8 @@ class QuadranteFasceTest {
 
         // Il margine di corda di D (16dp) lascia la meta' superiore del cerchio all'altezza giusta.
         assertEquals(16f, q.dp(b.faceDetail.left), 0.5f)
-        // La fascia A, a 18dp, entra nel suo spazio anche col cronometro piu' largo.
-        val cronometro = penna(b.matchTimer, 18f, TypedValue.COMPLEX_UNIT_DIP).measureText("88:88")
+        // La fascia A, a 16dp, entra nel suo spazio anche col cronometro piu' largo.
+        val cronometro = penna(b.matchTimer, 16f, TypedValue.COMPLEX_UNIT_DIP).measureText("88:88")
         assertTrue(cronometro <= larghezzaUtile(b.matchTimer))
     }
 
@@ -320,7 +320,7 @@ class QuadranteFasceTest {
 
     @Test
     @Config(qualifiers = "w227dp-h227dp-round-notnight")
-    fun `tondo da 227dp, cifre a 68dp, pallino da 10dp, strisce da 33x5dp`() {
+    fun `tondo da 227dp, cifre a 68dp, pallino da 10dp, strisce da 48x5dp`() {
         val q = apri()
         q.applica(stato("AV", "40", giochi = "6-4", periodo = "Set 2", servizio = 1))
 
@@ -330,7 +330,7 @@ class QuadranteFasceTest {
         verificaBersagli(q)
         val b = q.binding
         assertEquals(10f, q.dp(b.team1ServeDot.width), 0.5f)
-        assertEquals(33f, q.dp(b.team1Stripe.width), 0.5f)
+        assertEquals(48f, q.dp(b.team1Stripe.width), 0.5f)
         assertEquals(5f, q.dp(b.team1Stripe.height), 0.5f)
     }
 
@@ -587,7 +587,9 @@ class QuadranteFasceTest {
             val coppia = Rect(minOf(dots[0].left, dots[1].left), dots[0].top, maxOf(dots[0].right, dots[1].right), dots[0].bottom)
             token.forEach { testo ->
                 cifre.text = testo
-                val segno = inchiostro(cifre, testo)
+                // Dalle coordinate della cifra a quelle del lato: in mezzo c'e' il suo foglio.
+                val foglio = cifre.parent as View
+                val segno = inchiostro(cifre, testo).apply { offset(foglio.left, foglio.top) }
                 assertFalse("i pallini toccano \"$testo\": $coppia contro $segno", Rect.intersects(coppia, segno))
             }
             cifre.text = "40"

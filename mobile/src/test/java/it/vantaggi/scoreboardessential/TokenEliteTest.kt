@@ -44,24 +44,24 @@ class TokenEliteTest {
         assertTrue("$nome vale %.2f, ne servono %.1f".format(valore, minimo), valore >= minimo)
     }
 
-    // I valori veri di css/style.css: se la dashboard cambia, qui lo si vede e si decide.
+    // I valori dei cartelli (DESIGN.md): neri caldi, inchiostro bianco. Se uno cambia, qui lo si vede e si decide.
     @Test
-    fun `i token hanno i valori della dashboard di Padel Elite`() {
+    fun `i token hanno i valori dei cartelli`() {
         val attesi =
             mapOf(
-                R.color.background_canvas to 0xFF0D0D0F,
-                R.color.background_surface to 0xFF161618,
-                R.color.background_elevated to 0xFF1E1E22,
-                R.color.state_hover to 0xFF2A2A2E,
-                R.color.border_group to 0xFF1E1E22,
-                R.color.border_subtle to 0xFF2A2A2E,
-                R.color.text_primary to 0xFFD1D1D8,
-                R.color.text_secondary to 0xFF8A8A9A,
-                R.color.accent_default_standard to 0xFFC8F135,
-                R.color.on_accent to 0xFF0D0D0F,
-                R.color.chart_2 to 0xFF00E5FF,
+                R.color.background_canvas to 0xFF0F0D0C,
+                R.color.background_surface to 0xFF1F1B19,
+                R.color.background_elevated to 0xFF2A2522,
+                R.color.state_hover to 0xFF3A332F,
+                R.color.border_group to 0xFF2E2926,
+                R.color.border_subtle to 0xFF3A332F,
+                R.color.text_primary to 0xFFFFFFFF,
+                R.color.text_secondary to 0xFFABA39C,
+                R.color.accent_default_standard to 0xFFFFFFFF,
+                R.color.on_accent to 0xFF0F0D0C,
+                R.color.chart_2 to 0xFF86CDF2,
                 R.color.status_warning to 0xFFE09A35,
-                R.color.status_error to 0xFFE05252,
+                R.color.status_error to 0xFFF2736B,
             )
 
         for ((id, valore) in attesi) {
@@ -69,11 +69,10 @@ class TokenEliteTest {
         }
     }
 
-    // Il successo e' il lime (non un verde a parte), il ciano vecchio e' lo stesso valore del nuovo,
-    // e il velo e' nero all'85%.
+    // Da quando l'accento e' l'inchiostro il successo ha un verde suo; il velo e' nero all'85%.
     @Test
-    fun `successo e ciano vecchio non sono valori a parte, il velo e' nero all'85 per cento`() {
-        assertEquals(token(R.color.accent_default_standard), token(R.color.status_success))
+    fun `il successo ha un verde suo, il velo e' nero all'85 per cento`() {
+        assertEquals(0xFF5FCB86.toInt(), token(R.color.status_success))
 
         val velo = token(R.color.scrim)
         assertEquals(0, Color.red(velo) + Color.green(velo) + Color.blue(velo))
@@ -98,26 +97,31 @@ class TokenEliteTest {
         assertAlmeno(4.5, R.color.text_primary, R.color.state_hover, "testo primario su hover")
     }
 
-    // Il marchio: il lime si legge su ogni fondo e il testo sopra il lime e' il fondo scuro.
+    // L'accento e' l'inchiostro: si legge su ogni fondo e il testo sopra e' il fondo scuro.
     @Test
-    fun `il lime si vede sui fondi e il testo scuro sul lime passa AA`() {
-        assertAlmeno(4.5, R.color.on_accent, R.color.accent_default_standard, "testo scuro su lime")
+    fun `l'accento si vede sui fondi e il testo sopra passa AA`() {
+        assertAlmeno(4.5, R.color.on_accent, R.color.accent_default_standard, "testo sull'accento")
         for (fondo in listOf(R.color.background_canvas, R.color.background_surface, R.color.background_elevated)) {
-            assertAlmeno(4.5, R.color.accent_default_standard, fondo, "lime come testo su ${context.resources.getResourceEntryName(fondo)}")
+            assertAlmeno(
+                4.5,
+                R.color.accent_default_standard,
+                fondo,
+                "accento come testo su ${context.resources.getResourceEntryName(fondo)}",
+            )
         }
     }
 
-    // Stati: avviso ed errore leggibili come testo su fondo e superficie; ciano come grafica.
+    // Stati: avviso ed errore leggibili come testo su fondo e superficie; celeste come grafica.
     @Test
-    fun `avviso, errore e ciano reggono come testo o come grafica`() {
+    fun `avviso, errore e celeste reggono come testo o come grafica`() {
         for (fondo in listOf(R.color.background_canvas, R.color.background_surface)) {
             val nome = context.resources.getResourceEntryName(fondo)
             assertAlmeno(4.5, R.color.status_error, fondo, "errore su $nome")
             assertAlmeno(4.5, R.color.status_warning, fondo, "avviso su $nome")
-            assertAlmeno(3.0, R.color.chart_2, fondo, "ciano su $nome")
+            assertAlmeno(3.0, R.color.chart_2, fondo, "celeste su $nome")
         }
         assertAlmeno(4.5, R.color.status_warning, R.color.background_elevated, "avviso su rialzata")
-        assertAlmeno(3.0, R.color.chart_2, R.color.background_elevated, "ciano su rialzata")
+        assertAlmeno(3.0, R.color.chart_2, R.color.background_elevated, "celeste su rialzata")
     }
 
     // Il contorno dei comandi e dei campi (WCAG 1.4.11): 3:1 contro ogni fondo su cui sta.
@@ -128,22 +132,19 @@ class TokenEliteTest {
         }
     }
 
-    // FALSIFICAZIONE. Queste asserzioni dicono dove i token della dashboard NON bastano, e perche'
-    // l'app ha aggiunto border_strong e tiene il testo scuro sul lime. Se una cambia, e' la prova che
+    // FALSIFICAZIONE. Queste asserzioni dicono dove i token NON bastano, e perche'
+    // i comandi hanno border_strong e il testo sull'accento e' scuro. Se una cambia, e' la prova che
     // un valore e' stato toccato: si ricalcola e si aggiorna DESIGN.md.
     @Test
-    fun `i limiti noti dei token della dashboard restano tali`() {
-        // Il bordo forte della dashboard (1,4:1) non e' un contorno di comando: e' una separazione.
+    fun `i limiti noti dei token restano tali`() {
+        // Il bordo sottile non e' un contorno di comando: e' una separazione.
         assertTrue(contrasto(R.color.border_subtle, R.color.background_canvas) < 3.0)
         assertTrue(contrasto(R.color.border_subtle, R.color.background_elevated) < 3.0)
         assertTrue(contrasto(R.color.border_group, R.color.background_surface) < 3.0)
-        // Il bianco sul lime sarebbe illeggibile (1,3:1): per questo onPrimary e' il fondo.
-        assertTrue(TeamInk.contrast(TeamInk.BIANCO, token(R.color.accent_default_standard)) < 3.0)
-        // Il testo secondario sul lime non passa: sul pulsante primario non si usa.
+        // Il testo secondario sull'accento non passa: sul pulsante primario non si usa.
         assertTrue(contrasto(R.color.text_secondary, R.color.accent_default_standard) < 4.5)
-        // L'errore scende sotto 4,5 sulla superficie rialzata e il secondario sull'hover.
-        assertTrue(contrasto(R.color.status_error, R.color.background_elevated) < 4.5)
-        assertTrue(contrasto(R.color.text_secondary, R.color.state_hover) < 4.5)
+        // Il bordo sottile non basta neanche al 3:1 di un campo.
+        assertTrue(contrasto(R.color.border_group, R.color.background_elevated) < 3.0)
     }
 
     // G-2: ogni ruolo aggiunto dalla UI Constitution risolve al valore dichiarato in DESIGN.md.
@@ -151,13 +152,13 @@ class TokenEliteTest {
     fun `i ruoli aggiunti da G-2 hanno i valori della tabella dei ruoli`() {
         val attesi =
             mapOf(
-                R.color.text_disabled to 0xFF6B7077,
+                R.color.text_disabled to 0xFF7D756F,
                 R.color.status_info to 0xFF7FBDEA,
-                R.color.status_success_subtle to 0xFF15291F,
+                R.color.status_success_subtle to 0xFF16291D,
                 R.color.status_warning_subtle to 0xFF2E2410,
-                R.color.status_error_subtle to 0xFF2A1415,
+                R.color.status_error_subtle to 0xFF331917,
                 R.color.status_info_subtle to 0xFF14262F,
-                R.color.state_pressed to 0x1FD1D1D8,
+                R.color.state_pressed to 0x1FFFFFFF,
                 R.color.chart_3 to 0xFFF0A36B,
                 R.color.chart_4 to 0xFFD79BDB,
                 R.color.chart_5 to 0xFFA4A9B0,
@@ -226,7 +227,7 @@ class TokenEliteTest {
                 assertAlmeno(3.0, grafico, fondo, "grafico ${context.resources.getResourceEntryName(grafico)}")
             }
         }
-        // Il lime premuto (opacita' 0,85 sul fondo) tiene il testo scuro a 4,5.
+        // L'accento premuto (opacita' 0,85 sul fondo) tiene il testo scuro a 4,5.
         val premuto =
             ColorUtils.compositeColors(
                 ColorUtils.setAlphaComponent(token(R.color.accent_default_standard), 217),
@@ -236,12 +237,10 @@ class TokenEliteTest {
     }
 
     // FALSIFICAZIONE: il disattivo e' sotto 4,5 per scelta (solo etichette), quindi un testo che
-    // dovesse restare leggibile non puo' usare questo ruolo; e il fondo subtle dell'errore e' al
-    // limite: con il valore "ovvio" della Constitution (#33191A) l'etichetta non passerebbe.
+    // dovesse restare leggibile non puo' usare questo ruolo.
     @Test
     fun `i limiti noti dei ruoli nuovi restano tali`() {
         assertTrue(contrasto(R.color.text_disabled, R.color.background_surface) < 4.5)
         assertTrue(contrasto(R.color.text_disabled, R.color.background_surface) >= 3.0)
-        assertTrue(TeamInk.contrast(token(R.color.status_error), 0xFF33191A.toInt()) < 4.5)
     }
 }

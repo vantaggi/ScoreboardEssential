@@ -7,15 +7,16 @@
     -->
     <color name="background_canvas_alto_contrasto">#000000</color>
     <color name="background_surface_alto_contrasto">#000000</color>
-    <color name="background_elevated_alto_contrasto">#0D0D0F</color>
-    <color name="state_hover_alto_contrasto">#26262B</color>
-    <color name="border_group_alto_contrasto">#8A8A9A</color>
-    <color name="border_subtle_alto_contrasto">#6E6E7E</color>
-    <color name="border_strong_alto_contrasto">#B4B4C0</color>
+    <color name="background_elevated_alto_contrasto">#0F0D0C</color>
+    <color name="state_hover_alto_contrasto">#2A2522</color>
+    <color name="border_group_alto_contrasto">#ABA39C</color>
+    <color name="border_subtle_alto_contrasto">#8D857E</color>
+    <color name="border_strong_alto_contrasto">#C9C2BB</color>
     <color name="text_primary_alto_contrasto">#FFFFFF</color>
-    <color name="text_secondary_alto_contrasto">#C9C9D2</color>
-    <color name="text_disabled_alto_contrasto">#8A8A9A</color>
+    <color name="text_secondary_alto_contrasto">#DAD5D0</color>
+    <color name="text_disabled_alto_contrasto">#8D857E</color>
     <color name="on_accent_alto_contrasto">#000000</color>
+    <color name="status_success_alto_contrasto">#7FE0A3</color>
     <color name="status_warning_alto_contrasto">#F0B35A</color>
     <color name="status_error_alto_contrasto">#FF8A8A</color>
     <color name="status_info_alto_contrasto">#9ED0F5</color>
@@ -25,4 +26,6 @@
     <color name="status_info_subtle_alto_contrasto">#0A1822</color>
     <color name="state_pressed_alto_contrasto">#1FFFFFFF</color>
     <color name="focus_ring_alto_contrasto">#FFFFFF</color>
+    <!-- Il foglio nero dei cartelli: di chi ha perso nel chiaro, di tutti nell'alto contrasto. -->
+    <color name="foglio_alto_contrasto">#000000</color>
 </resources>

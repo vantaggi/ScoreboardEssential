@@ -12,4 +12,8 @@ data class MatchReportData(
     val team2Color: Int?,
     val team2Players: List<PlayerWithRoles>,
     val matchEvents: List<MatchEvent>,
+    /** Sport, inizio e durata: la riga sotto il titolo. Quello che manca non si scrive. */
+    val sportId: String? = null,
+    val startedAt: Long? = null,
+    val elapsedMillis: Long? = null,
 )

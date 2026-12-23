@@ -1,12 +1,12 @@
 package it.vantaggi.scoreboardessential
 
 import android.content.Context
-import android.graphics.drawable.ColorDrawable
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import it.vantaggi.scoreboardessential.cartelli.FondoDelFoglio
 import it.vantaggi.scoreboardessential.core.GameLine
 import it.vantaggi.scoreboardessential.core.GameOutcome
 import it.vantaggi.scoreboardessential.core.TeamInk
@@ -80,25 +80,29 @@ class MatchLogAdapterTest {
     // Prima il testo di un punto prendeva il colore della squadra: col blu notte #1A237E su
     // #1E1E1E faceva 1,26:1 e la riga spariva. Il colore ora sta solo sulla barretta.
     @Test
-    fun `la riga di un punto resta leggibile e il colore va sulla barretta`() {
+    fun `la riga di un punto resta leggibile e il colore va sul cartellino`() {
         val bluNotte = 0xFF1A237E.toInt()
         val adapter = MatchLogAdapter().apply { team2Color = bluNotte }
         adapter.submitList(
-            listOf(MatchEvent("1'", "Goal", team = 2, player = "Team 2", type = MatchEventType.SCORE, engineIndex = 0)),
+            listOf(MatchEvent("1'", "Goal", team = 2, player = "Team 2", type = MatchEventType.SCORE, engineIndex = 0, dopo = 0 to 1)),
         )
         val holder = adapter.onCreateViewHolder(FrameLayout(context), 0)
         adapter.onBindViewHolder(holder, 0)
         val testo = holder.itemView.findViewById<TextView>(R.id.event_description)
-        val barretta = holder.itemView.findViewById<View>(R.id.team_indicator)
+        val cartellino = holder.itemView.findViewById<TextView>(R.id.cartellino_2)
 
-        // Il testo viene dal tema (colorOnSurface) e la riga sta sulla card del foglio (background_surface).
-        val fondo = context.getColor(R.color.background_surface)
+        // Il testo viene dal tema (colorOnSurface) e la riga sta sul fondo della pagina.
         assertEquals(context.getColor(R.color.text_primary), testo.currentTextColor)
-        assertTrue(TeamInk.contrast(testo.currentTextColor, fondo) >= 4.5)
-        // Il blu notte sul foglio scuro non si vedrebbe: la barretta lo porta almeno a 3:1, come nelle rose.
-        val segno = (barretta.background as ColorDrawable).color
-        assertEquals(TeamInk.graphicOnSurface(bluNotte, fondo), segno)
-        assertTrue(TeamInk.contrast(segno, fondo) >= 3.0)
+        assertTrue(TeamInk.contrast(testo.currentTextColor, context.getColor(R.color.background_canvas)) >= 4.5)
+        // Il blu notte riempie il cartellino di chi ha segnato, e la sua cifra ci si legge sopra; l'altro e' neutro.
+        assertEquals("1", cartellino.text.toString())
+        assertEquals(bluNotte, (cartellino.background as FondoDelFoglio).corpo)
+        assertTrue(TeamInk.contrast(cartellino.currentTextColor, bluNotte) >= 4.5)
+        val altro = holder.itemView.findViewById<TextView>(R.id.cartellino_1)
+        assertNotEquals(bluNotte, (altro.background as FondoDelFoglio).corpo)
+        assertEquals(context.getColor(R.color.text_primary), altro.currentTextColor)
+        // TalkBack sente anche il punteggio, che a schermo sta nei cartellini.
+        assertTrue(testo.contentDescription.toString().endsWith(context.getString(R.string.log_with_score, "", 0, 1)))
     }
 
     @Test
@@ -141,7 +145,17 @@ class MatchLogAdapterTest {
     ): View {
         adapter.submitList(
             listOf(
-                MatchEvent("", "Game 5", team = game.winner, player = nome, type = MatchEventType.GAME, engineIndex = 17, game = game),
+                MatchEvent(
+                    "",
+                    "Game 5",
+                    team = game.winner,
+                    player = nome,
+                    type = MatchEventType.GAME,
+                    engineIndex = 17,
+                    game = game,
+                    dopo =
+                        game.gamesAfter[0] to game.gamesAfter[1],
+                ),
             ),
         )
         val holder = adapter.onCreateViewHolder(FrameLayout(context), adapter.getItemViewType(0))
@@ -158,7 +172,7 @@ class MatchLogAdapterTest {
     fun `la riga di un game dice chi l'ha vinto e i game del set`() {
         val riga = rigaDelGame(game(winner = 2, gamesAfter = listOf(2, 3)), nome = "Bianchi")
 
-        assertEquals("Game Bianchi · 2-3", testo(riga, R.id.game_title).text.toString())
+        assertEquals("Game Bianchi", testo(riga, R.id.game_title).text.toString())
         assertEquals(View.GONE, testo(riga, R.id.game_detail).visibility)
         assertEquals(View.GONE, testo(riga, R.id.game_closing).visibility)
     }
@@ -185,7 +199,7 @@ class MatchLogAdapterTest {
                 ),
             )
 
-        assertEquals("Game Rossi · 7-6", testo(riga, R.id.game_title).text.toString())
+        assertEquals("Game Rossi", testo(riga, R.id.game_title).text.toString())
         assertEquals("Tie-break 7-5", testo(riga, R.id.game_detail).text.toString())
         assertEquals("Set Rossi · 7-6", testo(riga, R.id.game_closing).text.toString())
     }
@@ -223,7 +237,7 @@ class MatchLogAdapterTest {
             "Game won by Bianchi, 6 to 4 in the set. Break of serve. Set won by Bianchi, 6 to 4",
             riga.contentDescription.toString(),
         )
-        assertEquals("Game Bianchi · 4-6", testo(riga, R.id.game_title).text.toString())
+        assertEquals("Game Bianchi", testo(riga, R.id.game_title).text.toString())
     }
 
     @Test
@@ -245,12 +259,12 @@ class MatchLogAdapterTest {
     }
 
     @Test
-    fun `la barretta della riga di un game ha il colore di chi l'ha vinto`() {
+    fun `il cartellino della riga di un game ha il colore di chi l'ha vinto`() {
         val verde = 0xFF00AA00.toInt()
         val adapter = MatchLogAdapter().apply { team2Color = verde }
         val riga = rigaDelGame(game(winner = 2), adapter = adapter)
 
-        assertEquals(verde, (riga.findViewById<View>(R.id.team_indicator).background as ColorDrawable).color)
+        assertEquals(verde, (riga.findViewById<View>(R.id.cartellino_2).background as FondoDelFoglio).corpo)
         assertEquals(context.getColor(R.color.text_primary), testo(riga, R.id.game_title).currentTextColor)
     }
 
@@ -302,21 +316,14 @@ class MatchLogAdapterTest {
         assertEquals(View.GONE, padel.findViewById<View>(R.id.event_timestamp).visibility)
     }
 
-    /** Rosso se minuto e testo tornano su due righe, o se la riga di un game mette la barretta altrove. */
+    /** Rosso se minuto e testo tornano su due righe. */
     @Test
-    fun `barretta, minuto e testo stanno su una riga sola`() {
+    fun `minuto e testo stanno su una riga sola`() {
         val calcio = rigaMisurata(MatchLogAdapter(), MatchEvent("12'", "Portiere avviato", type = MatchEventType.INFO))
         val minuto = calcio.findViewById<TextView>(R.id.event_timestamp)
         val testo = calcio.findViewById<TextView>(R.id.event_description)
         assertEquals("stessa riga di base", minuto.top + minuto.baseline, testo.top + testo.baseline)
         assertTrue("il testo sta a destra del minuto", testo.left >= minuto.right)
-
-        val game =
-            android.view.LayoutInflater
-                .from(context)
-                .inflate(R.layout.match_game_item, FrameLayout(context), false)
-        val parametri = game.findViewById<View>(R.id.team_indicator).layoutParams as android.view.ViewGroup.MarginLayoutParams
-        assertEquals("la barretta dei game parte dallo stesso punto", 0, parametri.marginStart + game.paddingStart)
     }
 
     /** Rosso se nel calcio una riga senza minuto comincia piu' a sinistra delle altre. */

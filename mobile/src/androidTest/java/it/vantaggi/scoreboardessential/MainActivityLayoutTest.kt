@@ -14,7 +14,6 @@ import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -50,6 +49,12 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+
+/**
+ * Il modello della schermata: vive nell'applicazione, non nell'activity (vedi [ScoreboardEssentialApplication.motore]).
+ * Chiesto all'activity se ne crea un altro, o si cade perche' manca la factory.
+ */
+private fun modelloDi(activity: MainActivity): MainViewModel = (activity.application as ScoreboardEssentialApplication).motore()
 
 /**
  * La schermata di gioco, montata davvero.
@@ -116,7 +121,7 @@ class MainActivityLayoutTest {
 
     @Test
     fun laZonaPiu_e_un_bersaglio_grande_e_l_altezza_e_quella_del_design() {
-        // Il bersaglio primario: almeno 48dp in ogni verso (in realta' 112 di altezza, DESIGN.md).
+        // Il bersaglio primario: almeno 48dp in ogni verso (in realta' 120 di altezza, DESIGN.md).
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 for (id in listOf(R.id.team1_add_button_card, R.id.team2_add_button_card)) {
@@ -124,7 +129,7 @@ class MainActivityLayoutTest {
                     assertTrue("la zona + deve essere cliccabile", zona.isClickable)
                     assertTrue("la zona e' larga ${zona.width}px, sotto i 48dp", zona.width >= dp(activity, 48))
                     assertTrue("la zona e' alta ${zona.height}px, sotto i 48dp", zona.height >= dp(activity, 48))
-                    assertEquals("la zona e' alta 112dp", dp(activity, 112), zona.height.toFloat(), 1f)
+                    assertEquals("la zona e' alta 120dp", dp(activity, 120), zona.height.toFloat(), 1f)
                 }
             }
         }
@@ -132,11 +137,11 @@ class MainActivityLayoutTest {
 
     @Test
     fun gliSlotDellaColonna_hanno_le_altezze_fisse_del_design() {
-        // Barra 56, nomi 48, striscia 56, zone 112: sono misure fisse, non wrap_content. Se una
+        // Barra 56, striscia 56, zone 120: sono misure fisse, non wrap_content. Se una
         // torna a dipendere dal contenuto, durante la partita qualcosa si sposta.
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                val attese = mapOf(R.id.game_bar to 56, R.id.names_row to 48, R.id.last_action_strip to 56, R.id.zones_row to 112)
+                val attese = mapOf(R.id.game_bar to 56, R.id.last_action_strip to 56, R.id.zones_row to 120)
                 for ((id, altezzaDp) in attese) {
                     assertEquals(
                         "l'altezza di ${activity.resources.getResourceEntryName(id)}",
@@ -183,24 +188,14 @@ class MainActivityLayoutTest {
                 uno.text = "15"
                 assertEquals("il numero cambia dimensione fra 0 e 15", con0, uno.textSize, 0f)
                 assertEquals("le due squadre hanno la stessa dimensione", uno.textSize, due.textSize, 0f)
-                assertTrue("il numero e' sotto il minimo di 72dp", uno.textSize >= dp(activity, 72) - 1f)
-                assertTrue("il numero e' sopra il tetto di 150dp", uno.textSize <= dp(activity, 150) + 1f)
-                // Il controllo e' stretto: "88" entra nella meta' di colonna meno i 16dp di aria, e il
-                // numero e' il piu' grande possibile, cioe' o sta al tetto o al pavimento oppure un
-                // pixel in piu' farebbe uscire "88" dalla larghezza o dall'altezza della riga.
-                val riga = activity.findViewById<View>(R.id.score_row)
-                val disponibile = riga.width / 2f - dp(activity, 16)
+                // "88" entra nel foglio, in larghezza e in altezza: il resto della misura lo prova ColonnaDiGiocoTest.
+                val scatola = activity.findViewById<View>(R.id.team1_score_box)
                 val larghezza88 = uno.paint.measureText("88")
-                assertTrue("\"88\" e' largo ${larghezza88}px ma ne ha ${disponibile}px", larghezza88 <= disponibile + 1f)
-                val metriche = uno.paint.fontMetrics
-                val scalaConUnPixelInPiu = (uno.textSize + 1f) / uno.textSize
-                val alTetto = uno.textSize >= dp(activity, 150) - 1f
-                val alPavimento = uno.textSize <= dp(activity, 72) + 1f
-                val sforaLaLarghezza = larghezza88 * scalaConUnPixelInPiu > disponibile
-                val sforaLAltezza = (metriche.descent - metriche.ascent) * scalaConUnPixelInPiu > riga.height
+                assertTrue("\"88\" e' largo ${larghezza88}px ma il foglio ${scatola.width}px", larghezza88 <= scatola.width)
+                assertTrue("il numero e' alto ${uno.height}px, lo spazio ${scatola.height}px", uno.textSize <= scatola.height * 1.3f)
                 assertTrue(
-                    "il numero (${uno.textSize}px) non e' il piu' grande possibile: 88 largo $larghezza88 su $disponibile, riga alta ${riga.height}",
-                    alTetto || alPavimento || sforaLaLarghezza || sforaLAltezza,
+                    "il numero e' piccolo: ${uno.textSize}px",
+                    uno.textSize >= activity.resources.getDimension(R.dimen.score_text_min) - 1f,
                 )
             }
         }
@@ -307,13 +302,13 @@ class MainActivityLayoutTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             var modello: MainViewModel? = null
             scenario.onActivity { activity ->
-                modello = ViewModelProvider(activity)[MainViewModel::class.java]
+                modello = modelloDi(activity)
                 assertTrue("il cambio sport e' stato rifiutato: la partita non e' vuota", modello!!.selectSport(SportRegistry.PADEL))
             }
             try {
                 assertTrue(
                     "la colonna non si e' messa in modalita' padel",
-                    aspettaCheAttivi(scenario) { it.findViewById<View>(R.id.score_detail_container).visibility == View.VISIBLE },
+                    aspettaCheAttivi(scenario) { it.findViewById<View>(R.id.team1_detail_textview).visibility == View.VISIBLE },
                 )
                 val iniziale = postiFissi(scenario)
                 repeat(24) {
@@ -356,13 +351,13 @@ class MainActivityLayoutTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             var modello: MainViewModel? = null
             scenario.onActivity { activity ->
-                modello = ViewModelProvider(activity)[MainViewModel::class.java]
+                modello = modelloDi(activity)
                 assertTrue("il cambio sport e' stato rifiutato: la partita non e' vuota", modello!!.selectSport(SportRegistry.PADEL))
             }
             try {
                 assertTrue(
                     "la colonna non si e' messa in modalita' padel",
-                    aspettaCheAttivi(scenario) { it.findViewById<View>(R.id.score_detail_container).visibility == View.VISIBLE },
+                    aspettaCheAttivi(scenario) { it.findViewById<View>(R.id.team1_detail_textview).visibility == View.VISIBLE },
                 )
                 prova(scenario, modello!!)
             } finally {
@@ -373,6 +368,14 @@ class MainActivityLayoutTest {
             }
         }
     }
+
+    /** La partita e' nera in ogni tema: i suoi colori si leggono dal contesto dei fogli, non da quello dell'activity. */
+    private fun coloreDelGioco(
+        activity: MainActivity,
+        id: Int,
+    ): Int = ContextCompat.getColor(activity.findViewById<View>(R.id.team1_foglio).context, id)
+
+    private fun testoDellaBarra(activity: MainActivity) = activity.findViewById<TextView>(R.id.match_period_textview).text.toString()
 
     private fun testoDi(
         scenario: ActivityScenario<MainActivity>,
@@ -440,7 +443,7 @@ class MainActivityLayoutTest {
     }
 
     @Test
-    fun nelPadel_al_6a3_la_barra_dice_VINCE_e_un_tocco_sulla_zona_spenta_non_cambia_il_punteggio() {
+    fun nelPadel_al_6a3_c_e_chi_ha_vinto_e_un_tocco_arrivato_tardi_non_cambia_il_punteggio() {
         conPadel { scenario, modello ->
             val iniziale = postiFissi(scenario)
             // 3-3 a game alternati, poi tre game di fila a Rossi: 6-3.
@@ -450,34 +453,19 @@ class MainActivityLayoutTest {
             }
             tocca(scenario, 1, 12)
             assertTrue("al 6-3 la partita non e' finita", aspettaCheAttivi(scenario) { modello.scoreDisplay.value?.matchOver == true })
-            lateinit var atteso: String
-            scenario.onActivity {
-                val nome1 =
-                    modello.team1Name.value
-                        .orEmpty()
-                atteso = it.getString(R.string.bar_winner, nome1, "6-3")
-            }
             assertTrue(
-                "la barra non dice \"$atteso\": \"${testoDi(scenario, R.id.match_period_textview)}\"",
-                aspettaCheAttivi(scenario) { it.findViewById<TextView>(R.id.match_period_textview).text.toString() == atteso },
+                "sotto i fogli non c'e' chi ha vinto",
+                aspettaCheAttivi(scenario) { it.findViewById<View>(R.id.esito).visibility == View.VISIBLE },
             )
             scenario.onActivity {
-                assertEquals(
-                    "il vincitore resta bianco",
-                    it.getColor(R.color.text_on_watch_standard),
-                    it.findViewById<TextView>(R.id.team1_score_textview).currentTextColor,
-                )
-                assertEquals(
-                    "lo sconfitto e' grigio",
-                    it.getColor(R.color.text_secondary),
-                    it.findViewById<TextView>(R.id.team2_score_textview).currentTextColor,
-                )
-                assertEquals("la barra della zona spenta si vede", 1f, it.findViewById<View>(R.id.team1_zone_bar).alpha, 0f)
-                assertTrue("la zona spenta deve restare toccabile", it.findViewById<View>(R.id.team1_add_button_card).isClickable)
+                val vincitore = it.getString(R.string.match_winner, modello.team1Name.value.orEmpty())
+                assertEquals(vincitore, it.findViewById<TextView>(R.id.esito_titolo).text.toString())
+                assertEquals("le zone + lasciano il posto", View.INVISIBLE, it.findViewById<View>(R.id.zones_row).visibility)
+                assertTrue("la barra dice ancora lo sport", testoDellaBarra(it).startsWith("Padel"))
             }
             assertNonSiSposta("a partita finita", iniziale, postiFissi(scenario))
 
-            // Un tocco vero sulla zona spenta: nessun punto, la striscia dichiara PARTITA FINITA.
+            // Un tocco partito prima che le zone sparissero: nessun punto, la striscia dichiara PARTITA FINITA.
             lateinit var prima: String
             var righe = 0
             scenario.onActivity {
@@ -490,7 +478,7 @@ class MainActivityLayoutTest {
                         .orEmpty()
                         .size
             }
-            onView(withId(R.id.team2_add_button_card)).perform(click())
+            scenario.onActivity { it.findViewById<View>(R.id.team2_add_button_card).performClick() }
             lateinit var dichiarata: String
             scenario.onActivity { dichiarata = it.getString(R.string.strip_msg_match_over) }
             assertTrue(
@@ -526,14 +514,13 @@ class MainActivityLayoutTest {
                         .startsWith("Padel")
                 },
             )
-            scenario.onActivity {
-                assertEquals("riaperta, la barra della zona si spegne", 0f, it.findViewById<View>(R.id.team1_zone_bar).alpha, 0f)
-                assertEquals(
-                    "riaperto, il numero torna bianco",
-                    it.getColor(R.color.text_on_watch_standard),
-                    it.findViewById<TextView>(R.id.team2_score_textview).currentTextColor,
-                )
-            }
+            assertTrue(
+                "riaperta, le zone + non sono tornate",
+                aspettaCheAttivi(scenario) {
+                    it.findViewById<View>(R.id.zones_row).visibility == View.VISIBLE &&
+                        it.findViewById<View>(R.id.esito).visibility == View.INVISIBLE
+                },
+            )
             assertNonSiSposta("dopo aver riaperto la partita", iniziale, postiFissi(scenario))
         }
     }
@@ -542,7 +529,7 @@ class MainActivityLayoutTest {
     private fun annullatoDiRossi(scenario: ActivityScenario<MainActivity>): String {
         lateinit var atteso: String
         scenario.onActivity {
-            val nome1 = ViewModelProvider(it)[MainViewModel::class.java].team1Name.value.orEmpty()
+            val nome1 = modelloDi(it).team1Name.value.orEmpty()
             atteso = it.getString(R.string.strip_msg_undone_point, nome1)
         }
         return atteso
@@ -658,7 +645,7 @@ class MainActivityLayoutTest {
     fun ilPortiere_toccato_scade_e_lo_slot_diventa_rosso_con_CAMBIO_senza_spostare_niente() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             lateinit var modello: MainViewModel
-            scenario.onActivity { modello = ViewModelProvider(it)[MainViewModel::class.java] }
+            scenario.onActivity { modello = modelloDi(it) }
             assertTrue(
                 "il servizio del cronometro non si e' collegato",
                 aspettaCheAttivi(scenario) { it.findViewById<View>(R.id.timer_start_button).isEnabled },
@@ -679,7 +666,7 @@ class MainActivityLayoutTest {
                     "il tocco non ha avviato il conto",
                     aspettaCheAttivi(scenario) {
                         it.findViewById<TextView>(R.id.keeper_timer_textview).currentTextColor ==
-                            it.getColor(R.color.text_primary)
+                            coloreDelGioco(it, R.color.text_primary)
                     },
                 )
                 // Il conto scade: dopo la scadenza lo slot e' pieno status_error con CAMBIO in background_canvas.
@@ -693,10 +680,10 @@ class MainActivityLayoutTest {
                     val valore = it.findViewById<TextView>(R.id.keeper_timer_textview)
                     assertEquals(
                         "lo slot scaduto e' pieno status_error",
-                        it.getColor(R.color.status_error),
+                        coloreDelGioco(it, R.color.status_error),
                         slot.cardBackgroundColor.defaultColor,
                     )
-                    assertEquals("CAMBIO e' in background_canvas", it.getColor(R.color.background_canvas), valore.currentTextColor)
+                    assertEquals("CAMBIO e' in background_canvas", coloreDelGioco(it, R.color.background_canvas), valore.currentTextColor)
                     assertEquals("lo slot scaduto dice CAMBIO", it.getString(R.string.label_keeper_change), valore.text.toString())
                     assertEquals(
                         "TalkBack dice lo stato e l'azione",
@@ -755,7 +742,7 @@ class MainActivityLayoutTest {
     }
 
     @Test
-    fun nelPadel_al_6a3_con_un_nome_lungo_la_barra_accorcia_il_nome_e_il_punteggio_resta_visibile() {
+    fun nelPadel_al_6a3_un_nome_lungo_si_legge_intero_fra_i_vincitori() {
         conPadel { scenario, modello ->
             var nomeOriginale = ""
             scenario.onActivity {
@@ -763,39 +750,25 @@ class MainActivityLayoutTest {
                 modello.setTeam1Name("Maria Antonietta Della")
             }
             try {
-                // La barra stretta come su uno schermo da 360dp con i caratteri ingranditi.
-                scenario.onActivity {
-                    val barra = it.findViewById<TextView>(R.id.match_period_textview)
-                    barra.layoutParams =
-                        (barra.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
-                            weight = 0f
-                            width = dp(it, 150).toInt()
-                        }
-                }
-                repeat(3) {
-                    tocca(scenario, 1, 4)
-                    tocca(scenario, 2, 4)
-                }
-                tocca(scenario, 1, 12)
-                assertTrue("al 6-3 la partita non e' finita", aspettaCheAttivi(scenario) { modello.scoreDisplay.value?.matchOver == true })
+                tocca(scenario, 1, 24)
                 assertTrue(
-                    "il punteggio deve restare, senza ellissi in coda: \"${testoDi(scenario, R.id.match_period_textview)}\"",
+                    "il nome del vincitore finisce coi puntini: \"${testoDi(scenario, R.id.esito_titolo)}\"",
                     aspettaCheAttivi(scenario) {
-                        val barra = it.findViewById<TextView>(R.id.match_period_textview)
-                        val riga = barra.layout
-                        barra.text.endsWith("6-3") && riga != null && riga.getEllipsisCount(0) == 0
+                        val righe = it.findViewById<TextView>(R.id.esito_titolo).layout
+                        it.findViewById<View>(R.id.esito).visibility == View.VISIBLE &&
+                            righe != null &&
+                            (0 until righe.lineCount).all { riga -> righe.getEllipsisCount(riga) == 0 }
                     },
                 )
-                assertTrue("il nome e' accorciato", testoDi(scenario, R.id.match_period_textview).contains("…"))
             } finally {
                 scenario.onActivity { modello.setTeam1Name(nomeOriginale) }
             }
         }
     }
 
-    /** Il colore del testo di una voce del dialogo aperto, letto con un'azione Espresso. */
-    private fun coloreDelBottoneDelDialogo(testo: Int): Int {
-        var colore = 0
+    /** Il colore di una voce del dialogo aperto e il testo primario del tema di quel dialogo. */
+    private fun coloreDelBottoneDelDialogo(testo: Int): Pair<Int, Int> {
+        var colore = 0 to 0
         onView(withText(testo)).inRoot(isDialog()).perform(
             object : ViewAction {
                 override fun getConstraints() = isAssignableFrom(TextView::class.java)
@@ -806,7 +779,7 @@ class MainActivityLayoutTest {
                     uiController: UiController,
                     view: View,
                 ) {
-                    colore = (view as TextView).currentTextColor
+                    colore = ContextCompat.getColor(view.context, R.color.text_primary) to (view as TextView).currentTextColor
                 }
             },
         )
@@ -814,7 +787,7 @@ class MainActivityLayoutTest {
     }
 
     @Test
-    fun nelPadel_sul_5a3_e_30a15_TERMINA_mostra_il_punteggio_del_display_e_SCARTA_e_rosso() {
+    fun nelPadel_sul_5a3_e_30a15_TERMINA_mostra_il_punteggio_del_display_e_SCARTA_e_testo_primario() {
         conPadel { scenario, modello ->
             // 3-3 a game alternati, poi due game a Rossi (5-3) e nel game che segue 30-15.
             repeat(3) {
@@ -842,12 +815,9 @@ class MainActivityLayoutTest {
             }
             // Il dialogo dice il punteggio vero, non 0-0 e non il rifiuto "non iniziata".
             onView(withText(atteso)).inRoot(isDialog()).check(matches(isDisplayed()))
-            // G-6: SCARTA e' testo primario (il rosso sul fondo rialzato del dialogo fa 4,35:1); solo SALVA e' lime.
-            assertEquals(
-                "SCARTA deve essere il testo primario",
-                ContextCompat.getColor(ApplicationProvider.getApplicationContext(), R.color.text_primary),
-                coloreDelBottoneDelDialogo(R.string.btn_discard_match),
-            )
+            // G-6: SCARTA e' testo primario (il rosso sul fondo rialzato del dialogo fa 4,35:1); la parola dice gia' tutto.
+            val (primario, scarta) = coloreDelBottoneDelDialogo(R.string.btn_discard_match)
+            assertEquals("SCARTA deve essere il testo primario", primario, scarta)
             onView(withText(R.string.continue_action)).inRoot(isDialog()).perform(click())
         }
     }
@@ -872,7 +842,7 @@ class MainActivityLayoutTest {
                 val nuovo = Player(playerName = "Marco B.", appearances = 0, goals = 0)
                 giocatore = nuovo.copy(playerId = runBlocking { giocatori.insert(nuovo) }.toInt())
                 scenario.onActivity { activity ->
-                    modello = ViewModelProvider(activity)[MainViewModel::class.java]
+                    modello = modelloDi(activity)
                     // Senza una rosa la scorciatoia mostrerebbe la Snackbar "nessun giocatore".
                     modello!!.addPlayerToTeam(PlayerWithRoles(giocatore!!, emptyList()), 1)
                     nome =
@@ -935,7 +905,7 @@ class MainActivityLayoutTest {
         // Ancorate alla striscia, il loro bordo inferiore non scende sotto il suo bordo superiore.
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                ViewModelProvider(activity)[MainViewModel::class.java].sportChangeRejected.value = Unit
+                modelloDi(activity).sportChangeRejected.value = Unit
             }
             var snackbar: View? = null
             assertTrue(
@@ -971,7 +941,7 @@ class MainActivityLayoutTest {
             onView(withId(R.id.match_sheet_button)).perform(click())
             assertEquals(BottomSheetBehavior.STATE_EXPANDED, aspettaStato(scenario, BottomSheetBehavior.STATE_EXPANDED))
             scenario.onActivity { activity ->
-                ViewModelProvider(activity)[MainViewModel::class.java].sportChangeRejected.value = Unit
+                modelloDi(activity).sportChangeRejected.value = Unit
             }
             var snackbar: View? = null
             assertTrue(
@@ -1158,8 +1128,8 @@ class MainActivityLayoutTest {
                 onView(withId(R.id.match_sheet_button)).perform(click())
                 assertEquals(BottomSheetBehavior.STATE_EXPANDED, aspettaStato(scenario, BottomSheetBehavior.STATE_EXPANDED))
                 assertTrue(
-                    "la card COPPIE deve comparire nel padel",
-                    aspettaCheAttivi(scenario) { it.findViewById<View>(R.id.pairs_card).visibility == View.VISIBLE },
+                    "i posti delle coppie devono comparire nel padel",
+                    aspettaCheAttivi(scenario) { it.findViewById<View>(R.id.team1_pair).visibility == View.VISIBLE },
                 )
                 assertEquals("Marco C.", testoDi(scenario, R.id.team1_slot1_name))
                 assertEquals("Luca C.", testoDi(scenario, R.id.team1_slot2_name))
@@ -1381,7 +1351,7 @@ class MainActivityLayoutTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             var modello: MainViewModel? = null
             scenario.onActivity { activity ->
-                modello = ViewModelProvider(activity)[MainViewModel::class.java]
+                modello = modelloDi(activity)
                 assertFalse("senza notizie l'icona non ha il badge", badgeDellOrologio(activity))
                 assertEquals("senza notizie la card non c'e'", View.GONE, cardDellOrologio(activity))
                 // Una partita gia' cominciata sul telefono: l'arretrato dell'orologio non puo' entrare.
@@ -1425,7 +1395,7 @@ class MainActivityLayoutTest {
                 scenario.onActivity { activity ->
                     assertTrue(
                         "niente da scartare: la partita era vuota",
-                        ViewModelProvider(activity)[MainViewModel::class.java].discardMatch(),
+                        modelloDi(activity).discardMatch(),
                     )
                 }
                 assertTrue(
@@ -1434,7 +1404,7 @@ class MainActivityLayoutTest {
                 )
             } finally {
                 // Se la prova e' caduta a meta' la partita resterebbe viva sull'emulatore.
-                scenario.onActivity { ViewModelProvider(it)[MainViewModel::class.java].discardMatch() }
+                scenario.onActivity { modelloDi(it).discardMatch() }
             }
         }
     }
@@ -1448,6 +1418,13 @@ class MainActivityLayoutTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             onView(withId(R.id.match_sheet_button)).perform(click())
             assertEquals(BottomSheetBehavior.STATE_EXPANDED, aspettaStato(scenario, BottomSheetBehavior.STATE_EXPANDED))
+            // Con le rose vuote il foglio puo' stare tutto nello schermo: qui serve che scorra, qualunque sia il contenuto.
+            scenario.onActivity { activity ->
+                val dettagli = activity.findViewById<View>(R.id.scoreboard_details)
+                val altezza = activity.findViewById<View>(R.id.match_sheet).height
+                dettagli.setPadding(dettagli.paddingLeft, dettagli.paddingTop, dettagli.paddingRight, altezza)
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scorriInFondo(scenario)
             scenario.onActivity { activity ->
                 assertTrue(
@@ -1461,7 +1438,7 @@ class MainActivityLayoutTest {
 
             try {
                 scenario.onActivity { activity ->
-                    val modello = ViewModelProvider(activity)[MainViewModel::class.java]
+                    val modello = modelloDi(activity)
                     modello.addScore(1)
                     val applica =
                         MainViewModel::class.java.getDeclaredMethod(
@@ -1491,7 +1468,7 @@ class MainActivityLayoutTest {
                     assertEquals("la card deve essere visibile per intero", card.height, visibile.height())
                 }
             } finally {
-                scenario.onActivity { ViewModelProvider(it)[MainViewModel::class.java].discardMatch() }
+                scenario.onActivity { modelloDi(it).discardMatch() }
             }
         }
     }
@@ -1512,7 +1489,7 @@ class MainActivityLayoutTest {
                     campo.isAccessible = true
 
                     @Suppress("UNCHECKED_CAST")
-                    val stato = campo.get(ViewModelProvider(activity)[MainViewModel::class.java]) as MutableLiveData<Boolean>
+                    val stato = campo.get(modelloDi(activity)) as MutableLiveData<Boolean>
                     stato.value = collegato
                 }
             imposta(true)

@@ -40,15 +40,15 @@ class SchermataPadelEliteInOrdineTest {
     }
 
     @Test
-    fun `Esci e l'account stanno in fondo, sotto i giocatori del gruppo`() {
+    fun `l'account sta in testa e Esci in fondo, sotto i giocatori del gruppo`() {
         val pannello = gonfiaLaSchermata().findViewById<ViewGroup>(R.id.account_panel)
         val rosa = posizioneNelPannello(pannello, R.id.rosa_section)
         val esci = posizioneNelPannello(pannello, R.id.logout_button)
         val account = posizioneNelPannello(pannello, R.id.account_email)
 
         assertTrue("Esci sta sopra la rosa", esci > rosa)
-        assertEquals("l'account non sta subito sotto Esci", esci + 1, account)
-        assertEquals("l'account non e' l'ultima riga", pannello.childCount - 1, account)
+        assertEquals("l'account non e' la prima riga", 0, account)
+        assertEquals("Esci non e' l'ultima riga", pannello.childCount - 1, esci)
     }
 
     @Test

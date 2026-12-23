@@ -60,6 +60,17 @@ object TeamInk {
     fun on(argb: Int): Int = if (luminance(argb) >= SOGLIA) NERO else BIANCO
 
     /**
+     * L'inchiostro delle cifre GIGANTI su un foglio pieno del colore [argb], e solo di quelle: nero solo da
+     * [SOGLIA_DELLE_CIFRE] in su. Su un rosso o un blu medi il nero vince di poco nel rapporto ma da lontano la
+     * cifra bianca si legge meglio; il testo grande chiede 3:1 (WCAG 1.4.3) e il caso peggiore qui e' 3,09:1.
+     * I testi piccoli restano su [on].
+     */
+    fun onDigits(argb: Int): Int = if (luminance(argb) >= SOGLIA_DELLE_CIFRE) NERO else BIANCO
+
+    /** La luminanza sotto cui le cifre giganti sono bianche: (1,05 / 0,34) = 3,09:1. */
+    const val SOGLIA_DELLE_CIFRE: Double = 0.29
+
+    /**
      * Il colore di squadra usato come GRAFICA (barretta, striscia) su fondo nero.
      *
      * Per la grafica basta 3:1 (WCAG 1.4.11). Se il colore li' ha gia', resta com'e': la barretta
@@ -112,17 +123,6 @@ object TeamInk {
         }
         return NERO
     }
-
-    /**
-     * La grafica di squadra su un fondo QUALSIASI: su un fondo scuro si schiarisce ([graphicOn]), su uno
-     * chiaro si scurisce ([graphicOnLight]). Il verso lo decide la luminanza del fondo: da [SOGLIA] in su il
-     * nero contrasta di piu' del bianco. Serve alle superfici del telefono, che hanno il tema scuro e il chiaro.
-     */
-    fun graphicOnSurface(
-        argb: Int,
-        sfondo: Int,
-        min: Double = 3.0,
-    ): Int = if (luminance(sfondo) >= SOGLIA) graphicOnLight(argb, sfondo, min) else graphicOn(argb, sfondo, min)
 
     private fun lineare(canale: Int): Double {
         val c = canale / 255.0

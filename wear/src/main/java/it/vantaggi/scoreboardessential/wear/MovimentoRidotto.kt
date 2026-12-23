@@ -7,7 +7,7 @@ import android.provider.Settings
 /**
  * Il movimento ridotto del sistema (UI Constitution, motion.md): con "Rimuovi animazioni" o la scala
  * delle animazioni a zero la pressione perde la scala e tiene la sola opacita', e la cifra del
- * punteggio non rotola ma cambia subito. Stessa regola del telefono.
+ * punteggio non gira ma cambia subito. Stessa regola del telefono.
  *
  * Android non ha un qualificatore di risorsa per questo, quindi lo decide il tema: ogni schermata
  * chiama [applica] prima di gonfiare i layout, e l'attributo `pressFeedback` risolve allo

@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -19,7 +20,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.google.android.gms.wearable.DataMap
 import com.google.android.material.button.MaterialButton
-import it.vantaggi.scoreboardessential.core.TeamInk
 import it.vantaggi.scoreboardessential.shared.communication.OptimizedWearDataSync
 import it.vantaggi.scoreboardessential.shared.communication.WearConstants
 import kotlinx.coroutines.launch
@@ -37,7 +37,7 @@ import kotlinx.coroutines.sync.withLock
  * bozza su cui e' stata decisa: se intanto sul telefono e' cambiata, il telefono non applica niente e
  * rimanda quella nuova, che si vede qui.
  *
- * Lo scambio: un tocco sceglie un nome (la riga si alza di tono e il nome diventa lime), un tocco su un
+ * Lo scambio: un tocco sceglie un nome (la riga si riempie d'inchiostro), un tocco su un
  * altro nome li scambia, un secondo tocco sullo stesso lo lascia. Inizia mette la partita a tabellone e
  * riporta al quadrante quando il telefono conferma.
  */
@@ -133,10 +133,15 @@ class ProssimaPartitaActivity : ComponentActivity() {
         findViewById<MaterialButton>(R.id.prossima_inizia).setOnClickListener {
             if (coppie.consegnata) finish() else chiedi(WearConstants.SERATA_START)
         }
-        // Sul tondo ogni blocco della colonna (titolo, coppie, bottoni) si stringe vicino al bordo.
+        // Sul tondo ogni riga (titolo, giocatori, bottoni) si stringe da sola vicino al bordo.
         val scorrimento = findViewById<ScrollView>(R.id.prossima_scroll)
         val colonna = findViewById<LinearLayout>(R.id.prossima_colonna)
-        val bordo = ListaTonda(scorrimento) { (0 until colonna.childCount).map(colonna::getChildAt) }
+        val bordo =
+            ListaTonda(scorrimento) {
+                (0 until colonna.childCount).map(colonna::getChildAt).flatMap { blocco ->
+                    if (blocco is LinearLayout) (0 until blocco.childCount).map(blocco::getChildAt) else listOf(blocco)
+                }
+            }
         scorrimento.viewTreeObserver.addOnGlobalLayoutListener { bordo.aggiorna() }
         scorrimento.setOnScrollChangeListener { _, _, _, _, _ -> bordo.aggiorna() }
         // Il focus serve alla corona: senza, ruotarla non scorre niente.
@@ -279,7 +284,7 @@ class ProssimaPartitaActivity : ComponentActivity() {
         }
     }
 
-    /** Una riga giocatore: la barra della coppia e il nome; scelta, si alza di tono e il nome e' lime a 600. */
+    /** Una riga giocatore: la barra della coppia e il nome; scelta, si riempie d'inchiostro. */
     private fun riga(
         posto: Int,
         coppia: Int,
@@ -289,12 +294,12 @@ class ProssimaPartitaActivity : ComponentActivity() {
         val riga = LayoutInflater.from(this).inflate(R.layout.item_player_wear, gruppo, false)
         val nome = coppie.giocatori[posto]
         val eScelto = scelto == posto
-        riga.findViewById<View>(R.id.player_bar).setBackgroundColor(TeamInk.graphicOnBlack(coloreCoppia) or TeamInk.NERO)
+        riga.findViewById<View>(R.id.player_bar).mostraLaBarra(coppia + 1, coloreCoppia)
         riga.findViewById<TextView>(R.id.player_name).apply {
             text = nome
-            setTextColor(colore(if (eScelto) R.color.accent_default else R.color.text_primary))
+            setTextColor(colore(if (eScelto) R.color.on_accent else R.color.text_primary))
         }
-        riga.setBackgroundColor(colore(if (eScelto) R.color.background_elevated else R.color.background_surface))
+        if (eScelto) riga.backgroundTintList = ColorStateList.valueOf(colore(R.color.accent_default))
         riga.isSelected = eScelto
         riga.isEnabled = inAttesa == null
         riga.contentDescription =
