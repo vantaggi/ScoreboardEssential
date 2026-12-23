@@ -318,4 +318,14 @@ class MatchLogAdapterTest {
         val parametri = game.findViewById<View>(R.id.team_indicator).layoutParams as android.view.ViewGroup.MarginLayoutParams
         assertEquals("la barretta dei game parte dallo stesso punto", 0, parametri.marginStart + game.paddingStart)
     }
+
+    /** Rosso se nel calcio una riga senza minuto comincia piu' a sinistra delle altre. */
+    @Test
+    fun `nel calcio il testo comincia allo stesso punto anche senza minuto`() {
+        fun inizio(minuto: String): Int {
+            val riga = rigaMisurata(MatchLogAdapter(), MatchEvent(minuto, "Portiere avviato", type = MatchEventType.INFO))
+            return riga.findViewById<View>(R.id.event_description).left
+        }
+        assertEquals(inizio("1'"), inizio(""))
+    }
 }

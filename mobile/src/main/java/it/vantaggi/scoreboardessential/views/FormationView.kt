@@ -1,6 +1,7 @@
 package it.vantaggi.scoreboardessential.views
 
 import android.content.Context
+import android.graphics.drawable.LayerDrawable
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.widget.FrameLayout
@@ -27,7 +28,7 @@ class FormationView
 
         init {
             // Imposta il background del campo
-            background = ContextCompat.getDrawable(context, R.drawable.bg_football_field)
+            background = ContextCompat.getDrawable(context, R.drawable.bg_football_field)?.mutate()
         }
 
         fun setFormation(formation: Formation) {
@@ -70,6 +71,7 @@ class FormationView
             val currentFormation = formation ?: return
 
             removeAllViews()
+            mostraIlCerchioSeCiSta()
 
             // Quattro fasce uguali, l'attacco in alto e il portiere in basso; il campo e' alto almeno quanto i
             // quattro segnaposto (onMeasure). Con le percentuali di prima (90 e 75) il difensore copriva il
@@ -85,6 +87,13 @@ class FormationView
             addPlayersRow(currentFormation.defenders, defY, inflater)
             addPlayersRow(currentFormation.midfielders, midY, inflater)
             addPlayersRow(currentFormation.forwards, fwdY, inflater)
+        }
+
+        /** Il cerchio sta fra la fascia di centrocampo e quella della difesa: se non c'e' spazio, passava dietro i nomi. */
+        private fun mostraIlCerchioSeCiSta() {
+            val spazioFraLeFasce = (height - 2 * bordo) / LINEE - altezzaDelSegnaposto
+            val ciSta = spazioFraLeFasce >= resources.getDimensionPixelSize(R.dimen.cerchio_di_centrocampo)
+            (background as? LayerDrawable)?.findDrawableByLayerId(R.id.cerchio_di_centrocampo)?.alpha = if (ciSta) OPACO else 0
         }
 
         private fun addPlayersRow(
@@ -164,5 +173,6 @@ class FormationView
 
         private companion object {
             const val LINEE = 4
+            const val OPACO = 255
         }
     }

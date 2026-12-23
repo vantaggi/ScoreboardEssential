@@ -2,6 +2,7 @@ package it.vantaggi.scoreboardessential.views
 
 import android.content.Context
 import android.graphics.Rect
+import android.graphics.drawable.LayerDrawable
 import android.view.ContextThemeWrapper
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
@@ -77,5 +78,26 @@ class FormationViewTest {
             assertTrue("$a esce dal campo", Rect(0, 0, view.width, view.height).contains(a))
             posti.drop(i + 1).forEach { b -> assertFalse("$a copre $b", Rect.intersects(a, b)) }
         }
+    }
+
+    /** Rosso se il cerchio di centrocampo resta quando le fasce si toccano: passava dietro due nomi. */
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun `il cerchio di centrocampo c'e' solo se non tocca i segnaposto`() {
+        fun opacitaDelCerchio(larghezza: Int): Int {
+            val context = ContextThemeWrapper(ApplicationProvider.getApplicationContext<Context>(), R.style.Theme_ScoreboardEssential)
+            val view = FormationView(context)
+            view.setFormation(
+                Formation(listOf(PlayerWithRoles(Player(1, "Mario", 0, 0), emptyList())), emptyList(), emptyList(), emptyList()),
+            )
+            view.measure(
+                View.MeasureSpec.makeMeasureSpec(larghezza, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+            )
+            view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+            return (view.background as LayerDrawable).findDrawableByLayerId(R.id.cerchio_di_centrocampo).alpha
+        }
+        assertEquals("due campi affiancati", 0, opacitaDelCerchio(320))
+        assertEquals("un campo largo", 255, opacitaDelCerchio(1000))
     }
 }

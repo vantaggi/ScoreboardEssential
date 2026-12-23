@@ -24,6 +24,8 @@ Controllo dell'app del telefono prima di Google Play (23 dicembre 2026).
 - Nelle formazioni il difensore non copre piu' il portiere. Nel padel e nel tennis le rose non mostrano i ruoli del calcio.
 - Il foglio Partita non mostra le formazioni finche' nessuno e' in rosa; la schermata di benvenuto e' centrata.
 - Nel calcio, Annulla dopo un -1 dice che si annulla la correzione e che il punteggio risale.
+- Riaperta l'app a partita in corso, i gol di prima tengono il loro minuto nel registro.
+- Il cerchio di centrocampo delle formazioni non passa piu' dietro i nomi.
 - Le voci dei dialoghi a elenco non sembrano piu' spente. Rose, coppie e registro usano il nome della squadra.
 
 ## [1.0.0] - 2026-11-05

@@ -1375,6 +1375,45 @@ class MainViewModelTest {
             viewModel.matchEvents.removeObserver(eventiObserver)
         }
 
+    /**
+     * Visto sull'emulatore: chiusa a forza e riaperta l'app, i gol di prima perdevano il minuto. Rosso se il
+     * ripristino non lo riprende, o se prende quello di un'altra partita.
+     */
+    @Test
+    fun `dopo la riapertura i gol tengono il loro minuto`() =
+        runTest {
+            val eventiObserver = Observer<List<MatchEvent>> {}
+            viewModel.matchEvents.observeForever(eventiObserver)
+            shadowOf(Looper.getMainLooper()).idle()
+            advanceUntilIdle()
+
+            @Suppress("UNCHECKED_CAST")
+            val cronometro = campo("_matchTimerValue") as androidx.lifecycle.MutableLiveData<Long>
+            cronometro.value = 130_000L
+            viewModel.addScore(1)
+            cronometro.value = 610_000L
+            viewModel.addScore(2)
+            advanceUntilIdle()
+            assertEquals(listOf("11'", "3'"), righeDiPunto().map { it.timestamp })
+            val uuid = viewModel.currentMatchUuid
+            val registro = MatchLogCodec.encode(motore().log)
+
+            fun riapri(identita: String?) {
+                val nuova = MainViewModel::class.java.getDeclaredMethod("startNewMatch")
+                nuova.isAccessible = true
+                nuova.invoke(viewModel)
+                advanceUntilIdle()
+                partitaSalvata(registro, matchUuid = identita)
+                advanceUntilIdle()
+            }
+            riapri(uuid)
+            assertEquals(listOf("11'", "3'"), righeDiPunto().map { it.timestamp })
+
+            riapri("un'altra partita")
+            assertEquals(listOf("", ""), righeDiPunto().map { it.timestamp })
+            viewModel.matchEvents.removeObserver(eventiObserver)
+        }
+
     /** Senza cronometro un minuto sarebbe sempre 1': la colonna resta vuota. */
     @Test
     fun `nel padel il registro non scrive un minuto`() =
