@@ -35,6 +35,10 @@ import java.io.FileOutputStream
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class VetrinaDelPolsoTest {
+    /** `VETRINA_LINGUA=it` (scripts/scheda-play.sh): le immagini del negozio, piu' dense e in una cartella per lingua. */
+    private val lingua: String? = System.getenv("VETRINA_LINGUA")
+    private val cartella = if (lingua == null) "build/vetrina" else "build/vetrina/$lingua"
+
     private lateinit var controller: ActivityController<MainActivity>
     private lateinit var viewModel: WearViewModel
 
@@ -42,6 +46,7 @@ class VetrinaDelPolsoTest {
 
     private fun apri() {
         assumeTrue("solo con VETRINA=1", System.getenv("VETRINA") == "1")
+        lingua?.let { RuntimeEnvironment.setQualifiers("+$it-xxhdpi") }
         val app = RuntimeEnvironment.getApplication()
         val telefono = Mockito.mock(OptimizedWearDataSync::class.java)
         Mockito.`when`(telefono.connectionState).thenReturn(MutableStateFlow(ConnectionState.Connected(1)))
@@ -85,7 +90,7 @@ class VetrinaDelPolsoTest {
             }
             drawBitmap(faccia, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG))
         }
-        val file = File("build/vetrina/$nome.png")
+        val file = File("$cartella/$nome.png")
         file.parentFile!!.mkdirs()
         FileOutputStream(file).use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }

@@ -1,23 +1,83 @@
-# Google Play Store Listing
+# Scheda di Google Play
 
-## Short Description (80 caratteri)
-Scoreboard definitivo per calcetto e sport. Sync WearOS, Timer e Statistiche!
+Testi della scheda, in italiano (lingua predefinita) e in inglese. Riscritta il 23 dicembre 2026 per la prima
+uscita, senza Padel Elite. Regole: niente emoji, niente marchi altrui, niente promesse sul futuro (prezzo,
+funzioni) e solo cio' che l'app fa davvero. Le immagini sono in `docs/play/` e si rifanno con
+`scripts/scheda-play.sh`.
 
-## Full Description (4000 caratteri max)
-Trasforma il tuo dispositivo nel compagno ideale per ogni partita! **ScoreboardEssential** è l'app definitiva per gestire punteggi, tempo e statistiche di **Calcetto**, Calcio a 5, Paddle e altri sport di squadra.
+Limiti della Play Console: nome 30 caratteri, descrizione breve 80, descrizione completa 4000.
 
-Progettata per arbitri amatoriali, allenatori e appassionati (**Football Manager** nella vita reale!), la nostra app offre un'esperienza fluida e professionale direttamente dal tuo polso grazie all'integrazione nativa con **WearOS**.
+- **Nome dell'app:** ScoreboardEssential
+- **Categoria:** Sport
+- **Email di contatto e indirizzo web:** li mette il proprietario; l'email diventa pubblica.
+- **Informativa sulla privacy:** `https://github.com/vantaggi/ScoreboardEssential/blob/main/PRIVACY_POLICY.md`
 
-🚀 **Funzionalità Principali:**
+## Italiano
 
-*   **Sincronizzazione WearOS in Tempo Reale**: Controlla il punteggio e il timer direttamente dal tuo smartwatch. Tieni il telefono in tasca e aggiorna tutto con un tocco sul polso. I dati si aggiornano istantaneamente su entrambi i dispositivi!
-*   **Gestione Completa del Match**: Tieni traccia di gol, falli e tempi. Un **Scoreboard** digitale che non perde mai un colpo.
-*   **Timer di Gioco & Recupero**: Gestisci i tempi regolamentari e i minuti di recupero con precisione da **Referee** professionista. Il cronometro è sempre visibile e sincronizzato.
-*   **Gestione Squadre e Giocatori**: Crea le tue squadre, assegna i colori sociali e gestisci le convocazioni. Tieni traccia di chi ha segnato e chi è in campo.
-*   **Statistiche Avanzate**: Analizza l'andamento della partita con grafici e report dettagliati. Scopri chi è il MVP del match!
-*   **Esporta Report**: Salva i risultati e condividili con i tuoi amici o compagni di squadra.
-*   **Offline First**: Funziona perfettamente anche senza connessione internet. I tuoi dati rimangono sul tuo dispositivo.
+### Descrizione breve
 
-Smetti di chiedere "Quanto stiamo?" o "Quanto manca?". Con ScoreboardEssential, hai il controllo totale della partita. Perfetto per tornei amatoriali, partite tra amici o campionati locali.
+Segnapunti per padel, tennis e calcio. Segna dall'orologio, il telefono segue.
 
-Scarica ora e porta le tue partite di **Calcetto** a un livello superiore con la potenza di **WearOS** e la precisione di un **Timer** professionale!
+### Descrizione completa
+
+ScoreboardEssential tiene il punteggio mentre giochi. Il numero si legge a colpo d'occhio dal bordo del campo e si cambia con un tocco del pollice, sul telefono o sull'orologio.
+
+PADEL E TENNIS
+• Punti, game e set con le regole vere: vantaggi o punto secco sul 40 pari, tie-break.
+• Chi serve è sempre segnato, anche fra i due della coppia.
+• A fine partita la Cronaca racconta l'andamento punto per punto: game, break, servizio, tempi e momenti chiave.
+
+CALCIO
+• Gol con il marcatore, cronometro della partita e timer del portiere con avviso.
+• Rose, formazioni e ruoli dei giocatori.
+
+SULL'OROLOGIO WEAR OS
+• Tocchi il lato della squadra che ha fatto punto, tieni premuto per annullare. Il telefono resta in tasca.
+• Telefono e orologio mostrano sempre lo stesso punteggio.
+• Serve un orologio Wear OS collegato a un telefono Android con ScoreboardEssential.
+
+SERATE CON PIÙ PARTITE
+• Prepari gironi e coppie, e l'app propone la partita successiva.
+• Storico delle partite e statistiche di ogni giocatore.
+• Condividi il risultato come testo o come PDF.
+
+NIENTE ACCOUNT
+• Nessuna registrazione, nessuna pubblicità, nessuna statistica d'uso.
+• Partite e giocatori restano sui tuoi dispositivi.
+
+Tema scuro, chiaro e ad alto contrasto. In italiano e in inglese.
+
+## English
+
+### Short description
+
+Scoreboard for padel, tennis and football. Score from your watch, phone follows.
+
+### Full description
+
+ScoreboardEssential keeps the score while you play. The number reads at a glance from the side of the court and changes with one tap of the thumb, on the phone or on the watch.
+
+PADEL AND TENNIS
+• Points, games and sets with the real rules: advantage or deciding point at deuce, tie-break.
+• Who serves is always marked, even within a pair.
+• After the match, the Chronicle shows how it went point by point: games, breaks, serve, times and key moments.
+
+FOOTBALL
+• Goals with the scorer, a match timer and a goalkeeper timer with an alert.
+• Rosters, lineups and player roles.
+
+ON YOUR WEAR OS WATCH
+• Tap the side that won the point, hold to undo. The phone stays in your pocket.
+• Phone and watch always show the same score.
+• Requires a Wear OS watch paired with an Android phone that has ScoreboardEssential.
+
+EVENINGS WITH SEVERAL MATCHES
+• Set up groups and pairs, and the app proposes the next match.
+• Match history and statistics for every player.
+• Share the result as text or as a PDF.
+
+NO ACCOUNT
+• No sign-up, no ads, no usage tracking.
+• Matches and players stay on your devices.
+
+Dark, light and high-contrast themes. In English and Italian.

@@ -1,5 +1,8 @@
 package it.vantaggi.scoreboardessential.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -9,6 +12,7 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import com.skydoves.colorpickerview.ColorPickerView
 import com.skydoves.colorpickerview.listeners.ColorEnvelopeListener
 import com.skydoves.colorpickerview.sliders.BrightnessSlideBar
@@ -63,6 +67,7 @@ class MatchSettingsActivity : AppCompatActivity() {
         setupPadelElite()
         setupAltoContrasto()
         setupAspetto()
+        setupPrivacy()
     }
 
     override fun onResume() {
@@ -120,6 +125,17 @@ class MatchSettingsActivity : AppCompatActivity() {
                     Aspetto.scegli(this, scelte[posizione])
                     recreate()
                 }
+            }
+        }
+    }
+
+    /** La privacy policy e' una pagina web, una per lingua: la apre il browser, l'app non ha bisogno della rete. */
+    private fun setupPrivacy() {
+        binding.privacyRow.setOnClickListener {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.privacy_policy_url))))
+            } catch (_: ActivityNotFoundException) {
+                Snackbar.make(binding.root, R.string.privacy_policy_no_browser, Snackbar.LENGTH_LONG).show()
             }
         }
     }

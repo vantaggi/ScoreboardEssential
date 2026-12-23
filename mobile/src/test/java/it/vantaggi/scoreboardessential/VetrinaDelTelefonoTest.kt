@@ -23,6 +23,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -38,6 +39,10 @@ import java.io.FileOutputStream
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "en-w411dp-h923dp-xhdpi")
 class VetrinaDelTelefonoTest {
+    /** `VETRINA_LINGUA=it` (scripts/scheda-play.sh): le immagini del negozio, piu' dense e in una cartella per lingua. */
+    private val lingua: String? = System.getenv("VETRINA_LINGUA")
+    private val cartella = if (lingua == null) "build/vetrina" else "build/vetrina/$lingua"
+
     // Nomi finti: nessun giocatore vero nelle immagini pubbliche.
     private val rose = listOf(listOf("Rossi", "Bianchi"), listOf("Verdi", "Neri"))
 
@@ -69,6 +74,24 @@ class VetrinaDelTelefonoTest {
         radice.findViewById<TextView>(R.id.team2_score_textview).text = d.side2Primary
         mostraGliSlotDelServizio(radice, sportConServizio = true)
         mostraIlServizio(radice, d, nomi[0], nomi[1], rose)
+        coloraLeZone(radice)
+        listOf(R.id.timer_start_button, R.id.keeper_slot).forEach { radice.findViewById<View>(it).visibility = View.GONE }
+        val alServizio = if (d.servingSide == 2) nomi[1] else nomi[0]
+        radice.findViewById<TextView>(R.id.match_period_textview).apply {
+            visibility = View.VISIBLE
+            text = c.getString(R.string.score_period_serving, "Padel", alServizio)
+        }
+        // Come bindScoreDetail: il dettaglio letto dalla squadra di sinistra.
+        radice.findViewById<TextView>(R.id.score_detail_value).text = d.side1Secondary.orEmpty()
+        radice.findViewById<TextView>(R.id.score_detail_caption).text = c.getString(R.string.caption_game)
+        radice.findViewById<View>(R.id.score_detail_container).visibility = View.VISIBLE
+        val ultimo = (eventi.lastOrNull() as? ScoringEvent.Point)?.let { nomi[it.side - 1] } ?: nomi[0]
+        radice.findViewById<TextView>(R.id.last_action_text).text =
+            c.getString(R.string.strip_point, ultimo, "${d.side1Primary}-${d.side2Primary}")
+    }
+
+    private fun coloraLeZone(radice: View) {
+        val c = radice.context
         val zone =
             listOf(
                 listOf(R.id.team1_add_button_card, R.id.team1_plus_icon, R.id.team1_color_bar, R.id.team1_zone_bar, R.color.team_side_1),
@@ -89,19 +112,22 @@ class VetrinaDelTelefonoTest {
             setImageResource(R.drawable.ic_watch)
             imageTintList = ColorStateList.valueOf(ContextCompat.getColor(c, R.color.text_primary))
         }
-        listOf(R.id.timer_start_button, R.id.keeper_slot).forEach { radice.findViewById<View>(it).visibility = View.GONE }
-        val alServizio = if (d.servingSide == 2) nomi[1] else nomi[0]
-        radice.findViewById<TextView>(R.id.match_period_textview).apply {
-            visibility = View.VISIBLE
-            text = c.getString(R.string.score_period_serving, "Padel", alServizio)
-        }
-        // Come bindScoreDetail: il dettaglio letto dalla squadra di sinistra.
-        radice.findViewById<TextView>(R.id.score_detail_value).text = d.side1Secondary.orEmpty()
-        radice.findViewById<TextView>(R.id.score_detail_caption).text = c.getString(R.string.caption_game)
-        radice.findViewById<View>(R.id.score_detail_container).visibility = View.VISIBLE
-        val ultimo = (eventi.lastOrNull() as? ScoringEvent.Point)?.let { nomi[it.side - 1] } ?: nomi[0]
-        radice.findViewById<TextView>(R.id.last_action_text).text =
-            c.getString(R.string.strip_point, ultimo, "${d.side1Primary}-${d.side2Primary}")
+    }
+
+    /** Il calcio: gol, cronometro e portiere al posto di game e servizio. */
+    private fun riempiDiCalcio(radice: View) {
+        val c = radice.context
+        val nomi = if (lingua == "it") listOf("Rossi", "Blu") else listOf("Reds", "Blues")
+        radice.findViewById<TextView>(R.id.team1_score_textview).text = "3"
+        radice.findViewById<TextView>(R.id.team2_score_textview).text = "2"
+        radice.findViewById<TextView>(R.id.team1_name_textview).text = nomi[0]
+        radice.findViewById<TextView>(R.id.team2_name_textview).text = nomi[1]
+        mostraGliSlotDelServizio(radice, sportConServizio = false)
+        coloraLeZone(radice)
+        radice.findViewById<TextView>(R.id.timer_start_button).text = "32:15"
+        radice.findViewById<TextView>(R.id.keeper_timer_textview).text = "03:20"
+        radice.findViewById<View>(R.id.match_period_textview).visibility = View.INVISIBLE
+        radice.findViewById<TextView>(R.id.last_action_text).text = c.getString(R.string.strip_goal_by, nomi[0], "Marco")
     }
 
     private fun misura(radice: View) {
@@ -147,7 +173,34 @@ class VetrinaDelTelefonoTest {
             drawColor(ContextCompat.getColor(radice.context, R.color.background_watch))
             radice.draw(this)
         }
-        val file = File("build/vetrina/$nome.png")
+        val file = File("$cartella/$nome.png")
+        file.parentFile!!.mkdirs()
+        FileOutputStream(file).use { immagine.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun calcio() {
+        assumeTrue("solo con VETRINA=1", System.getenv("VETRINA") == "1")
+        lingua?.let { RuntimeEnvironment.setQualifiers("+$it-xxhdpi") }
+        val radice = gonfia()
+        riempiDiCalcio(radice)
+        cattura(radice, "calcio")
+    }
+
+    /** L'icona del negozio: i due strati dell'icona dell'app, ritagliati ai 72dp visibili. La maschera la mette Google. */
+    @Test
+    fun icona() {
+        assumeTrue("solo con VETRINA=1", System.getenv("VETRINA") == "1")
+        val c = ApplicationProvider.getApplicationContext<Context>()
+        val immagine = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
+        val tela = Canvas(immagine)
+        listOf(R.drawable.ic_launcher_background_vs, R.drawable.ic_launcher_foreground_vs).forEach {
+            ContextCompat.getDrawable(c, it)!!.apply {
+                setBounds(-128, -128, 640, 640)
+                draw(tela)
+            }
+        }
+        val file = File("$cartella/icona.png")
         file.parentFile!!.mkdirs()
         FileOutputStream(file).use { immagine.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -155,6 +208,7 @@ class VetrinaDelTelefonoTest {
     @Test
     fun partita() {
         assumeTrue("solo con VETRINA=1", System.getenv("VETRINA") == "1")
+        lingua?.let { RuntimeEnvironment.setQualifiers("+$it-xxhdpi") }
         val p1 = ScoringEvent.Point(1)
         val p2 = ScoringEvent.Point(2)
         val base = game(1) + game(2) + game(1) + game(2) + game(1)

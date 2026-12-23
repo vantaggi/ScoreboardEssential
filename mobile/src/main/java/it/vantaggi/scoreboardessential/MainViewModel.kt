@@ -2346,7 +2346,7 @@ class MainViewModel(
             playerId?.let { id -> roster?.find { it.player.playerId == id } }
                 ?: roster?.find { it.player.playerName == playerName }
         if (match == null) {
-            Log.w("MainViewModel", "Marcatore dall'orologio sconosciuto al telefono: $playerName")
+            Log.w("MainViewModel", "Marcatore dall'orologio sconosciuto al telefono")
             return
         }
         val indice =

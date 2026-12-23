@@ -1,0 +1,116 @@
+# Play Console: che cosa rispondere
+
+Risposte ai moduli per la prima uscita, costruita con `-Pplay` (senza Padel Elite, senza permesso di
+internet). Preparato il 23 dicembre 2026 leggendo il codice e il manifest unito della release. Se l'app
+cambia (Padel Elite, pagamenti, pubblicita'), le risposte si rifanno **prima** di caricare la versione nuova.
+I moduli li compila il proprietario: qui ci sono le risposte, non le decisioni sue.
+
+## 0. L'account (scadenza 20 febbraio 2027)
+
+1. "Dettagli account": verificare email e telefono.
+2. Creare l'app e pubblicarla. Non e' chiaro dalle pagine di Google se basti un test chiuso: si conta la
+   **pubblicazione in produzione**.
+3. Account personale creato dopo il 13 novembre 2023: prima servono **12 tester iscritti a un test chiuso per
+   14 giorni di fila**, poi la richiesta di produzione (di solito circa una settimana). Per stare nella
+   scadenza il test chiuso parte entro **meta' gennaio 2027**.
+4. Dichiarazione "trader": la decide il proprietario, meglio dopo averne parlato con un commercialista.
+
+## 1. Crea app
+
+| Campo | Risposta |
+|---|---|
+| Nome | ScoreboardEssential |
+| Lingua predefinita | Italiano |
+| App o gioco | App |
+| Gratis o a pagamento | Gratis (un'app gratuita non puo' diventare a pagamento; gli acquisti dentro l'app restano possibili) |
+
+## 2. Contenuti dell'app
+
+| Modulo | Risposta |
+|---|---|
+| Norme sulla privacy | `https://github.com/vantaggi/ScoreboardEssential/blob/main/PRIVACY_POLICY.md` |
+| Accesso all'app | Tutte le funzioni sono disponibili senza credenziali. Nota: "The Wear OS app needs a paired phone with the phone app installed." |
+| Annunci | No |
+| Classificazione dei contenuti | Categoria "Tutti gli altri tipi di app"; No a tutte le domande (violenza, sesso, linguaggio, droghe, azzardo, contatto fra utenti, posizione condivisa, acquisti) |
+| Pubblico di destinazione | 13-15, 16-17, 18 e oltre. Non selezionare le fasce sotto i 13: farebbe scattare le norme per le famiglie |
+| App di notizie, COVID-19, app governativa, funzioni finanziarie, salute | No |
+| ID pubblicita' | No, l'app non lo usa |
+
+## 3. Sicurezza dei dati
+
+- "La tua app raccoglie o condivide i tipi di dati utente richiesti?" **No**.
+- Perche': l'app non ha il permesso di internet e non contiene librerie di analisi. Lo scambio fra telefono e
+  orologio passa dal Data Layer di Google Play Services: via Bluetooth, oppure dai server di Google cifrato da
+  un capo all'altro, e i dati cifrati da un capo all'altro non vanno dichiarati. La condivisione dal menu di
+  Android la avvia l'utente.
+- Eliminazione dell'account: l'app non permette di creare account.
+
+## 4. Autorizzazioni dei servizi in primo piano: `specialUse`
+
+Vale per il telefono (due servizi) e per l'orologio (uno). Google chiede per ogni uso una descrizione, che cosa
+succede se il sistema lo interrompe e un video (YouTube, non in elenco). I testi sono da incollare.
+
+**Match and goalkeeper timers (phone, `MatchTimerService`)**
+- Description: The user starts the match timer or the goalkeeper timer. It keeps running with the screen off or
+  the app in the background, with an ongoing notification that shows the time and stops it. When the goalkeeper
+  timer ends, the app alerts the players.
+- Impact if interrupted or deferred: The match time shown to the players would be wrong, and the alert to change
+  goalkeeper would arrive late or never. It cannot be scheduled for later: it follows a match being played.
+
+**Match in progress (phone, `PartitaInCorsoServizio`)**
+- Description: While a match is in progress, the phone stays in the player's pocket and the score is kept from
+  the watch. The service keeps the scoring engine on the phone running so that every tap on the watch is counted
+  and the watch shows the updated score. It starts only when a match is in progress and the app is visible, shows
+  an ongoing notification and stops when the match ends.
+- Impact if interrupted or deferred: Taps on the watch would not be counted until the phone is unlocked, and the
+  players would see a wrong score during play.
+
+**Match in progress (watch, `PartitaInCorsoServizio`)**
+- Description: While a match is in progress, the watch face shows an ongoing activity icon that takes the user
+  back to the scoreboard with one tap. It starts from the visible app and stops when the match ends.
+- Impact if interrupted or deferred: The user would lose the way back to the scoreboard in the middle of a match.
+
+**Il video** (uno solo per tutto, meno di due minuti, con dati finti): 1) aprire l'app nel calcio e avviare il
+cronometro; 2) tornare alla schermata iniziale e mostrare la notifica che scorre; 3) spegnere lo schermo,
+segnare dall'orologio, riaccendere e mostrare il punteggio aggiornato; 4) sul quadrante, toccare l'icona della
+partita in corso; 5) terminare la partita e mostrare che le notifiche spariscono.
+
+## 5. Scheda del negozio
+
+Testi in `STORE_LISTING.md`, immagini in `docs/play/` (`it/` e `en/`): `icona-512.png`,
+`immagine-in-evidenza.png`, `telefono-1..6.png`, `orologio-1.png` e `orologio-2.png`.
+
+## 6. Pacchetti
+
+La chiave di upload la crea e la conserva il proprietario, **mai nel repository**. Una volta sola, sul PC, in
+una cartella fuori dal progetto (`keytool` sta nel JDK di Android Studio, cartella `jbr/bin`):
+
+```bash
+keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+```
+
+`keytool` chiede la password: va salvata nel gestore di password insieme a una copia del file. Poi
+`keystore.properties` nella cartella del progetto (git lo ignora), con le barre dritte anche su Windows:
+
+```properties
+storeFile=D:/chiavi/upload.jks
+storePassword=...
+keyAlias=upload
+keyPassword=...
+```
+
+```bash
+./gradlew -Pplay :mobile:bundleRelease :wear:bundleRelease
+```
+
+- `-Pplay` toglie Padel Elite anche se in `local.properties` ci sono le chiavi; `controllaPlay` ferma la build
+  se nel manifest resta il permesso di internet o un componente di Padel Elite. **Senza `-Pplay` il pacchetto
+  non va caricato.**
+- Telefono: `mobile/build/outputs/bundle/release/mobile-release.aab`. Orologio:
+  `wear/build/outputs/bundle/release/wear-release.aab`.
+- Alla prima release accettare "Firma dell'app di Google Play": Google tiene la chiave definitiva, e se si perde
+  quella di upload si puo' chiederne una nuova.
+- L'orologio va nel suo canale: Configurazione avanzata, Fattori di forma, aggiungere Wear OS, poi creare la
+  release nel canale "solo Wear OS". Ha una revisione separata: se si ferma, il telefono esce lo stesso.
+- Le versioni installate da Google Play hanno una firma diversa da quella di prova: sul telefono e
+  sull'orologio di prova bisogna **disinstallare** quella vecchia, e i suoi dati si perdono.

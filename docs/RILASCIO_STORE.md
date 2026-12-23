@@ -1,5 +1,12 @@
 # Rilascio sugli store: valutazione del 28 ottobre 2026
 
+> **Aggiornamento del 23 dicembre 2026: la pausa e' finita per Google Play.** Il proprietario ha gia' un account
+> sviluppatore, che Google chiude il **20 febbraio 2027** se non verifica i contatti e non pubblica un'app. Ha scelto
+> di pubblicare **ScoreboardEssential senza Padel Elite**, telefono e orologio insieme. Fatti: pacchetto `-Pplay`,
+> informativa sulla privacy con il collegamento nell'app, scheda, immagini e risposte ai moduli
+> ([PLAY_CONSOLE.md](PLAY_CONSOLE.md)). Restano al proprietario: tipo e data dell'account, chiave di upload, video dei
+> servizi in primo piano, caricamento. Quanto segue e' la valutazione di allora, superata dove dice il contrario.
+
 Stato: **solo valutazione, nessun codice cambiato; tutto in standby** per decisione del proprietario (28 ottobre 2026): si riprende piu' avanti. Apple e' rimandato ancora piu' in la'. La versione completa e leggibile e' una pagina privata del proprietario; qui resta quello che serve a una sessione nuova.
 
 Le regole di Google sono state lette sulle pagine ufficiali il 28 ottobre 2026 (elenco in fondo). Il codice e' stato letto, non compilato: nel cloud non c'e' l'SDK.

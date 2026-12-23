@@ -50,6 +50,10 @@ import kotlin.random.Random
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "en-w411dp-h923dp-xhdpi")
 class VetrinaDelleSchermateTest {
+    /** `VETRINA_LINGUA=it` (scripts/scheda-play.sh): le immagini del negozio, piu' dense e in una cartella per lingua. */
+    private val lingua: String? = System.getenv("VETRINA_LINGUA")
+    private val cartella = if (lingua == null) "build/vetrina" else "build/vetrina/$lingua"
+
     private lateinit var db: AppDatabase
     private val nomi = listOf("Marco", "Luca", "Giulia", "Sara", "Paolo", "Elena", "Davide", "Chiara")
 
@@ -67,6 +71,7 @@ class VetrinaDelleSchermateTest {
     @Before
     fun setUp() {
         assumeTrue("solo con VETRINA=1", System.getenv("VETRINA") == "1")
+        lingua?.let { RuntimeEnvironment.setQualifiers("+$it-xxhdpi") }
         db =
             Room
                 .inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), AppDatabase::class.java)
@@ -191,7 +196,7 @@ class VetrinaDelleSchermateTest {
             drawColor(ContextCompat.getColor(activity, R.color.background_canvas))
             decor.draw(this)
         }
-        val file = File("build/vetrina/$nome.png")
+        val file = File("$cartella/$nome.png")
         file.parentFile!!.mkdirs()
         FileOutputStream(file).use { immagine.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
