@@ -424,6 +424,8 @@ class MatchTimerService : Service() {
     private fun checkStopForegroundAndWakeLock() {
         if (!_isMatchTimerRunning.value && !_isKeeperTimerRunning.value) {
             stopForeground(STOP_FOREGROUND_REMOVE)
+            // Se startForeground era stato negato la notifica non e' del servizio, e la riga sopra non la toglie.
+            NotificationManagerCompat.from(this).cancel(NOTIFICATION_ID)
             if (wakeLock?.isHeld == true) {
                 wakeLock?.release()
             }
@@ -481,6 +483,9 @@ class MatchTimerService : Service() {
     }
 
     private fun updateNotification(timeInMillis: Long) {
+        // A tempi fermi il servizio non e' in primo piano e nessuno toglierebbe la notifica: l'azzeramento a fine
+        // partita ne lasciava una su «00:00», anche nel padel che il cronometro non ce l'ha.
+        if (!_isMatchTimerRunning.value && !_isKeeperTimerRunning.value) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -512,7 +517,11 @@ class MatchTimerService : Service() {
                 .setSmallIcon(android.R.drawable.ic_dialog_alert)
                 .setContentIntent(pendingIntent)
                 .setDeleteIntent(dismissalPendingIntent) // Stop vibration on swipe away
-                .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Dismiss", dismissalPendingIntent) // Quick action
+                .addAction(
+                    android.R.drawable.ic_menu_close_clear_cancel,
+                    getString(R.string.notification_dismiss),
+                    dismissalPendingIntent,
+                ) // Quick action
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setAutoCancel(true)

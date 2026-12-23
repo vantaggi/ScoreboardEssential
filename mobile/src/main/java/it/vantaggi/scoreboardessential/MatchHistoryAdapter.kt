@@ -182,7 +182,7 @@ class MatchHistoryAdapter(
             }
 
             // Le schede si riciclano: la visibilita' va scritta in entrambi i casi.
-            exportButton.visibility = if (item.canExport) View.VISIBLE else View.GONE
+            exportButton.visibility = if (item.canExport && FunzioniExtra.attive) View.VISIBLE else View.GONE
             exportButton.setOnClickListener {
                 onExportClicked(matchWithTeams)
             }

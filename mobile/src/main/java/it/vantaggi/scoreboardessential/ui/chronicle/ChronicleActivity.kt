@@ -26,13 +26,16 @@ import androidx.annotation.DimenRes
 import androidx.annotation.FontRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.children
 import androidx.core.view.isNotEmpty
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.ChipGroup
+import it.vantaggi.scoreboardessential.FunzioniExtra
 import it.vantaggi.scoreboardessential.R
 import it.vantaggi.scoreboardessential.ScoreboardEssentialApplication
 import it.vantaggi.scoreboardessential.core.EtichettaSquadra
@@ -109,6 +112,14 @@ class ChronicleActivity : AppCompatActivity() {
         return true
     }
 
+    /** La Toolbar tiene il sottotitolo su una riga: col carattere grande data e durata finivano coi puntini. */
+    private fun lasciaAndareACapo(barra: Toolbar) {
+        barra.children.filterIsInstance<TextView>().filter { it.text == barra.subtitle }.forEach {
+            it.isSingleLine = false
+            it.maxLines = SUBTITLE_LINES
+        }
+    }
+
     private fun render(
         riga: MatchWithTeams,
         lineup: List<MatchPlayer>,
@@ -126,16 +137,17 @@ class ChronicleActivity : AppCompatActivity() {
                 riga.team2?.color ?: color(R.color.team_side_2),
             )
         supportActionBar?.subtitle = subtitle(riga.match, s)
+        lasciaAndareACapo(findViewById(R.id.toolbar))
         findViewById<View>(R.id.chronicle_sections).visibility = View.VISIBLE
 
         scoreboard(section(R.id.section_scoreboard, R.string.chronicle_section_scoreboard), s, teams, paints)
-        if (shown(R.id.section_momentum, s.points.size >= MOMENTUM_MIN_POINTS)) {
+        if (shown(R.id.section_momentum, FunzioniExtra.attive && s.points.size >= MOMENTUM_MIN_POINTS)) {
             momentum(section(R.id.section_momentum, R.string.chronicle_section_momentum), s, teams, paints)
         }
         if (shown(R.id.section_games, s.games.isNotEmpty())) {
             games(section(R.id.section_games, R.string.chronicle_section_games), s, teams, paints)
         }
-        val serveStats = s.serve
+        val serveStats = s.serve.takeIf { FunzioniExtra.attive }
         shown(R.id.section_serve, serveStats != null)
         if (serveStats != null) {
             serve(section(R.id.section_serve, R.string.chronicle_section_serve), s, serveStats, teams, paints, riga.match, lineup)
@@ -143,7 +155,7 @@ class ChronicleActivity : AppCompatActivity() {
         val timeStats = s.times
         shown(R.id.section_times, timeStats != null)
         if (timeStats != null) times(section(R.id.section_times, R.string.chronicle_section_times), s, timeStats, teams)
-        if (shown(R.id.section_moments, s.moments.isNotEmpty())) {
+        if (shown(R.id.section_moments, FunzioniExtra.attive && s.moments.isNotEmpty())) {
             moments(section(R.id.section_moments, R.string.chronicle_section_moments), s, teams, paints)
         }
         notRecorded(s, riga.match)
@@ -171,7 +183,7 @@ class ChronicleActivity : AppCompatActivity() {
         val singles = MatchStats.isSingles(match.sportId, Match.decodeServeOrder(match.serveOrder))
         // Che cosa manca e il suo perche'.
         val missing = mutableListOf<Pair<Int, Int>>()
-        if (s.points.isNotEmpty() && s.serve == null) {
+        if (FunzioniExtra.attive && s.points.isNotEmpty() && s.serve == null) {
             val why = if (singles) R.string.chronicle_serve_unknown_singles_reason else R.string.chronicle_serve_unknown_reason
             missing += R.string.chronicle_not_recorded_serve to why
         }
@@ -491,7 +503,10 @@ class ChronicleActivity : AppCompatActivity() {
         rows.forEach { (label, ms) ->
             val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
             row.addView(text(label, R.color.text_secondary), LinearLayout.LayoutParams(0, WRAP, 1f))
-            row.addView(text(ChronicleText.duration(resources, ms), weight = WEIGHT_SEMIBOLD))
+            row.addView(
+                text(ChronicleText.duration(resources, ms), weight = WEIGHT_SEMIBOLD),
+                LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = dimen(R.dimen.space_12) },
+            )
             addRow(body, row)
         }
         t.longestGame?.let { g ->
@@ -676,6 +691,7 @@ class ChronicleActivity : AppCompatActivity() {
         private const val CELL_BAR_DP = 4
         private const val CELL_BAR_INSET_DP = 6
         private const val PERCENT = 100
+        private const val SUBTITLE_LINES = 3
 
         // Con meno punti la linea dell'andamento non dice niente che il tabellone non dica gia'.
         private const val MOMENTUM_MIN_POINTS = 3

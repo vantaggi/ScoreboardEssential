@@ -46,6 +46,13 @@ object MatchReportUtils {
         view.measure(measureWidth, measureHeight)
         view.layout(0, 0, pageInfo.pageWidth, view.measuredHeight)
 
+        val scala = scalaDellaPagina(view.measuredHeight, pageInfo.pageHeight)
+        if (scala < 1f) {
+            // La carta resta fino ai bordi, il contenuto si rimpicciolisce al centro.
+            canvas.drawColor(context.getColor(R.color.background_canvas_print))
+            canvas.translate(pageInfo.pageWidth * (1f - scala) / 2f, 0f)
+            canvas.scale(scala, scala)
+        }
         view.draw(canvas)
         pdfDocument.finishPage(page)
 
@@ -56,6 +63,15 @@ object MatchReportUtils {
             pdfDocument.close()
         }
     }
+
+    /**
+     * Quanto rimpicciolire un contenuto alto [altezza] perche' stia nel foglio, che e' uno solo: con le rose lunghe e
+     * tanti marcatori la fine del tabellino finiva oltre il bordo e nel PDF non c'era. Mai piu' grande del vero.
+     */
+    internal fun scalaDellaPagina(
+        altezza: Int,
+        altezzaDelFoglio: Int,
+    ): Float = if (altezza <= altezzaDelFoglio) 1f else altezzaDelFoglio.toFloat() / altezza
 
     /**
      * Scrive [pdfFile] con [write] e prepara l'Intent di condivisione. Lo stream si chiude
@@ -80,9 +96,8 @@ object MatchReportUtils {
             type = "application/pdf"
             putExtra(Intent.EXTRA_STREAM, pdfUri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            putExtra(Intent.EXTRA_SUBJECT, "Match Report: ${data.team1Name} vs ${data.team2Name}")
-            val shareText = "Ecco il report del match tra ${data.team1Name} e ${data.team2Name}."
-            putExtra(Intent.EXTRA_TEXT, shareText)
+            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.report_share_subject, data.team1Name, data.team2Name))
+            putExtra(Intent.EXTRA_TEXT, context.getString(R.string.report_share_text, data.team1Name, data.team2Name))
         }
     }
 

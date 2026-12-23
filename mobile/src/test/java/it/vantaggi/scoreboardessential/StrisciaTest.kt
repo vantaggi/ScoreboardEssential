@@ -195,6 +195,14 @@ class StrisciaTest {
         assertNull(stato.daAttribuire)
     }
 
+    /** Rosso se nel singolare la sigla si legge due volte: «Serve ROS · ROS». */
+    @Test
+    fun `nel singolare la proposta dice la sigla una volta`() {
+        val stato = statoDellaStriscia(context, listOf(avvio), padel, padelInCoppia(), "ROS", "VER", listOf("Rossi"), listOf("Verdi"))
+
+        assertEquals("Serve ROS\nCambia ›", stato.testo)
+    }
+
     @Test
     fun `senza rose la proposta nomina la coppia`() {
         val stato = statoDellaStriscia(context, listOf(avvio), padel, padelInCoppia(), "Rossi", "Blu")

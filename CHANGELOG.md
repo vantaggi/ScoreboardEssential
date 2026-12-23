@@ -5,12 +5,38 @@ All notable changes to ScoreboardEssential are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Non rilasciato]
+
+Controllo dell'app del telefono prima di Google Play (23 dicembre 2026).
+
+### Corretto
+- Scartare o cancellare una partita toglie anche i gol che aveva contato nelle statistiche.
+- I punti segnati al polso senza telefono non ripetono piu' nel registro quelli gia' segnati al telefono.
+- Lo stesso giocatore non puo' stare in tutte e due le squadre.
+- Le Impostazioni non si chiudono piu' da sole su un telefono in una lingua diversa da italiano e inglese.
+- Nuovo giocatore e Modifica giocatore tengono nome e ruoli quando il telefono ruota; un nome che non va lo dice
+  sotto il campo.
+- Ruoli del calcio, notifiche e testo di condivisione del PDF nella lingua in uso.
+- A fine partita nessuna notifica resta su 00:00. Un report lungo sta tutto nel foglio.
+- Il portiere fermo mostra la durata scelta. Un giocatore si elimina anche con TalkBack; i due -1 si toccano su 48dp.
+- Registro su una riga sola, con le barrette in fila e leggibili nel tema chiaro.
+- Nomi lunghi interi nelle rose, nelle coppie e fra i giocatori; a carattere grande le due squadre vanno una sotto l'altra.
+- Nelle formazioni il difensore non copre piu' il portiere. Nel padel e nel tennis le rose non mostrano i ruoli del calcio.
+- Il foglio Partita non mostra le formazioni finche' nessuno e' in rosa; la schermata di benvenuto e' centrata.
+- Nel calcio, Annulla dopo un -1 dice che si annulla la correzione e che il punteggio risale.
+- Riaperta l'app a partita in corso, i gol di prima tengono il loro minuto nel registro.
+- Il cerchio di centrocampo delle formazioni non passa piu' dietro i nomi.
+- Scorrendo il foglio Partita i testi non passano piu' sotto l'ora e le icone di sistema.
+- Cambiata la durata del portiere a conto in corso, il polso non si ferma piu': la durata nuova vale dal prossimo conto.
+- Nello Storico la durata del calcio e' il tempo del cronometro; se non e' partito non c'e' (migrazione Room 16 -> 17, additiva).
+- Le voci dei dialoghi a elenco non sembrano piu' spente. Rose, coppie e registro usano il nome della squadra.
+
 ## [1.0.0] - 2026-11-05
 
 Prima release pubblicata, come GitHub Release (non sugli store: il rilascio su Google Play e
 Apple e' in pausa, vedi `docs/RILASCIO_STORE.md`). Raccoglie tutto il lavoro dal tag `0.0.1`
 (agosto 2025) all'ultimo main del 5 novembre 2026, compresa la voce 1.0 del 31 maggio, preparata
-ma mai uscita. Database Room alla versione 16; telefono `targetSdk 36`, orologio `targetSdk 35`.
+ma mai uscita. Database Room alla versione 17; telefono `targetSdk 36`, orologio `targetSdk 35`.
 
 ### Sport e partita
 - Tre sport: calcio, padel e tennis, con le regole in un modulo `core` condiviso.

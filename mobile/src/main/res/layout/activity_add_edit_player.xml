@@ -28,7 +28,7 @@
             android:layout_height="?attr/actionBarSize"
             app:navigationContentDescription="@string/label_close_sheet"
             app:navigationIcon="@drawable/ic_close"
-            app:title="@string/label_add_player" />
+            app:title="@string/create_player_title" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <ScrollView

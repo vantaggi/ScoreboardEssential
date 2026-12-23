@@ -102,6 +102,9 @@ A multi-module Android project with a clean separation of concerns:
 
 # Release bundles (see Release signing below)
 ./gradlew :mobile:bundleRelease :wear:bundleRelease
+
+# Google Play bundles: own applicationId, no Padel Elite, no internet permission
+./gradlew -Pplay :mobile:bundleRelease :wear:bundleRelease
 ```
 
 ### Release signing
@@ -116,7 +119,7 @@ keyPassword=********
 ```
 
 Without it, debug builds work normally and release builds are produced unsigned. The phone and
-watch share an `applicationId` (`it.vantaggi.scoreboardessential`); the watch uses a `2000+`
+watch share an `applicationId` (`it.vantaggi.scoreboardessential`, or `it.vantaggi.tabellone` in the Google Play build, `-Pplay`); the watch uses a `2000+`
 `versionCode` offset so its bundle never collides with the phone's.
 
 ### Updating the owner's own version

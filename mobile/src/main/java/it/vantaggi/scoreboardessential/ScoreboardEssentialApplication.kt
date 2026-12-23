@@ -134,7 +134,7 @@ open class ScoreboardEssentialApplication : Application() {
 
         // Timer Channel (Low Importance - Silent for updates)
         val timerName = getString(R.string.match_timer)
-        val timerDescription = "Active match timer updates"
+        val timerDescription = getString(R.string.match_timer_channel_description)
         val timerChannel =
             NotificationChannel(CHANNEL_ID_TIMER, timerName, NotificationManager.IMPORTANCE_LOW).apply {
                 description = timerDescription
@@ -142,15 +142,8 @@ open class ScoreboardEssentialApplication : Application() {
             }
         notificationManager.createNotificationChannel(timerChannel)
 
-        // Diretta Channel (Low Importance - Silent): la notifica fissa del servizio in primo piano della diretta
-        val direttaChannel =
-            NotificationChannel(CHANNEL_ID_DIRETTA, getString(R.string.diretta_channel_name), NotificationManager.IMPORTANCE_LOW).apply {
-                description = getString(R.string.diretta_channel_description)
-                setShowBadge(false)
-                setSound(null, null)
-                enableVibration(false)
-            }
-        notificationManager.createNotificationChannel(direttaChannel)
+        // Senza la funzione (la versione pubblica) il canale non deve comparire nelle impostazioni del telefono.
+        if (PadelEliteConfig.fromBuildConfig().isConfigured) creaIlCanaleDellaDiretta()
 
         // Partita Channel (Low Importance - Silent): la notifica fissa del servizio che tiene vivo il motore
         val partitaChannel =
@@ -166,8 +159,8 @@ open class ScoreboardEssentialApplication : Application() {
         notificationManager.createNotificationChannel(partitaChannel)
 
         // Alarm Channel (High Importance - Sound & Pop-up)
-        val alarmName = "Timer Alarms" // You might want to extract this to strings.xml later if strict localization is needed
-        val alarmDescription = "Notifications for expired timers"
+        val alarmName = getString(R.string.timer_alarm_channel)
+        val alarmDescription = getString(R.string.timer_alarm_channel_description)
         val alarmImportance = NotificationManager.IMPORTANCE_HIGH
         val alarmChannel =
             NotificationChannel(CHANNEL_ID_ALARM, alarmName, alarmImportance).apply {
@@ -176,5 +169,17 @@ open class ScoreboardEssentialApplication : Application() {
                 enableLights(true)
             }
         notificationManager.createNotificationChannel(alarmChannel)
+    }
+
+    /** Diretta Channel (Low Importance - Silent): la notifica fissa del servizio in primo piano della diretta. */
+    internal fun creaIlCanaleDellaDiretta() {
+        val canale =
+            NotificationChannel(CHANNEL_ID_DIRETTA, getString(R.string.diretta_channel_name), NotificationManager.IMPORTANCE_LOW).apply {
+                description = getString(R.string.diretta_channel_description)
+                setShowBadge(false)
+                setSound(null, null)
+                enableVibration(false)
+            }
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(canale)
     }
 }

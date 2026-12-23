@@ -1,5 +1,8 @@
 package it.vantaggi.scoreboardessential.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -9,6 +12,7 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import com.skydoves.colorpickerview.ColorPickerView
 import com.skydoves.colorpickerview.listeners.ColorEnvelopeListener
 import com.skydoves.colorpickerview.sliders.BrightnessSlideBar
@@ -63,6 +67,7 @@ class MatchSettingsActivity : AppCompatActivity() {
         setupPadelElite()
         setupAltoContrasto()
         setupAspetto()
+        setupPrivacy()
     }
 
     override fun onResume() {
@@ -124,6 +129,17 @@ class MatchSettingsActivity : AppCompatActivity() {
         }
     }
 
+    /** La privacy policy e' una pagina web, una per lingua: la apre il browser, l'app non ha bisogno della rete. */
+    private fun setupPrivacy() {
+        binding.privacyRow.setOnClickListener {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.privacy_policy_url))))
+            } catch (_: ActivityNotFoundException) {
+                Snackbar.make(binding.root, R.string.privacy_policy_no_browser, Snackbar.LENGTH_LONG).show()
+            }
+        }
+    }
+
     private fun showPadelEliteStatus() {
         if (!padelElite.isEnabled) return
         val sessione = padelElite.account.session()
@@ -155,7 +171,8 @@ class MatchSettingsActivity : AppCompatActivity() {
         val lingue = listOf("en" to "English", "it" to "Italiano")
         // La riga mostra la lingua che la schermata sta davvero usando, anche quando nessuno
         // l'ha scelta e viene dal sistema: non c'e' una seconda copia salvata che possa smentirla.
-        binding.languageValue.text = lingue.first { it.first == LocaleHelper.currentLanguage(this) }.second
+        // Su un telefono in una terza lingua i testi sono quelli inglesi (values/): la riga dice inglese.
+        binding.languageValue.text = (lingue.firstOrNull { it.first == LocaleHelper.currentLanguage(this) } ?: lingue.first()).second
 
         binding.languageRow.setOnClickListener {
             val corrente = lingue.indexOfFirst { it.first == LocaleHelper.currentLanguage(this) }
@@ -262,8 +279,9 @@ class MatchSettingsActivity : AppCompatActivity() {
             binding.sportValue.text = sportLabel(this, sportId)
             binding.sportRulesText.text = sportRulesLine(this, sportId, viewModel.deuceRule.value)
             // Il 40-40 esiste solo negli sport con racchetta.
-            binding.deuceRuleLayout.visibility =
-                if (SportRegistry.byId(sportId) is RacketRules) android.view.View.VISIBLE else android.view.View.GONE
+            val conIlQuaranta = if (SportRegistry.byId(sportId) is RacketRules) android.view.View.VISIBLE else android.view.View.GONE
+            binding.deuceRuleLayout.visibility = conIlQuaranta
+            binding.deuceRuleDivider.visibility = conIlQuaranta
             // Le stesse capacita' che la schermata principale usa per spegnere il cronometro:
             // nel padel non c'e' un portiere da cambiare, quindi non c'e' niente da impostare.
             // Prima il campo restava li' a chiedere un numero che nessuno avrebbe mai usato.

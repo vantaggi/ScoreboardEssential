@@ -38,3 +38,11 @@
 
 # WearableListenerService subclasses are instantiated by the framework
 -keep class * extends com.google.android.gms.wearable.WearableListenerService { *; }
+
+# Nella release non restano i messaggi di diagnosi: qualcuno cita i nomi dei dispositivi collegati.
+# Avvisi ed errori (w, e) restano, e non contengono nomi di giocatori ne' di squadre.
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}

@@ -64,6 +64,23 @@ class FoglioPrimaLaPartitaTest {
         }
     }
 
+    /** La prima versione di Google Play non ha le Statistiche: spariscono la riga e la sua linea, non resta una doppia linea. */
+    @Test
+    fun `senza funzioni extra la riga Statistiche non c'e'`() {
+        val foglio = gonfiaIlFoglio()
+        FunzioniExtra.attive = false
+        try {
+            mostraLeStatistiche(foglio)
+        } finally {
+            FunzioniExtra.attive = true
+        }
+        assertEquals(View.GONE, foglio.findViewById<View>(R.id.statistics_button).visibility)
+        assertEquals(View.GONE, foglio.findViewById<View>(R.id.statistics_divider).visibility)
+
+        mostraLeStatistiche(foglio)
+        assertEquals(View.VISIBLE, foglio.findViewById<View>(R.id.statistics_button).visibility)
+    }
+
     @Test
     fun `fine partita e' l'unico primario e sta sopra i posti dell'app`() {
         val foglio = gonfiaIlFoglio()

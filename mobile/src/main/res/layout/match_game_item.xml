@@ -10,7 +10,6 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:paddingVertical="@dimen/space_8"
-    android:paddingHorizontal="@dimen/space_8"
     android:minHeight="40dp"
     android:screenReaderFocusable="true">
 
@@ -18,8 +17,7 @@
         android:id="@+id/team_indicator"
         android:layout_width="4dp"
         android:layout_height="match_parent"
-        android:layout_marginStart="@dimen/space_16"
-        android:layout_marginEnd="@dimen/space_12"
+        android:layout_marginEnd="@dimen/space_8"
         android:importantForAccessibility="no"
         android:visibility="gone" />
 
@@ -27,7 +25,6 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:layout_marginEnd="@dimen/space_8"
         android:orientation="vertical">
 
         <TextView

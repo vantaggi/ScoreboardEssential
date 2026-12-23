@@ -229,6 +229,7 @@
                 android:textAppearance="@style/TextAppearance.App.Caption" />
 
             <LinearLayout
+                android:id="@+id/rosters_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:baselineAligned="false"
@@ -258,6 +259,7 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/add_team1_player_button"
                         style="@style/Widget.App.Button.Text"
+                        android:gravity="start|center_vertical"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/space_8"
@@ -288,6 +290,7 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/add_team2_player_button"
                         style="@style/Widget.App.Button.Text"
+                        android:gravity="start|center_vertical"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/space_8"
@@ -323,6 +326,7 @@
                 android:textAppearance="@style/TextAppearance.App.Caption" />
 
             <LinearLayout
+                android:id="@+id/pairs_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:baselineAligned="false"
@@ -350,11 +354,14 @@
                         android:gravity="center_vertical"
                         android:minHeight="@dimen/space_48"
                         android:orientation="horizontal"
+                        android:paddingVertical="@dimen/space_4"
                         android:screenReaderFocusable="true">
 
                         <TextView
-                            android:layout_width="24dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_12"
+                            android:layout_marginEnd="@dimen/space_8"
                             android:importantForAccessibility="no"
                             android:text="@string/pair_place_1"
                             android:textAppearance="@style/TextAppearance.App.Caption" />
@@ -366,7 +373,7 @@
                             android:layout_weight="1"
                             android:ellipsize="end"
                             android:importantForAccessibility="no"
-                            android:maxLines="1"
+                            android:maxLines="2"
                             android:textAppearance="@style/TextAppearance.App.RowTitle" />
                     </LinearLayout>
 
@@ -377,11 +384,14 @@
                         android:gravity="center_vertical"
                         android:minHeight="@dimen/space_48"
                         android:orientation="horizontal"
+                        android:paddingVertical="@dimen/space_4"
                         android:screenReaderFocusable="true">
 
                         <TextView
-                            android:layout_width="24dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_12"
+                            android:layout_marginEnd="@dimen/space_8"
                             android:importantForAccessibility="no"
                             android:text="@string/pair_place_2"
                             android:textAppearance="@style/TextAppearance.App.Caption" />
@@ -393,7 +403,7 @@
                             android:layout_weight="1"
                             android:ellipsize="end"
                             android:importantForAccessibility="no"
-                            android:maxLines="1"
+                            android:maxLines="2"
                             android:textAppearance="@style/TextAppearance.App.RowTitle" />
                     </LinearLayout>
 
@@ -432,11 +442,14 @@
                         android:gravity="center_vertical"
                         android:minHeight="@dimen/space_48"
                         android:orientation="horizontal"
+                        android:paddingVertical="@dimen/space_4"
                         android:screenReaderFocusable="true">
 
                         <TextView
-                            android:layout_width="24dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_12"
+                            android:layout_marginEnd="@dimen/space_8"
                             android:importantForAccessibility="no"
                             android:text="@string/pair_place_1"
                             android:textAppearance="@style/TextAppearance.App.Caption" />
@@ -448,7 +461,7 @@
                             android:layout_weight="1"
                             android:ellipsize="end"
                             android:importantForAccessibility="no"
-                            android:maxLines="1"
+                            android:maxLines="2"
                             android:textAppearance="@style/TextAppearance.App.RowTitle" />
                     </LinearLayout>
 
@@ -459,11 +472,14 @@
                         android:gravity="center_vertical"
                         android:minHeight="@dimen/space_48"
                         android:orientation="horizontal"
+                        android:paddingVertical="@dimen/space_4"
                         android:screenReaderFocusable="true">
 
                         <TextView
-                            android:layout_width="24dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_12"
+                            android:layout_marginEnd="@dimen/space_8"
                             android:importantForAccessibility="no"
                             android:text="@string/pair_place_2"
                             android:textAppearance="@style/TextAppearance.App.Caption" />
@@ -475,7 +491,7 @@
                             android:layout_weight="1"
                             android:ellipsize="end"
                             android:importantForAccessibility="no"
-                            android:maxLines="1"
+                            android:maxLines="2"
                             android:textAppearance="@style/TextAppearance.App.RowTitle" />
                     </LinearLayout>
 
@@ -561,7 +577,7 @@
                 android:text="@string/label_formations"
                 android:textAppearance="@style/TextAppearance.App.Caption" />
 
-            <!-- Le due formazioni affiancate; col testo grande una sotto l'altra (disponiLeFormazioni). -->
+            <!-- Le due formazioni affiancate; col testo grande una sotto l'altra (impilaLeSquadre). -->
             <LinearLayout
                 android:id="@+id/formations_row"
                 android:layout_width="match_parent"
@@ -735,6 +751,7 @@
                 </LinearLayout>
 
                 <View
+                    android:id="@+id/statistics_divider"
                     style="@style/Widget.App.RowDivider"
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/border_width"
