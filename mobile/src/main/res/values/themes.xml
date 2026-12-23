@@ -31,6 +31,7 @@
         <item name="colorTextSecondary">@color/text_secondary_standard</item>
         <item name="colorTextDisabled">@color/text_disabled_standard</item>
         <item name="colorOnAccent">@color/on_accent_standard</item>
+        <item name="colorStatusSuccess">@color/status_success_standard</item>
         <item name="colorStatusWarning">@color/status_warning_standard</item>
         <item name="colorStatusError">@color/status_error_standard</item>
         <item name="colorStatusInfo">@color/status_info_standard</item>
@@ -43,6 +44,11 @@
         <item name="colorAccentDefault">@color/accent_default_standard</item>
         <item name="colorBackgroundWatch">@color/background_watch_standard</item>
         <item name="colorTextOnWatch">@color/text_on_watch_standard</item>
+        <!-- I cartelli: fogli neri nel tema scuro, pieni del colore nel chiaro (ThemeOverlay.App.Chiaro). -->
+        <item name="colorFoglio">@color/foglio_standard</item>
+        <item name="cartelliPieni">false</item>
+        <item name="bordoDelFoglio">0dp</item>
+        <item name="temaDelGioco">@style/ThemeOverlay.App.Gioco</item>
         <!--
             Colori di Padel Elite (DESIGN.md, pista "Coerenza con Padel Elite", G-0). Il lime e' l'unico
             accento: sopra il lime il testo e' il fondo #0D0D0F (14,9:1), mai il bianco (1,3:1). Il ciano
@@ -251,6 +257,7 @@
         <item name="colorTextSecondary">@color/text_secondary_chiaro</item>
         <item name="colorTextDisabled">@color/text_disabled_chiaro</item>
         <item name="colorOnAccent">@color/on_accent_chiaro</item>
+        <item name="colorStatusSuccess">@color/status_success_chiaro</item>
         <item name="colorStatusWarning">@color/status_warning_chiaro</item>
         <item name="colorStatusError">@color/status_error_chiaro</item>
         <item name="colorStatusInfo">@color/status_info_chiaro</item>
@@ -263,6 +270,8 @@
         <item name="colorAccentDefault">@color/accent_default_chiaro</item>
         <item name="colorBackgroundWatch">@color/background_watch_chiaro</item>
         <item name="colorTextOnWatch">@color/text_on_watch_chiaro</item>
+        <item name="colorFoglio">@color/foglio_chiaro</item>
+        <item name="cartelliPieni">true</item>
         <!-- I colori del framework che la base scura fissa chiari: senza questi i campi scrivono bianco su bianco. -->
         <item name="android:textColorPrimary">?attr/colorTextPrimary</item>
         <item name="android:textColorSecondary">?attr/colorTextSecondary</item>
@@ -296,6 +305,7 @@
         <item name="colorTextSecondary">@color/text_secondary_alto_contrasto</item>
         <item name="colorTextDisabled">@color/text_disabled_alto_contrasto</item>
         <item name="colorOnAccent">@color/on_accent_alto_contrasto</item>
+        <item name="colorStatusSuccess">@color/status_success_alto_contrasto</item>
         <item name="colorStatusWarning">@color/status_warning_alto_contrasto</item>
         <item name="colorStatusError">@color/status_error_alto_contrasto</item>
         <item name="colorStatusInfo">@color/status_info_alto_contrasto</item>
@@ -305,7 +315,35 @@
         <item name="colorStatusInfoSubtle">@color/status_info_subtle_alto_contrasto</item>
         <item name="colorStatePressed">@color/state_pressed_alto_contrasto</item>
         <item name="colorFocusRing">@color/focus_ring_alto_contrasto</item>
+        <item name="colorFoglio">@color/foglio_alto_contrasto</item>
+        <item name="bordoDelFoglio">@dimen/bordo_del_foglio_alto_contrasto</item>
+        <!-- Il gioco e' gia' sul nero e coi colori dell'alto contrasto: niente overlay del tema scuro. -->
+        <item name="temaDelGioco">@style/ThemeOverlay.App.Gioco.AltoContrasto</item>
     </style>
+
+    <!--
+        La schermata di gioco sta sempre sul nero, in ogni tema: la barra e la striscia prendono i ruoli del
+        tema scuro anche quando il resto dell'app e' chiaro. Lo applica android:theme alla radice di
+        content_scoreboard_live; nel chiaro restano pieni i cartelli, che questo overlay non tocca.
+    -->
+    <style name="ThemeOverlay.App.Gioco" parent="">
+        <item name="colorBackgroundCanvas">@color/background_canvas_standard</item>
+        <item name="colorBackgroundSurface">@color/background_surface_standard</item>
+        <item name="colorBackgroundElevated">@color/background_elevated_standard</item>
+        <item name="colorBorderSubtle">@color/border_subtle_standard</item>
+        <item name="colorBorderStrong">@color/border_strong_standard</item>
+        <item name="colorTextPrimary">@color/text_primary_standard</item>
+        <item name="colorTextSecondary">@color/text_secondary_standard</item>
+        <item name="colorTextDisabled">@color/text_disabled_standard</item>
+        <item name="colorAccentDefault">@color/accent_default_standard</item>
+        <item name="colorOnAccent">@color/on_accent_standard</item>
+        <item name="colorStatusSuccess">@color/status_success_standard</item>
+        <item name="colorStatusWarning">@color/status_warning_standard</item>
+        <item name="colorStatusError">@color/status_error_standard</item>
+        <item name="colorStatePressed">@color/state_pressed_standard</item>
+        <item name="colorFocusRing">@color/focus_ring_standard</item>
+    </style>
+    <style name="ThemeOverlay.App.Gioco.AltoContrasto" parent="" />
 
 
     <!--
@@ -315,28 +353,26 @@
         hanno perso il suffisso con G-9 (il tema li cita; DisplayLarge non si usa negli strumenti).
     -->
     <style name="TextAppearance.App.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textFontWeight">600</item>
-        <item name="android:letterSpacing">0.08</item>
+        <item name="android:fontFamily">@font/anton</item>
+        <item name="android:letterSpacing">0</item>
     </style>
     <style name="TextAppearance.App.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textFontWeight">600</item>
+        <item name="android:fontFamily">@font/anton</item>
     </style>
     <style name="TextAppearance.App.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
         <item name="android:fontFamily">@font/inter</item>
     </style>
     <style name="TextAppearance.App.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium">
-        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:fontFamily">@font/anton</item>
     </style>
     <style name="TextAppearance.App.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
-        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:fontFamily">@font/anton</item>
     </style>
     <style name="TextAppearance.App.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
-        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:fontFamily">@font/anton</item>
     </style>
     <style name="TextAppearance.App.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
-        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:fontFamily">@font/anton</item>
     </style>
     <style name="TextAppearance.App.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:fontFamily">@font/inter</item>
@@ -372,6 +408,16 @@
         <item name="android:fontFamily">@font/inter</item>
         <item name="android:textFontWeight">600</item>
         <item name="android:textColor">@color/text_primary</item>
+    </style>
+    <!-- Il titolo della pagina (barra, foglio PARTITA, stati vuoti): il carattere dei cartelli. -->
+    <style name="TextAppearance.App.Titolo" parent="android:TextAppearance">
+        <item name="android:fontFamily">@font/anton</item>
+        <item name="android:textSize">32sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+    <!-- Il titolo in un dialogo o nel riquadro di una squadra. -->
+    <style name="TextAppearance.App.Titolo.Medio">
+        <item name="android:textSize">24sp</item>
     </style>
     <style name="TextAppearance.App.RowTitle" parent="TextAppearance.Material3.BodyLarge">
         <item name="android:fontFamily">@font/inter</item>
@@ -416,9 +462,7 @@
         Corpo e colore li dice la vista; un tempo piccolo chiede textFontWeight 500.
     -->
     <style name="TextAppearance.App.Punteggio" parent="android:TextAppearance">
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textFontWeight">600</item>
-        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:fontFamily">@font/anton</item>
         <item name="android:letterSpacing">0</item>
     </style>
     <!-- Il punteggio del contorno in tre misure: righe dello storico e PDF, statistiche, set. -->
@@ -457,6 +501,14 @@
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>
     </style>
+    <!-- La zona +: il fondo del cartello, tondo solo in basso. -->
+    <style name="ShapeAppearance.App.Zona" parent="ShapeAppearance.Material3.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">@dimen/foglio_raggio_alto</item>
+        <item name="cornerSizeTopRight">@dimen/foglio_raggio_alto</item>
+        <item name="cornerSizeBottomLeft">@dimen/zona_raggio_basso</item>
+        <item name="cornerSizeBottomRight">@dimen/zona_raggio_basso</item>
+    </style>
     <style name="ShapeAppearance.App.MatchSheet" parent="ShapeAppearance.Material3.LargeComponent">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSizeTopLeft">@dimen/radius_surface</item>
@@ -477,14 +529,11 @@
         faceva scendere le cifre del padel e del tennis; la spaziatura stretta le riporta in alto
         (misure in DESIGN.md, G-6).
     -->
-    <style name="TextAppearance.App.Game.Score" parent="TextAppearance.Material3.DisplayLarge">
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textFontWeight">600</item>
-        <item name="android:fontFeatureSettings">tnum</item>
+    <style name="TextAppearance.App.Game.Score" parent="android:TextAppearance">
+        <item name="android:fontFamily">@font/anton_cifre</item>
         <item name="android:textSize">@dimen/score_text_max</item>
         <item name="android:textColor">@color/text_on_watch</item>
-        <item name="android:letterSpacing">-0.02</item>
-        <item name="android:includeFontPadding">false</item>
+        <item name="android:letterSpacing">0</item>
     </style>
     <!-- Cifre tabulari: il tempo non si allarga a ogni secondo. Inter 600, come il punteggio. -->
     <style name="TextAppearance.App.Game.Clock" parent="TextAppearance.Material3.HeadlineMedium">
@@ -548,6 +597,13 @@
     <style name="TextAppearance.App.Game.Servizio" parent="TextAppearance.App.Game.Command.Fissa">
         <item name="android:textFontWeight">600</item>
         <item name="android:textColor">@color/accent_default</item>
+    </style>
+
+    <!-- Chi ha vinto, al posto delle zone + a partita finita. -->
+    <style name="TextAppearance.App.Game.Esito" parent="android:TextAppearance">
+        <item name="android:fontFamily">@font/anton</item>
+        <item name="android:textSize">36dp</item>
+        <item name="android:textColor">@color/text_primary</item>
     </style>
 
     <!-- Testo dei bottoni: Inter 600, senza maiuscolo forzato (i bottoni dicono l'azione). -->

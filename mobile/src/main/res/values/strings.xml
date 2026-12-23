@@ -47,7 +47,6 @@
     <string name="cd_score_of_team" translatable="false">%1$s, %2$s</string>
     <string name="caption_game">Game</string>
     <string name="caption_set">Set</string>
-    <string name="caption_set_game">Set · game</string>
     <string name="timer_state_running">Running</string>
     <string name="timer_state_stopped">Stopped</string>
     <string name="label_correct_minus_one" translatable="false">−1</string>
@@ -135,6 +134,8 @@
     <string name="end_part_point">point %1$s</string>
     <string name="btn_save_match">Save</string>
     <string name="bar_winner">%1$s wins · %2$s</string>
+    <string name="match_winner">%1$s wins</string>
+    <string name="new_match">New match</string>
     <string name="btn_end_match">End match</string>
     <string name="continue_action">Continue</string>
     <string name="match_saved">Match saved!</string>

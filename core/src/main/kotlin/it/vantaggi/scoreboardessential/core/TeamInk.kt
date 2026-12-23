@@ -60,6 +60,17 @@ object TeamInk {
     fun on(argb: Int): Int = if (luminance(argb) >= SOGLIA) NERO else BIANCO
 
     /**
+     * L'inchiostro delle cifre GIGANTI su un foglio pieno del colore [argb], e solo di quelle: nero solo da
+     * [SOGLIA_DELLE_CIFRE] in su. Su un rosso o un blu medi il nero vince di poco nel rapporto ma da lontano la
+     * cifra bianca si legge meglio; il testo grande chiede 3:1 (WCAG 1.4.3) e il caso peggiore qui e' 3,09:1.
+     * I testi piccoli restano su [on].
+     */
+    fun onDigits(argb: Int): Int = if (luminance(argb) >= SOGLIA_DELLE_CIFRE) NERO else BIANCO
+
+    /** La luminanza sotto cui le cifre giganti sono bianche: (1,05 / 0,34) = 3,09:1. */
+    const val SOGLIA_DELLE_CIFRE: Double = 0.29
+
+    /**
      * Il colore di squadra usato come GRAFICA (barretta, striscia) su fondo nero.
      *
      * Per la grafica basta 3:1 (WCAG 1.4.11). Se il colore li' ha gia', resta com'e': la barretta

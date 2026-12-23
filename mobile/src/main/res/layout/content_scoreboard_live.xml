@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    La colonna di gioco, a slot fissi (DESIGN.md, Gioco: colonna a slot fissi). Dall'alto: barra,
-    riga dei nomi, numeri (l'unico spazio che si allarga), dettaglio, striscia, zone +.
+    La colonna di gioco, a slot fissi (DESIGN.md, "I cartelli"). Dall'alto: barra, i due fogli appesi
+    all'asta (l'unico spazio che si allarga), striscia, zone +. Sempre sul nero, in ogni tema.
 
     Regola: durante la partita nessuna vista di questa schermata cambia misura. Le altezze sono
     fisse e le visibilita' GONE/VISIBLE le decide solo MainActivity.applyCapabilities, al cambio
     sport. Quello che cambia a partita in corso e' il contenuto (testo, colore, abilitato), mai lo
     spazio: ANNULLA si spegne invece di sparire, il pallino del servizio e' INVISIBLE e non GONE.
-    Cosi' il + sta sempre dove il dito se lo aspetta, anche senza guardare.
+    Cosi' il + sta sempre dove il dito se lo aspetta, anche senza guardare. L'unico scambio e' a partita
+    finita: le zone + lasciano lo stesso posto a chi ha vinto e a "Nuova partita".
 
-    Gli inset di sistema arrivano come padding di questa radice (MainActivity): 16dp ai lati e 8dp
-    sopra la barra di navigazione. Il colore della squadra vive solo nelle zone + e nella
-    barretta sotto il nome, mai dietro il numero.
+    Il foglio che gira (FoglioCheGira) si allarga in basso di pochi dp: per questo clipChildren e' false.
+    Gli inset di sistema arrivano come padding di questa radice (MainActivity).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -19,9 +19,11 @@
     android:id="@+id/scoreboard_live"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/background_watch"
+    android:clipChildren="false"
     android:orientation="vertical"
-    android:paddingHorizontal="@dimen/space_16"
-    android:paddingBottom="@dimen/space_8">
+    android:paddingBottom="@dimen/space_8"
+    android:theme="?attr/temaDelGioco">
 
     <!--
         Barra. Nel calcio: il tempo come pulsante (il glifo dice se corre), lo slot del portiere
@@ -41,7 +43,9 @@
         android:layout_width="match_parent"
         android:layout_height="@dimen/game_bar_height"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/space_16"
+        android:paddingEnd="@dimen/space_8">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/timer_start_button"
@@ -155,329 +159,358 @@
     </LinearLayout>
 
     <!--
-        Riga dei nomi. Il -1 sta al bordo esterno (a sinistra per la squadra 1, a destra per la 2),
-        lontano dal + che si colpisce senza guardare: negli sport a set e' GONE. Il nome apre la
-        rinomina. Sotto il nome la barretta nel colore della squadra e, prima del nome, lo slot da
-        12dp del pallino del servizio.
+        I cartelli: l'asta di ferro, i due fogli e gli anelli davanti. I fogli girano quando cambia la loro
+        faccia; asta e anelli non si muovono mai. Il disegno dei fogli lo mette MainActivity (Cartelli).
     -->
-    <LinearLayout
-        android:id="@+id/names_row"
-        android:baselineAligned="false"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/game_names_height"
-        android:orientation="horizontal">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginEnd="@dimen/space_8"
-            android:layout_weight="1"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/team1_subtract_button_card"
-                style="@style/Widget.App.Button.Secondary"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginEnd="@dimen/space_4"
-                android:insetTop="@dimen/space_4"
-                android:insetBottom="@dimen/space_4"
-                android:minWidth="48dp"
-                android:paddingHorizontal="@dimen/space_8"
-                android:text="@string/label_correct_minus_one"
-                android:textAppearance="@style/TextAppearance.App.Game.Command.Fissa"
-                app:strokeWidth="2dp"
-                tools:ignore="SpUsage" />
-
-            <LinearLayout
-                android:id="@+id/team1_name_container"
-                tools:ignore="NestedWeights"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:stateListAnimator="?attr/pressFeedback"
-                android:contentDescription="@string/cd_edit_team_1_name"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <!-- Lo slot ha sempre la larghezza di due pallini: uno o due si accendono, ma
-                         niente cambia misura a partita in corso. -->
-                    <!-- A fine game, per qualche secondo, le sigle di chi serve prendono il posto dei pallini
-                         (bozza A di chi serve): stesso posto, stesso colore del pallino. -->
-                    <FrameLayout
-                        android:id="@+id/team1_serve_slot"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/space_8"
-                        android:importantForAccessibility="no">
-
-                    <LinearLayout
-                        android:id="@+id/team1_serve_dots"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center_vertical"
-                        android:gravity="center_vertical"
-                        android:importantForAccessibility="no"
-                        android:orientation="horizontal">
-
-                        <View
-                            android:id="@+id/team1_serve_dot"
-                            android:layout_width="12dp"
-                            android:layout_height="12dp"
-                            android:background="@drawable/bg_serve_dot"
-                            android:importantForAccessibility="no"
-                            android:visibility="invisible" />
-
-                        <View
-                            android:id="@+id/team1_serve_dot_second"
-                            android:layout_width="12dp"
-                            android:layout_height="12dp"
-                            android:layout_marginStart="@dimen/space_4"
-                            android:background="@drawable/bg_serve_dot"
-                            android:importantForAccessibility="no"
-                            android:visibility="invisible" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/team1_serve_next"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center_vertical"
-                        android:importantForAccessibility="no"
-                        android:maxLines="1"
-                        android:textAppearance="@style/TextAppearance.App.Game.Servizio"
-                        android:visibility="gone"
-                        tools:text="ROS" />
-                    </FrameLayout>
-
-                    <it.vantaggi.scoreboardessential.ui.TestoCheSiStringe
-                        android:id="@+id/team1_name_textview"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        app:minimo="@dimen/game_name_text_min"
-                        app:aCapoSeNonBasta="true"
-                        app:massimoADueRighe="@dimen/game_name_two_lines_max"
-                        android:textAppearance="@style/TextAppearance.App.Game.Name.Fissa"
-                        tools:text="TEAM 1"
-                        tools:ignore="SpUsage" />
-                </LinearLayout>
-
-                <View
-                    android:id="@+id/team1_color_bar"
-                    android:layout_width="60dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="@dimen/aria_fine"
-                    android:importantForAccessibility="no" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="@dimen/space_8"
-            android:layout_weight="1"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:id="@+id/team2_name_container"
-                tools:ignore="NestedWeights"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:stateListAnimator="?attr/pressFeedback"
-                android:contentDescription="@string/cd_edit_team_2_name"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <!-- A fine game, per qualche secondo, le sigle di chi serve prendono il posto dei pallini
-                         (bozza A di chi serve): stesso posto, stesso colore del pallino. -->
-                    <FrameLayout
-                        android:id="@+id/team2_serve_slot"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/space_8"
-                        android:importantForAccessibility="no">
-
-                    <LinearLayout
-                        android:id="@+id/team2_serve_dots"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center_vertical"
-                        android:gravity="center_vertical"
-                        android:importantForAccessibility="no"
-                        android:orientation="horizontal">
-
-                        <View
-                            android:id="@+id/team2_serve_dot"
-                            android:layout_width="12dp"
-                            android:layout_height="12dp"
-                            android:background="@drawable/bg_serve_dot"
-                            android:importantForAccessibility="no"
-                            android:visibility="invisible" />
-
-                        <View
-                            android:id="@+id/team2_serve_dot_second"
-                            android:layout_width="12dp"
-                            android:layout_height="12dp"
-                            android:layout_marginStart="@dimen/space_4"
-                            android:background="@drawable/bg_serve_dot"
-                            android:importantForAccessibility="no"
-                            android:visibility="invisible" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/team2_serve_next"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center_vertical"
-                        android:importantForAccessibility="no"
-                        android:maxLines="1"
-                        android:textAppearance="@style/TextAppearance.App.Game.Servizio"
-                        android:visibility="gone"
-                        tools:text="ROS" />
-                    </FrameLayout>
-
-                    <it.vantaggi.scoreboardessential.ui.TestoCheSiStringe
-                        android:id="@+id/team2_name_textview"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        app:minimo="@dimen/game_name_text_min"
-                        app:aCapoSeNonBasta="true"
-                        app:massimoADueRighe="@dimen/game_name_two_lines_max"
-                        android:textAppearance="@style/TextAppearance.App.Game.Name.Fissa"
-                        tools:text="TEAM 2"
-                        tools:ignore="SpUsage" />
-                </LinearLayout>
-
-                <View
-                    android:id="@+id/team2_color_bar"
-                    android:layout_width="60dp"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="@dimen/aria_fine"
-                    android:importantForAccessibility="no" />
-            </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/team2_subtract_button_card"
-                style="@style/Widget.App.Button.Secondary"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginStart="@dimen/space_4"
-                android:insetTop="@dimen/space_4"
-                android:insetBottom="@dimen/space_4"
-                android:minWidth="48dp"
-                android:paddingHorizontal="@dimen/space_8"
-                android:text="@string/label_correct_minus_one"
-                android:textAppearance="@style/TextAppearance.App.Game.Command.Fissa"
-                app:strokeWidth="2dp"
-                tools:ignore="SpUsage" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!--
-        I numeri: l'unico spazio che si allarga (peso 1). Bianco su nero, dimensione FISSA per
-        tutta la partita, calcolata una volta per sport in MainActivity: niente autoSize, che
-        cambierebbe grandezza fra 1 e 15. Non sono toccabili.
-    -->
-    <LinearLayout
-        android:id="@+id/score_row"
-        android:baselineAligned="false"
+    <FrameLayout
+        android:id="@+id/tabellone"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:orientation="horizontal">
+        android:clipChildren="false">
 
-        <FrameLayout
-            android:layout_width="0dp"
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/asta_altezza"
+            android:layout_marginTop="@dimen/asta_dall_alto"
+            android:background="@color/ferro"
+            android:importantForAccessibility="no" />
+
+        <LinearLayout
+            android:id="@+id/score_row"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            tools:ignore="NestedWeights">
+            android:layout_marginHorizontal="@dimen/space_8"
+            android:layout_marginTop="@dimen/fogli_dall_alto"
+            android:baselineAligned="false"
+            android:clipChildren="false"
+            android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/team1_score_textview"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:accessibilityLiveRegion="polite"
-                android:gravity="center"
-                android:maxLines="1"
-                android:text="0"
-                android:textAppearance="@style/TextAppearance.App.Game.Score"
-                tools:ignore="HardcodedText" />
-        </FrameLayout>
+            <it.vantaggi.scoreboardessential.shared.cartelli.FoglioCheGira
+                android:id="@+id/team1_foglio"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="@dimen/space_4"
+                android:layout_weight="1"
+                app:coloreDelBordo="@color/ferro"
+                app:curvaDelGiro="@interpolator/ease_standard"
+                app:durataDelGiro="@integer/duration_flip"
+                app:ombraDelGiro="@dimen/foglio_in_volo_ombra"
+                app:spessoreDelBordo="@dimen/foglio_in_volo_bordo">
 
-        <FrameLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1">
+                <LinearLayout
+                    android:id="@+id/team1_foglio_faccia"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/team2_score_textview"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:accessibilityLiveRegion="polite"
-                android:gravity="center"
-                android:maxLines="1"
-                android:text="0"
-                android:textAppearance="@style/TextAppearance.App.Game.Score"
-                tools:ignore="HardcodedText" />
-        </FrameLayout>
-    </LinearLayout>
+                <!-- La testata: sotto gli anelli il nome (che apre la rinomina) e, al bordo esterno, il -1,
+                     lontano dal + che si colpisce senza guardare; negli sport a set il -1 e' GONE. -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/foglio_testata"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="@dimen/space_4"
+                    android:paddingTop="@dimen/foglio_testata_padding">
 
-    <!--
-        Il dettaglio, solo negli sport a set: game o set e game, sempre dal punto di vista della
-        squadra di sinistra come la schermata. GONE nel calcio, deciso in applyCapabilities.
-    -->
-    <LinearLayout
-        android:id="@+id/score_detail_container"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/game_detail_height"
-        android:gravity="center_horizontal|top"
-        android:orientation="vertical"
-        android:visibility="gone"
-        tools:visibility="visible">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/team1_subtract_button_card"
+                        style="@style/Widget.App.Button.Secondary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:insetTop="@dimen/space_4"
+                        android:insetBottom="@dimen/space_4"
+                        android:minWidth="48dp"
+                        android:paddingHorizontal="@dimen/space_8"
+                        android:text="@string/label_correct_minus_one"
+                        android:textAppearance="@style/TextAppearance.App.Game.Command.Fissa"
+                        app:backgroundTint="@android:color/transparent"
+                        app:strokeWidth="2dp"
+                        tools:ignore="SpUsage" />
 
-        <TextView
-            android:id="@+id/score_detail_value"
-            android:includeFontPadding="false"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:textAppearance="@style/TextAppearance.App.Game.Value.Fissa"
-            android:textColor="@color/text_primary"
-            tools:text="5-3"
-            tools:ignore="SpUsage" />
+                    <LinearLayout
+                        android:id="@+id/team1_name_container"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/cd_edit_team_1_name"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:stateListAnimator="?attr/pressFeedback"
+                        tools:ignore="NestedWeights">
 
-        <TextView
-            android:id="@+id/score_detail_caption"
-            android:includeFontPadding="false"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.App.Game.Caption.Fissa"
-            tools:text="GAME"
-            tools:ignore="SpUsage" />
-    </LinearLayout>
+                        <!-- Lo slot ha sempre la larghezza di due pallini: uno o due si accendono, ma niente
+                             cambia misura a partita in corso. A fine game, per qualche secondo, le sigle di
+                             chi serve prendono il loro posto (bozza A di chi serve). -->
+                        <FrameLayout
+                            android:id="@+id/team1_serve_slot"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_4"
+                            android:importantForAccessibility="no">
+
+                            <LinearLayout
+                                android:id="@+id/team1_serve_dots"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center_vertical"
+                                android:gravity="center_vertical"
+                                android:importantForAccessibility="no"
+                                android:orientation="horizontal">
+
+                                <View
+                                    android:id="@+id/team1_serve_dot"
+                                    android:layout_width="12dp"
+                                    android:layout_height="12dp"
+                                    android:background="@drawable/bg_serve_dot"
+                                    android:importantForAccessibility="no"
+                                    android:visibility="invisible" />
+
+                                <View
+                                    android:id="@+id/team1_serve_dot_second"
+                                    android:layout_width="12dp"
+                                    android:layout_height="12dp"
+                                    android:layout_marginStart="@dimen/space_4"
+                                    android:background="@drawable/bg_serve_dot"
+                                    android:importantForAccessibility="no"
+                                    android:visibility="invisible" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/team1_serve_next"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center_vertical"
+                                android:importantForAccessibility="no"
+                                android:maxLines="1"
+                                android:textAppearance="@style/TextAppearance.App.Game.Servizio"
+                                android:visibility="gone"
+                                tools:text="ROS" />
+                        </FrameLayout>
+
+                        <it.vantaggi.scoreboardessential.ui.TestoCheSiStringe
+                            android:id="@+id/team1_name_textview"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:textAppearance="@style/TextAppearance.App.Game.Name.Fissa"
+                            app:aCapoSeNonBasta="true"
+                            app:massimoADueRighe="@dimen/game_name_two_lines_max"
+                            app:minimo="@dimen/game_name_text_min"
+                            tools:ignore="SpUsage"
+                            tools:text="TEAM 1" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- La cifra: dimensione FISSA per tutta la partita, calcolata una volta per sport in
+                     MainActivity: niente autoSize, che cambierebbe grandezza fra 1 e 15. Non si tocca. -->
+                <FrameLayout
+                    android:id="@+id/team1_score_box"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1">
+
+                    <TextView
+                        android:id="@+id/team1_score_textview"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:accessibilityLiveRegion="polite"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:text="0"
+                        android:textAppearance="@style/TextAppearance.App.Game.Score"
+                        tools:ignore="HardcodedText" />
+                </FrameLayout>
+
+                <!-- Game e set di questo lato, solo negli sport a set; GONE nel calcio (applyCapabilities). -->
+                <TextView
+                    android:id="@+id/team1_detail_textview"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/foglio_dettaglio"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:paddingBottom="@dimen/space_8"
+                    android:textAppearance="@style/TextAppearance.App.Game.Command.Fissa"
+                    android:visibility="gone"
+                    tools:ignore="SpUsage"
+                    tools:text="Set 1  Game 3"
+                    tools:visibility="visible" />
+                </LinearLayout>
+            </it.vantaggi.scoreboardessential.shared.cartelli.FoglioCheGira>
+
+            <it.vantaggi.scoreboardessential.shared.cartelli.FoglioCheGira
+                android:id="@+id/team2_foglio"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/space_4"
+                android:layout_weight="1"
+                app:coloreDelBordo="@color/ferro"
+                app:curvaDelGiro="@interpolator/ease_standard"
+                app:durataDelGiro="@integer/duration_flip"
+                app:ombraDelGiro="@dimen/foglio_in_volo_ombra"
+                app:spessoreDelBordo="@dimen/foglio_in_volo_bordo">
+
+                <LinearLayout
+                    android:id="@+id/team2_foglio_faccia"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical">
+
+                <!-- La testata: sotto gli anelli il nome (che apre la rinomina) e, al bordo esterno, il -1,
+                     lontano dal + che si colpisce senza guardare; negli sport a set il -1 e' GONE. -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/foglio_testata"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="@dimen/space_4"
+                    android:paddingTop="@dimen/foglio_testata_padding">
+
+                    <LinearLayout
+                        android:id="@+id/team2_name_container"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/cd_edit_team_2_name"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:stateListAnimator="?attr/pressFeedback"
+                        tools:ignore="NestedWeights">
+
+                        <!-- Lo slot ha sempre la larghezza di due pallini: uno o due si accendono, ma niente
+                             cambia misura a partita in corso. A fine game, per qualche secondo, le sigle di
+                             chi serve prendono il loro posto (bozza A di chi serve). -->
+                        <FrameLayout
+                            android:id="@+id/team2_serve_slot"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/space_4"
+                            android:importantForAccessibility="no">
+
+                            <LinearLayout
+                                android:id="@+id/team2_serve_dots"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center_vertical"
+                                android:gravity="center_vertical"
+                                android:importantForAccessibility="no"
+                                android:orientation="horizontal">
+
+                                <View
+                                    android:id="@+id/team2_serve_dot"
+                                    android:layout_width="12dp"
+                                    android:layout_height="12dp"
+                                    android:background="@drawable/bg_serve_dot"
+                                    android:importantForAccessibility="no"
+                                    android:visibility="invisible" />
+
+                                <View
+                                    android:id="@+id/team2_serve_dot_second"
+                                    android:layout_width="12dp"
+                                    android:layout_height="12dp"
+                                    android:layout_marginStart="@dimen/space_4"
+                                    android:background="@drawable/bg_serve_dot"
+                                    android:importantForAccessibility="no"
+                                    android:visibility="invisible" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/team2_serve_next"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center_vertical"
+                                android:importantForAccessibility="no"
+                                android:maxLines="1"
+                                android:textAppearance="@style/TextAppearance.App.Game.Servizio"
+                                android:visibility="gone"
+                                tools:text="ROS" />
+                        </FrameLayout>
+
+                        <it.vantaggi.scoreboardessential.ui.TestoCheSiStringe
+                            android:id="@+id/team2_name_textview"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:textAppearance="@style/TextAppearance.App.Game.Name.Fissa"
+                            app:aCapoSeNonBasta="true"
+                            app:massimoADueRighe="@dimen/game_name_two_lines_max"
+                            app:minimo="@dimen/game_name_text_min"
+                            tools:ignore="SpUsage"
+                            tools:text="TEAM 2" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/team2_subtract_button_card"
+                        style="@style/Widget.App.Button.Secondary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:insetTop="@dimen/space_4"
+                        android:insetBottom="@dimen/space_4"
+                        android:minWidth="48dp"
+                        android:paddingHorizontal="@dimen/space_8"
+                        android:text="@string/label_correct_minus_one"
+                        android:textAppearance="@style/TextAppearance.App.Game.Command.Fissa"
+                        app:backgroundTint="@android:color/transparent"
+                        app:strokeWidth="2dp"
+                        tools:ignore="SpUsage" />
+                </LinearLayout>
+
+                <!-- La cifra: dimensione FISSA per tutta la partita, calcolata una volta per sport in
+                     MainActivity: niente autoSize, che cambierebbe grandezza fra 1 e 15. Non si tocca. -->
+                <FrameLayout
+                    android:id="@+id/team2_score_box"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1">
+
+                    <TextView
+                        android:id="@+id/team2_score_textview"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:accessibilityLiveRegion="polite"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:text="0"
+                        android:textAppearance="@style/TextAppearance.App.Game.Score"
+                        tools:ignore="HardcodedText" />
+                </FrameLayout>
+
+                <!-- Game e set di questo lato, solo negli sport a set; GONE nel calcio (applyCapabilities). -->
+                <TextView
+                    android:id="@+id/team2_detail_textview"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/foglio_dettaglio"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:paddingBottom="@dimen/space_8"
+                    android:textAppearance="@style/TextAppearance.App.Game.Command.Fissa"
+                    android:visibility="gone"
+                    tools:ignore="SpUsage"
+                    tools:text="Set 1  Game 3"
+                    tools:visibility="visible" />
+                </LinearLayout>
+            </it.vantaggi.scoreboardessential.shared.cartelli.FoglioCheGira>
+        </LinearLayout>
+
+        <it.vantaggi.scoreboardessential.cartelli.AnelliView
+            android:id="@+id/anelli"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/anelli_altezza"
+            android:layout_marginHorizontal="@dimen/space_8"
+            android:layout_marginTop="@dimen/anelli_dall_alto"
+            app:coloreDegliAnelli="@color/anelli_del_gioco"
+            app:fogli="2"
+            app:staccoFraIFogli="@dimen/space_8" />
+    </FrameLayout>
 
     <!--
         La striscia dell'ultima azione. Cambia il testo, mai l'altezza: ANNULLA si spegne quando non
@@ -490,12 +523,11 @@
         android:id="@+id/last_action_strip"
         android:layout_width="match_parent"
         android:layout_height="@dimen/game_strip_height"
-        android:background="@drawable/bg_strip"
         android:stateListAnimator="?attr/pressFeedback"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="@dimen/space_16"
-        android:paddingEnd="0dp">
+        android:paddingEnd="@dimen/space_8">
 
         <it.vantaggi.scoreboardessential.ui.TestoCheSiStringe
             android:id="@+id/last_action_text"
@@ -532,86 +564,103 @@
             tools:ignore="SpUsage" />
     </LinearLayout>
 
-    <Space
-        android:layout_width="match_parent"
-        android:layout_height="8dp" />
-
     <!--
-        Le zone +: il bersaglio primario, nella fascia che il pollice raggiunge senza cambiare
-        presa. Il colore, il glifo e lo stroke li imposta MainActivity dal colore della squadra
-        (TeamInk); 16dp di stacco neutro al centro.
+        Le zone +: il bersaglio primario, nella fascia che il pollice raggiunge senza cambiare presa. Colore
+        e glifo li imposta MainActivity dal colore della squadra. A partita finita, nello stesso posto, chi ha
+        vinto e "Nuova partita".
     -->
-    <LinearLayout
-        android:id="@+id/zones_row"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="@dimen/game_zone_height"
-        android:orientation="horizontal">
+        android:layout_marginHorizontal="@dimen/space_8">
 
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/team1_add_button_card"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:id="@+id/zones_row"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginEnd="@dimen/space_8"
-            android:layout_weight="1"
-            android:clickable="true"
-            android:contentDescription="@string/cd_increase_team_1"
-            android:focusable="true"
-            android:stateListAnimator="?attr/pressFeedback"
-            app:cardBackgroundColor="@color/team_side_1"
-            app:cardElevation="0dp"
-            app:shapeAppearance="@style/ShapeAppearance.App.Control"
-            app:strokeColor="@color/text_primary"
-            app:strokeWidth="0dp">
+            android:orientation="horizontal">
 
-            <ImageView
-                android:id="@+id/team1_plus_icon"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_add" />
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/team1_add_button_card"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="@dimen/space_4"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:contentDescription="@string/cd_increase_team_1"
+                android:focusable="true"
+                android:stateListAnimator="?attr/pressFeedback"
+                app:cardBackgroundColor="@color/team_side_1"
+                app:cardElevation="0dp"
+                app:rippleColor="@android:color/transparent"
+                app:shapeAppearance="@style/ShapeAppearance.App.Zona"
+                app:strokeWidth="0dp">
 
-            <!-- A partita finita la zona si spegne e questa barra porta il colore della squadra. -->
-            <View
-                android:id="@+id/team1_zone_bar"
-                android:layout_width="match_parent"
-                android:layout_height="4dp"
-                android:layout_gravity="bottom"
-                android:alpha="0"
-                android:importantForAccessibility="no" />
-        </com.google.android.material.card.MaterialCardView>
+                <ImageView
+                    android:id="@+id/team1_plus_icon"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_add" />
+            </com.google.android.material.card.MaterialCardView>
 
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/team2_add_button_card"
-            android:layout_width="0dp"
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/team2_add_button_card"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/space_4"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:contentDescription="@string/cd_increase_team_2"
+                android:focusable="true"
+                android:stateListAnimator="?attr/pressFeedback"
+                app:cardBackgroundColor="@color/team_side_2"
+                app:cardElevation="0dp"
+                app:rippleColor="@android:color/transparent"
+                app:shapeAppearance="@style/ShapeAppearance.App.Zona"
+                app:strokeWidth="0dp">
+
+                <ImageView
+                    android:id="@+id/team2_plus_icon"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_add" />
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/esito"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginStart="@dimen/space_8"
-            android:layout_weight="1"
-            android:clickable="true"
-            android:contentDescription="@string/cd_increase_team_2"
-            android:focusable="true"
-            android:stateListAnimator="?attr/pressFeedback"
-            app:cardBackgroundColor="@color/team_side_2"
-            app:cardElevation="0dp"
-            app:shapeAppearance="@style/ShapeAppearance.App.Control"
-            app:strokeColor="@color/text_primary"
-            app:strokeWidth="0dp">
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/space_8"
+            android:visibility="invisible">
 
-            <ImageView
-                android:id="@+id/team2_plus_icon"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_add" />
-
-            <View
-                android:id="@+id/team2_zone_bar"
+            <it.vantaggi.scoreboardessential.ui.TestoCheSiStringe
+                android:id="@+id/esito_titolo"
                 android:layout_width="match_parent"
-                android:layout_height="4dp"
-                android:layout_gravity="bottom"
-                android:alpha="0"
-                android:importantForAccessibility="no" />
-        </com.google.android.material.card.MaterialCardView>
-    </LinearLayout>
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.App.Game.Esito"
+                app:minimo="@dimen/esito_text_min"
+                tools:ignore="SpUsage"
+                tools:text="Vince ROS/BIA" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/new_match_button"
+                style="@style/Widget.App.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="@string/new_match" />
+        </LinearLayout>
+    </FrameLayout>
 </LinearLayout>

@@ -13,6 +13,7 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.room.Room
+import androidx.test.platform.app.InstrumentationRegistry
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.database.AppDatabase
 import it.vantaggi.scoreboardessential.database.Player
@@ -20,6 +21,7 @@ import it.vantaggi.scoreboardessential.database.PlayerWithRoles
 import it.vantaggi.scoreboardessential.database.Role
 import it.vantaggi.scoreboardessential.padelelite.PadelEliteConfig
 import it.vantaggi.scoreboardessential.service.MatchTimerService
+import it.vantaggi.scoreboardessential.shared.cartelli.FoglioCheGira
 import it.vantaggi.scoreboardessential.ui.scegliDaElenco
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -298,5 +300,41 @@ class PartitaASchermoTest {
 
         assertEquals("il contenuto comincia sotto la barra", barra, foglio.paddingTop)
         assertTrue("e ci resta anche scorrendo", foglio.clipToPadding)
+    }
+
+    private fun fogli(activity: MainActivity) =
+        activity.findViewById<FoglioCheGira>(R.id.team1_foglio) to activity.findViewById<FoglioCheGira>(R.id.team2_foglio)
+
+    /**
+     * Rosso se un punto gira il foglio sbagliato o tutti e due, se il nome fa girare un foglio, se si gira
+     * rientrando nell'app o se uscendo resta un giro a meta'.
+     */
+    @Test
+    fun `un punto gira solo il suo foglio, e aprire o rinominare non gira niente`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        val (uno, due) = fogli(activity)
+        val looper = shadowOf(Looper.getMainLooper())
+        assertEquals("aprendo la partita non gira niente", 0 to 0, uno.giriPartiti to due.giriPartiti)
+        InstrumentationRegistry.getInstrumentation().callActivityOnStop(activity)
+        InstrumentationRegistry.getInstrumentation().callActivityOnStart(activity)
+        viewModel.addScore(1)
+        looper.idle()
+        assertEquals("nel primo mezzo secondo no", 0, uno.giriPartiti)
+        looper.idleFor(Duration.ofSeconds(1))
+
+        viewModel.addScore(1)
+        looper.idle()
+        assertEquals(1 to 0, uno.giriPartiti to due.giriPartiti)
+        viewModel.addScore(2)
+        looper.idle()
+        assertEquals(1 to 1, uno.giriPartiti to due.giriPartiti)
+        activity.findViewById<View>(R.id.team2_subtract_button_card).performClick()
+        looper.idle()
+        assertEquals("il -1 gira il suo", 1 to 2, uno.giriPartiti to due.giriPartiti)
+        viewModel.setTeam1Name("Leoni")
+        looper.idle()
+        assertEquals("il nome non e' un punto", 1 to 2, uno.giriPartiti to due.giriPartiti)
+        assertEquals("2", activity.findViewById<TextView>(R.id.team1_score_textview).text.toString())
+        assertEquals("0", activity.findViewById<TextView>(R.id.team2_score_textview).text.toString())
     }
 }

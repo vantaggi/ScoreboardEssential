@@ -17,6 +17,7 @@
     <attr name="colorTextSecondary" format="color" />
     <attr name="colorTextDisabled" format="color" />
     <attr name="colorOnAccent" format="color" />
+    <attr name="colorStatusSuccess" format="color" />
     <attr name="colorStatusWarning" format="color" />
     <attr name="colorStatusError" format="color" />
     <attr name="colorStatusInfo" format="color" />
@@ -31,6 +32,16 @@
     <!-- Il fondo e l'inchiostro del gioco: nero e bianco nel tema scuro, bianco e quasi nero nel chiaro. -->
     <attr name="colorBackgroundWatch" format="color" />
     <attr name="colorTextOnWatch" format="color" />
+    <!--
+        I cartelli (DESIGN.md, "I cartelli"). colorFoglio e' il foglio nero del tema scuro e dell'alto
+        contrasto; con cartelliPieni il foglio e' tutto del colore della squadra e colorFoglio resta per chi
+        ha perso. bordoDelFoglio e' il contorno dei fogli: zero, tranne nell'alto contrasto. temaDelGioco e'
+        l'overlay della schermata di gioco, sempre su nero.
+    -->
+    <attr name="colorFoglio" format="color" />
+    <attr name="cartelliPieni" format="boolean" />
+    <attr name="bordoDelFoglio" format="dimension" />
+    <attr name="temaDelGioco" format="reference" />
 
     <!--
         Lo stato vuoto (G-4): che cosa e' vuoto, perche', che fare. L'azione e' facoltativa, ma una
@@ -48,5 +59,11 @@
         <attr name="minimo" format="dimension" />
         <attr name="aCapoSeNonBasta" format="boolean" />
         <attr name="massimoADueRighe" format="dimension" />
+    </declare-styleable>
+    <!-- Gli anelli dei fogli (cartelli/AnelliView.kt): quanti fogli stanno affiancati e con che stacco. -->
+    <declare-styleable name="AnelliView">
+        <attr name="fogli" format="integer" />
+        <attr name="staccoFraIFogli" format="dimension" />
+        <attr name="coloreDegliAnelli" format="color" />
     </declare-styleable>
 </resources>

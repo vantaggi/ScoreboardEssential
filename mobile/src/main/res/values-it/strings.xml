@@ -45,7 +45,6 @@
     <string name="cd_serving_second_player">%1$s al servizio, secondo giocatore</string>
     <string name="caption_game">Game</string>
     <string name="caption_set">Set</string>
-    <string name="caption_set_game">Set · game</string>
     <string name="timer_state_running">In corso</string>
     <string name="timer_state_stopped">Fermo</string>
 
@@ -133,6 +132,8 @@
     <string name="end_part_point">punto %1$s</string>
     <string name="btn_save_match">Salva</string>
     <string name="bar_winner">Vince %1$s · %2$s</string>
+    <string name="match_winner">Vince %1$s</string>
+    <string name="new_match">Nuova partita</string>
     <string name="btn_end_match">Termina la partita</string>
     <string name="continue_action">Continua</string>
     <string name="match_saved">Partita salvata!</string>

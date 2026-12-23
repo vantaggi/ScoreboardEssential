@@ -15,7 +15,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.style.ForegroundColorSpan
+import android.text.style.AbsoluteSizeSpan
 import android.text.style.TypefaceSpan
 import android.util.Log
 import android.util.TypedValue
@@ -45,11 +45,12 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.checkbox.MaterialCheckBox
-import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.snackbar.Snackbar
+import it.vantaggi.scoreboardessential.cartelli.Cartelli
 import it.vantaggi.scoreboardessential.core.ClockMode
+import it.vantaggi.scoreboardessential.core.DettaglioDelLato
 import it.vantaggi.scoreboardessential.core.EtichettaSquadra
 import it.vantaggi.scoreboardessential.core.ExportResult
 import it.vantaggi.scoreboardessential.core.MatchSummarizer
@@ -58,10 +59,14 @@ import it.vantaggi.scoreboardessential.core.ScoreDisplay
 import it.vantaggi.scoreboardessential.core.ScoringEvent
 import it.vantaggi.scoreboardessential.core.SportCapabilities
 import it.vantaggi.scoreboardessential.core.SportRegistry
+import it.vantaggi.scoreboardessential.core.TabelloneInParole
 import it.vantaggi.scoreboardessential.core.TeamInk
+import it.vantaggi.scoreboardessential.core.VersoDelFoglio
+import it.vantaggi.scoreboardessential.core.dettaglioDelLato
 import it.vantaggi.scoreboardessential.core.indiceDiChiServe
 import it.vantaggi.scoreboardessential.core.siglaDiChiServe
 import it.vantaggi.scoreboardessential.core.sigleDelleCoppie
+import it.vantaggi.scoreboardessential.core.versoDelFoglio
 import it.vantaggi.scoreboardessential.database.PlayerWithRoles
 import it.vantaggi.scoreboardessential.domain.models.Formation
 import it.vantaggi.scoreboardessential.domain.models.MatchEvent
@@ -75,6 +80,7 @@ import it.vantaggi.scoreboardessential.padelelite.SceltaDallaDashboard
 import it.vantaggi.scoreboardessential.padelelite.VoceDellaScelta
 import it.vantaggi.scoreboardessential.padelelite.direttaLook
 import it.vantaggi.scoreboardessential.shared.HapticFeedbackManager
+import it.vantaggi.scoreboardessential.shared.cartelli.FoglioCheGira
 import it.vantaggi.scoreboardessential.ui.InsetDividerDecoration
 import it.vantaggi.scoreboardessential.ui.MatchSettingsActivity
 import it.vantaggi.scoreboardessential.ui.onboarding.OnboardingActivity
@@ -84,7 +90,6 @@ import it.vantaggi.scoreboardessential.utils.ExportBlocked
 import it.vantaggi.scoreboardessential.utils.MatchExportUtils
 import it.vantaggi.scoreboardessential.utils.MatchReportUtils
 import it.vantaggi.scoreboardessential.utils.MovimentoRidotto
-import it.vantaggi.scoreboardessential.utils.NumberRoll
 import it.vantaggi.scoreboardessential.utils.TimeUtils
 import it.vantaggi.scoreboardessential.utils.enableEdgeToEdgeConAspetto
 import it.vantaggi.scoreboardessential.utils.etichettaConBarretta
@@ -112,9 +117,6 @@ private const val TOKEN_PIU_LARGO_RACCHETTA = "AV"
 // La dimensione a cui si misura il token; il risultato si scala linearmente.
 private const val PROVA_DI_MISURA = 100f
 
-// Nel dettaglio dei set il separatore fra set chiusi e game correnti ("6-4 · 3-2"): con lui la didascalia e' SET · GAME.
-private const val SEPARATORE_SET_GAME = " · "
-
 // Dalla scala dei caratteri in su le due formazioni del foglio vanno una sotto l'altra.
 private const val SCALA_SQUADRE_IMPILATE = 1.5f
 
@@ -135,31 +137,11 @@ internal fun larghezzaMinimaDelTempo(pulsante: MaterialButton): Int {
     return testo + pulsante.paddingLeft + pulsante.paddingRight + pulsante.iconSize + pulsante.iconPadding
 }
 
-/**
- * La didascalia del dettaglio sotto i numeri, o null se non c'e' niente da dire. A partita finita
- * non ci sono game correnti e il dettaglio contiene solo i set chiusi: e' SET, anche se senza il
- * separatore fra set e game.
- */
-@StringRes
-internal fun didascaliaDelDettaglio(
-    testo: String?,
-    partitaFinita: Boolean,
-): Int? =
-    when {
-        testo.isNullOrEmpty() -> null
-        partitaFinita -> R.string.caption_set
-        testo.contains(SEPARATORE_SET_GAME) -> R.string.caption_set_game
-        else -> R.string.caption_game
-    }
-
 // Il secondo argomento di VibrationEffect.createWaveform: -1 e' "suona una volta e basta".
 private const val NON_RIPETERE = -1
 
-// Lo stroke della zona + scura sul nero, in dp.
-private const val STROKE_ZONA_DP = 2
-
-// Sotto questo contrasto contro il nero il colore di squadra e' grafica troppo debole: la zona + prende lo stroke.
-private const val CONTRASTO_MINIMO_GRAFICA = 3.0
+// Rientrando nell'app il numero e' gia' giusto: i fogli non girano per i primi momenti, come al polso.
+private const val GUARDIA_DEL_RIENTRO_MS = 500L
 
 class MainActivity :
     AppCompatActivity(),
@@ -171,8 +153,6 @@ class MainActivity :
     // Core view references
     private lateinit var team1ScoreTextView: TextView
     private lateinit var team2ScoreTextView: TextView
-    private lateinit var scoreDetailValue: TextView
-    private lateinit var scoreDetailCaption: TextView
     private lateinit var matchPeriodTextView: TextView
     private lateinit var team1Zone: MaterialCardView
     private lateinit var team2Zone: MaterialCardView
@@ -231,13 +211,16 @@ class MainActivity :
     // L'istante dell'ultimo tocco su ANNULLA accettato, per ignorare il rimbalzo del dito.
     private var ultimoToccoAnnulla: Long? = null
 
-    // Il punteggio che rotola (G-6): uno per lato. Il verso lo da' chi ha provocato il cambio (un punto
-    // sale, una correzione o un annullamento scende) e vale solo dentro quella chiamata; senza, il verso
-    // si ricava confrontando i due punteggi (un punto dell'orologio).
-    private lateinit var rotolo1: NumberRoll
-    private lateinit var rotolo2: NumberRoll
-    private var versoDelCambio: Int? = null
-    private var latoDelCambio: Int? = null
+    // I due fogli della partita (cartelli): girano quando cambia la loro faccia. Il verso lo dice il confronto dei
+    // due tabelloni (versoDelFoglio), tranne quando chi tocca annulla: allora tutto torna indietro.
+    private lateinit var foglio1: FoglioCheGira
+    private lateinit var foglio2: FoglioCheGira
+    private lateinit var cartelli: Cartelli
+    private var annullando = false
+    private var displayASchermo: ScoreDisplay? = null
+
+    // Finche' non si guarda il tabellone i fogli non girano: fino a mezzo secondo dopo il rientro (Long.MAX_VALUE = mai).
+    private var fogliFermiFinoA = Long.MAX_VALUE
 
     private val requestPermissionLauncher =
         registerForActivityResult(
@@ -287,7 +270,7 @@ class MainActivity :
         // da recuperare, una volta, la scelta fatta con la versione precedente.
         it.vantaggi.scoreboardessential.utils.LocaleHelper
             .migrateLegacyChoice(this)
-        enableEdgeToEdgeConAspetto()
+        enableEdgeToEdgeConAspetto(sulNero = true)
 
         setContentView(R.layout.activity_main)
 
@@ -403,10 +386,10 @@ class MainActivity :
         // Core views
         team1ScoreTextView = findViewById(R.id.team1_score_textview)
         team2ScoreTextView = findViewById(R.id.team2_score_textview)
-        rotolo1 = NumberRoll(team1ScoreTextView)
-        rotolo2 = NumberRoll(team2ScoreTextView)
-        scoreDetailValue = findViewById(R.id.score_detail_value)
-        scoreDetailCaption = findViewById(R.id.score_detail_caption)
+        foglio1 = findViewById(R.id.team1_foglio)
+        foglio2 = findViewById(R.id.team2_foglio)
+        // Il contesto e' quello del foglio: ha sopra l'overlay del gioco, sempre sul nero.
+        cartelli = Cartelli(foglio1.context)
         matchPeriodTextView = findViewById(R.id.match_period_textview)
         // Il testo della vittoria accorcia il nome in base alla larghezza: quando la barra prende la
         // sua misura (la prima volta arriva dopo il primo bind) il testo si riscrive.
@@ -486,14 +469,7 @@ class MainActivity :
         // e' la stessa cifra di prima, per gli sport a set e' "40"/"AV" con il dettaglio dei set
         // sotto. La schermata non sa che sport si sta giocando.
         viewModel.scoreDisplay.observe(this) { display ->
-            // Ogni cambio di punteggio interrompe le sigle di fine game: se il game e' appena finito,
-            // fineGame le rimette subito dopo, con chi serve adesso.
-            togliChiServe(findViewById(android.R.id.content))
-            rollaIlPunteggio(1, rotolo1, team1ScoreTextView, display.side1Primary)
-            rollaIlPunteggio(2, rotolo2, team2ScoreTextView, display.side2Primary)
-            bindScoreDetail(display.side1Secondary, display.matchOver)
-            bindPeriod(display)
-            applyMatchOver(display)
+            mostraIFogli(display)
             aggiornaDescrizioni()
             aggiornaSchermoAcceso()
             aggiornaStriscia()
@@ -630,7 +606,7 @@ class MainActivity :
         viewModel.isMatchTimerRunning.observe(this) { isRunning ->
             timerStartButton.setIconResource(if (isRunning) R.drawable.ic_pause else R.drawable.ic_play_arrow)
             timerStartButton.setTextColor(
-                ContextCompat.getColor(this, if (isRunning) R.color.text_on_watch else R.color.text_secondary),
+                ContextCompat.getColor(foglio1.context, if (isRunning) R.color.text_on_watch else R.color.text_secondary),
             )
             ViewCompat.setStateDescription(
                 timerStartButton,
@@ -707,8 +683,9 @@ class MainActivity :
         val sportASet = sportCapabilities.decrementIsUndo
         findViewById<View>(R.id.team1_subtract_button_card).visibility = if (sportASet) View.GONE else View.VISIBLE
         findViewById<View>(R.id.team2_subtract_button_card).visibility = if (sportASet) View.GONE else View.VISIBLE
-        findViewById<View>(R.id.score_detail_container).visibility = if (sportASet) View.VISIBLE else View.GONE
-        mostraGliSlotDelServizio(findViewById(R.id.names_row), sportASet)
+        findViewById<View>(R.id.team1_detail_textview).visibility = if (sportASet) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.team2_detail_textview).visibility = if (sportASet) View.VISIBLE else View.GONE
+        mostraGliSlotDelServizio(findViewById(R.id.score_row), sportASet)
 
         // Il tempo e il portiere sono slot della barra: senza cronometro spariscono e il testo del
         // periodo (che fa da molla) prende il loro posto. L'ingranaggio e il reset non sono piu' in
@@ -1066,8 +1043,8 @@ class MainActivity :
     /**
      * La dimensione del numero, una volta per sport, uguale per tutta la partita.
      *
-     * Si misura il token piu' largo dello sport nella meta' di colonna e si prende il minimo fra il
-     * tetto (150) e cio' che entra, per larghezza e per altezza, con un pavimento di 72. Niente
+     * Si misura il token piu' largo dello sport sul foglio e si prende il minimo fra il
+     * tetto (184) e cio' che entra, per larghezza e per altezza, con un pavimento di 72. Niente
      * autoSize di sistema: cambierebbe dimensione fra "1" e "15", e il numero e' la cosa che si
      * legge a due metri. Tutto in pixel: con il carattere di sistema al 200% un limite in sp
      * raddoppierebbe e il numero uscirebbe dal suo spazio.
@@ -1076,23 +1053,20 @@ class MainActivity :
         // Il chiamante ha appena cambiato la visibilita' di qualcosa sopra o sotto la riga (il
         // dettaglio dei set): doOnLayout, con la vista gia' misurata, girerebbe subito sulla misura
         // vecchia. requestLayout obbliga un passaggio nuovo e doOnNextLayout aspetta quello.
-        val riga = findViewById<View>(R.id.score_row)
-        riga.requestLayout()
-        riga.doOnNextLayout {
-            val pixel = dimensioneDelNumero(team1ScoreTextView.paint, token, riga.width / 2f, riga.height.toFloat())
+        val scatola = findViewById<View>(R.id.team1_score_box)
+        scatola.requestLayout()
+        scatola.doOnNextLayout {
+            val pixel = dimensioneDelNumero(team1ScoreTextView.paint, token, scatola.width.toFloat(), scatola.height.toFloat())
             team1ScoreTextView.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixel)
             team2ScoreTextView.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixel)
-            // La scatola della cifra ha la larghezza del token piu' largo: fra "1" e "15" niente si sposta.
-            NumberRoll.fissaLaScatola(team1ScoreTextView, token)
-            NumberRoll.fissaLaScatola(team2ScoreTextView, token)
         }
     }
 
     private fun dimensioneDelNumero(
         pennello: Paint,
         token: String,
-        larghezzaMezzaColonna: Float,
-        altezzaRiga: Float,
+        larghezzaDelFoglio: Float,
+        altezzaDellaScatola: Float,
     ): Float {
         val massimo = resources.getDimension(R.dimen.score_text_max)
         val minimo = resources.getDimension(R.dimen.score_text_min)
@@ -1100,10 +1074,10 @@ class MainActivity :
         val larghezza = prova.measureText(token)
         val metriche = prova.fontMetrics
         val altezza = metriche.descent - metriche.ascent
-        // 16dp di aria fra il numero e il bordo della meta' di colonna.
-        val disponibile = larghezzaMezzaColonna - 16 * resources.displayMetrics.density
+        // 8dp di aria per parte fra il numero e il bordo del foglio.
+        val disponibile = larghezzaDelFoglio - resources.getDimension(R.dimen.space_16)
         val perLarghezza = PROVA_DI_MISURA * disponibile / larghezza
-        val perAltezza = PROVA_DI_MISURA * altezzaRiga / altezza
+        val perAltezza = PROVA_DI_MISURA * altezzaDellaScatola / altezza
         return minOf(massimo, perLarghezza, perAltezza).coerceAtLeast(minimo)
     }
 
@@ -1274,7 +1248,7 @@ class MainActivity :
         // Il riscontro del tocco (scala 0,97 e opacita' 0,85) e' lo StateListAnimator condiviso della zona.
         chiudiMessaggioInStriscia()
         val prima = viewModel.scoreDisplay.value
-        coneIlVerso(NumberRoll.SU, team) { viewModel.addScore(team) }
+        viewModel.addScore(team)
         val riscontro =
             riscontroDelPunto(
                 prima,
@@ -1285,40 +1259,61 @@ class MainActivity :
         playGoalVibrationPattern(riscontro)
     }
 
-    /**
-     * Esegue [azione] dicendo al punteggio che rotola in che verso cambia: [verso] vale per il [lato]
-     * (o per tutti e due se null) e solo finche' l'azione non ritorna, cosi' un cambio che arriva da
-     * altrove (l'orologio) non lo eredita.
-     */
-    private fun <T> coneIlVerso(
-        verso: Int,
-        lato: Int?,
-        azione: () -> T,
-    ): T {
-        versoDelCambio = verso
-        latoDelCambio = lato
+    /** Esegue [azione] sapendo che e' un annullamento: nel padel e nel tennis ogni foglio che cambia torna indietro. */
+    private fun <T> annullandoIPunti(azione: () -> T): T {
+        annullando = capabilities?.decrementIsUndo == true
         try {
             return azione()
         } finally {
-            versoDelCambio = null
-            latoDelCambio = null
+            annullando = false
         }
     }
 
     /**
-     * Scrive il punteggio di un lato facendolo rotolare nel verso del cambio: quello dichiarato da chi
-     * l'ha provocato, altrimenti quello che dicono i due valori.
+     * Porta i due fogli al tabellone di adesso. Le due chiamate sono una dentro l'altra di proposito: ogni foglio si
+     * ritrae com'era PRIMA che si scriva qualcosa, e poi si scrivono tutti e due insieme.
      */
-    private fun rollaIlPunteggio(
+    private fun mostraIFogli(display: ScoreDisplay) {
+        val prima = displayASchermo
+        displayASchermo = display
+        foglio1.cambia(facciaDelFoglio(1, display), versoDelGiro(1, prima, display)) {
+            foglio2.cambia(facciaDelFoglio(2, display), versoDelGiro(2, prima, display)) {
+                // Ogni cambio di punteggio interrompe le sigle di fine game: se il game e' appena finito,
+                // fineGame le rimette subito dopo, con chi serve adesso.
+                togliChiServe(findViewById(android.R.id.content))
+                team1ScoreTextView.text = display.side1Primary
+                team2ScoreTextView.text = display.side2Primary
+                scriviIlDettaglio(display)
+                bindPeriod(display)
+                applyMatchOver(display)
+            }
+        }
+    }
+
+    private fun versoDelGiro(
         lato: Int,
-        rotolo: NumberRoll,
-        cifra: TextView,
-        nuovo: String,
-    ) {
-        val verso =
-            versoDelCambio?.takeIf { latoDelCambio == null || latoDelCambio == lato }
-                ?: NumberRoll.direzione(cifra.text.toString(), nuovo)
-        rotolo.mostra(nuovo, verso)
+        prima: ScoreDisplay?,
+        dopo: ScoreDisplay,
+    ): Int {
+        if (prima == null || SystemClock.uptimeMillis() < fogliFermiFinoA) return FoglioCheGira.FERMO
+        if (annullando) return FoglioCheGira.INDIETRO
+        return when (versoDelFoglio(lato, prima.inParole(), dopo.inParole())) {
+            VersoDelFoglio.AVANTI -> FoglioCheGira.AVANTI
+            VersoDelFoglio.INDIETRO -> FoglioCheGira.INDIETRO
+            VersoDelFoglio.FERMO -> FoglioCheGira.FERMO
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        fogliFermiFinoA = SystemClock.uptimeMillis() + GUARDIA_DEL_RIENTRO_MS
+    }
+
+    override fun onStop() {
+        fogliFermiFinoA = Long.MAX_VALUE
+        foglio1.ferma()
+        foglio2.ferma()
+        super.onStop()
     }
 
     /**
@@ -1328,10 +1323,10 @@ class MainActivity :
      */
     private fun decrementScore(team: Int) {
         if (capabilities?.decrementIsUndo == true) {
-            coneIlVerso(NumberRoll.GIU, null) { viewModel.undoLastGoal() }
+            annullandoIPunti { viewModel.undoLastGoal() }
         } else {
             val prima = viewModel.scoreDisplay.value
-            coneIlVerso(NumberRoll.GIU, team) { viewModel.subtractScore(team) }
+            viewModel.subtractScore(team)
             // A zero la correzione non fa niente, e la striscia non deve dire che e' successo.
             if (viewModel.scoreDisplay.value != prima) {
                 val nome = if (team == 1) viewModel.team1Name.value else viewModel.team2Name.value
@@ -1342,6 +1337,10 @@ class MainActivity :
 
     private fun setupMatchActions() {
         findViewById<Button>(R.id.reset_scores_button).setOnClickListener {
+            showEndMatchConfirmation()
+        }
+        // A partita finita sta al posto delle zone +: salvare la partita e' cio' che ne fa cominciare una nuova.
+        findViewById<Button>(R.id.new_match_button).setOnClickListener {
             showEndMatchConfirmation()
         }
 
@@ -1408,7 +1407,7 @@ class MainActivity :
         ultimoToccoAnnulla = adesso
         // Rimandarlo non serve: durante il ripristino a schermo non c'e' ancora niente da annullare,
         // e a ripristino finito toglierebbe un punto che chi tocca non ha mai visto, senza segnale.
-        val tolto = coneIlVerso(NumberRoll.GIU, null) { viewModel.annullaUltimaAzione(rimandabile = false) } ?: return
+        val tolto = annullandoIPunti { viewModel.annullaUltimaAzione(rimandabile = false) } ?: return
         vibrator?.vibrate(VibrationEffect.createWaveform(HapticFeedbackManager.PATTERN_UNDO, NON_RIPETERE))
         mostraMessaggioInStriscia(
             testoDellAnnullamento(
@@ -1514,23 +1513,20 @@ class MainActivity :
     }
 
     /**
-     * A partita finita i due "+" si spengono, ma rispondono, e lo sconfitto si fa grigio.
-     *
-     * Prima restavano premibili e non facevano niente: il motore ignora un punto dopo la fine,
-     * quindi il numero non cambiava e il tocco spariva nel vuoto. Poi si erano resi non cliccabili,
-     * e il tocco restava muto lo stesso. Un comando che non risponde non si distingue da un'app
-     * bloccata: la zona spenta (grigia, con la barra del colore in fondo) resta toccabile solo per
-     * dichiararsi, con un colpo lungo e «PARTITA FINITA» nella striscia (vedi [toccaLaZona]).
+     * A partita finita le zone + lasciano il posto a chi ha vinto e a "Nuova partita", e il foglio di chi ha perso
+     * si spegne. Niente cambia misura. Se un tocco arriva lo stesso su una zona, risponde [toccaLaZona].
      *
      * L'annullamento NON si spegne: e' esattamente cio' che serve se l'ultimo punto era sbagliato,
      * e riportarlo indietro riaccende tutto perche' lo stato torna "non finita".
      */
     private fun applyMatchOver(display: ScoreDisplay) {
         aggiornaZone()
-        val bianco = ContextCompat.getColor(this, R.color.text_on_watch)
-        val grigio = ContextCompat.getColor(this, R.color.text_secondary)
-        team1ScoreTextView.setTextColor(coloreDelNumero(1, display, bianco, grigio))
-        team2ScoreTextView.setTextColor(coloreDelNumero(2, display, bianco, grigio))
+        val vincitore = vincitoreDellaPartita(display)
+        if (vincitore != null) {
+            val nome = if (vincitore == 1) viewModel.team1Name.value else viewModel.team2Name.value
+            findViewById<TextView>(R.id.esito_titolo).text = getString(R.string.match_winner, nome.orEmpty())
+        }
+        scambiaZoneEdEsito(findViewById(R.id.zones_row), findViewById(R.id.esito), finita = vincitore != null)
     }
 
     private fun aggiornaZone() {
@@ -1551,7 +1547,7 @@ class MainActivity :
         statusIcon.setImageResource(if (collegato) R.drawable.ic_watch else R.drawable.ic_watch_off)
         statusIcon.imageTintList =
             ColorStateList.valueOf(
-                ContextCompat.getColor(this, if (collegato) R.color.text_primary else R.color.text_secondary),
+                ContextCompat.getColor(foglio1.context, if (collegato) R.color.text_primary else R.color.text_secondary),
             )
         statusIcon.foreground = if (rifiutato) ContextCompat.getDrawable(this, R.drawable.bg_watch_notice_badge) else null
         // Il tooltip si vede solo tenendo premuto, e chi usa TalkBack non lo incontra:
@@ -1563,20 +1559,20 @@ class MainActivity :
         statusIcon.tooltipText = stato
     }
 
-    /** Una zona con il colore di squadra, accesa o spenta secondo che la partita sia finita. */
+    /** Il foglio e la zona + di una squadra col suo colore, e il foglio spento se ha perso. */
     private fun aggiornaZona(
         squadra: Int,
         colore: Int,
     ) {
         val prima = squadra == 1
-        applicaStatoDellaZona(
+        applicaColoreDiSquadra(
+            cartelli,
             if (prima) team1Zone else team2Zone,
             findViewById(if (prima) R.id.team1_plus_icon else R.id.team2_plus_icon),
-            findViewById(if (prima) R.id.team1_color_bar else R.id.team2_color_bar),
-            findViewById(if (prima) R.id.team1_zone_bar else R.id.team2_zone_bar),
             colore,
-            viewModel.scoreDisplay.value?.matchOver == true,
         )
+        val vincitore = vincitoreDellaPartita(viewModel.scoreDisplay.value)
+        dipingiIlFoglio(cartelli, if (prima) foglio1 else foglio2, squadra, colore, perso = vincitore != null && vincitore != squadra)
     }
 
     /**
@@ -1622,11 +1618,12 @@ class MainActivity :
      */
     private fun bindPeriod(display: ScoreDisplay) {
         val disponibile = matchPeriodTextView.width - matchPeriodTextView.compoundPaddingLeft - matchPeriodTextView.compoundPaddingRight
+        // A partita finita chi ha vinto sta in grande sotto i fogli: la barra torna a dire solo lo sport.
         matchPeriodTextView.text =
             testoDellaBarra(
                 this,
                 viewModel.activeSport.value ?: SportRegistry.FOOTBALL,
-                display,
+                if (display.matchOver) display.copy(matchOver = false, servingSide = null) else display,
                 viewModel.team1Name.value.orEmpty(),
                 viewModel.team2Name.value.orEmpty(),
                 // Non ancora misurata: niente da accorciare, ci pensa il listener del layout.
@@ -1640,19 +1637,16 @@ class MainActivity :
         )
     }
 
-    /**
-     * Il dettaglio sotto i numeri, negli sport a set: game o set e game, letto dalla parte della
-     * squadra di sinistra come tutta la schermata. Un solo valore al posto dei due, uno per card,
-     * ognuno dal proprio punto di vista (3-2 a sinistra, 2-3 a destra): chi guarda da lontano non
-     * deve capire da che lato e' scritto. La didascalia dice cosa sono i numeri: a partita finita
-     * non ci sono game correnti e il dettaglio contiene solo i set chiusi, quindi e' SET.
-     */
-    private fun bindScoreDetail(
-        testo: String?,
-        partitaFinita: Boolean,
-    ) {
-        scoreDetailValue.text = testo.orEmpty()
-        scoreDetailCaption.text = didascaliaDelDettaglio(testo, partitaFinita)?.let { getString(it) }.orEmpty()
+    /** Game e set in fondo a ogni foglio, dal punto di vista del suo lato; vuoto nel calcio. */
+    private fun scriviIlDettaglio(display: ScoreDisplay) {
+        val aPiuSet = SportRegistry.byId(viewModel.activeSport.value ?: SportRegistry.FOOTBALL).config.sets > 1
+        listOf(
+            R.id.team1_detail_textview to display.side1Secondary,
+            R.id.team2_detail_textview to display.side2Secondary,
+        ).forEach { (id, secondario) ->
+            val vista = findViewById<TextView>(id)
+            vista.text = testoDelDettaglio(vista, dettaglioDelLato(secondario, display.matchOver, aPiuSet), aPiuSet)
+        }
     }
 
     /**
@@ -2005,18 +1999,18 @@ class MainActivity :
         val scaduto = stato == StatoPortiere.SCADUTO
         // SCADUTO: slot pieno status_error con «CAMBIO» in background_canvas (5,08:1). L'errore e' un riempimento e
         // lo sfondo l'inchiostro, come nelle zone +; il conto in corso e' testo primario.
-        val nero = ContextCompat.getColor(this, R.color.background_canvas)
-        val rosso = ContextCompat.getColor(this, R.color.status_error)
+        val nero = ContextCompat.getColor(foglio1.context, R.color.background_canvas)
+        val rosso = ContextCompat.getColor(foglio1.context, R.color.status_error)
         keeperSlot.setCardBackgroundColor(if (scaduto) rosso else Color.TRANSPARENT)
-        keeperSlot.strokeColor = if (scaduto) rosso else ContextCompat.getColor(this, R.color.border_strong)
-        keeperTimerLabel.setTextColor(if (scaduto) nero else ContextCompat.getColor(this, R.color.text_secondary))
+        keeperSlot.strokeColor = if (scaduto) rosso else ContextCompat.getColor(foglio1.context, R.color.border_strong)
+        keeperTimerLabel.setTextColor(if (scaduto) nero else ContextCompat.getColor(foglio1.context, R.color.text_secondary))
         keeperTimerTextView.text = if (scaduto) getString(R.string.label_keeper_change) else conto
         keeperTimerTextView.setTextSize(TypedValue.COMPLEX_UNIT_PX, if (scaduto) dimensioneDelCambio() else dimensioneDelConto)
         keeperTimerTextView.setTextColor(
             when {
                 scaduto -> nero
-                inCorso -> ContextCompat.getColor(this, R.color.text_primary)
-                else -> ContextCompat.getColor(this, R.color.text_secondary)
+                inCorso -> ContextCompat.getColor(foglio1.context, R.color.text_primary)
+                else -> ContextCompat.getColor(foglio1.context, R.color.text_secondary)
             },
         )
         keeperSlot.contentDescription = descrizioneDelPortiere(this, stato, conto)
@@ -2139,68 +2133,143 @@ internal fun schermoDaTenereAcceso(
     partitaFinita: Boolean,
 ): Boolean = !partitaFinita && eventi.orEmpty().any { it.type == MatchEventType.SCORE }
 
+/** Quello che si legge su un foglio: se cambia, il foglio gira. Nome e colore non contano, non sono un punto. */
+internal fun facciaDelFoglio(
+    lato: Int,
+    display: ScoreDisplay,
+): List<Any?> {
+    val vincitore = vincitoreDellaPartita(display)
+    return if (lato == 2) {
+        listOf(display.side2Primary, display.side2Secondary, vincitore != null && vincitore != lato)
+    } else {
+        listOf(display.side1Primary, display.side1Secondary, vincitore != null && vincitore != lato)
+    }
+}
+
+internal fun ScoreDisplay.inParole() = TabelloneInParole(side1Primary, side2Primary, side1Secondary)
+
 /**
- * Il colore della squadra sulla zona + e sulla barretta sotto il nome, e MAI dietro un testo.
- *
- * La zona prende il colore vero e il glifo l'inchiostro [TeamInk] (nero o bianco puro, almeno
- * 4,58:1 con qualsiasi colore). Se il colore sul campo di gioco (nero nel tema scuro, bianco nel
- * chiaro) sta sotto 3:1 (un blu notte come #1A237E sul nero fa 1,59, il lime sul bianco 1,3) la zona
- * si distinguerebbe male dallo sfondo e prende lo stroke da 2dp; la barretta sottile invece non ha
- * spazio per un contorno e usa [TeamInk.graphicOnSurface]. Sta fuori dall'Activity perche' sotto
- * Robolectric MainActivity non si monta.
+ * Il colore della squadra sulla zona +: pieno, col glifo in [TeamInk] (nero o bianco puro, almeno 4,58:1 con
+ * qualsiasi colore). Un colore quasi nero sul nero del gioco prende il filo di ferro ([Cartelli.contorno]).
  */
 internal fun applicaColoreDiSquadra(
+    cartelli: Cartelli,
     zona: MaterialCardView,
     glifo: ImageView,
-    barretta: View,
     colore: Int,
 ) {
-    val inchiostro = TeamInk.on(colore)
-    val campo = ContextCompat.getColor(zona.context, R.color.background_watch)
     zona.setCardBackgroundColor(colore)
     // Nessuna increspatura: il riscontro del tocco e' la pressione condivisa (scala 0,97 e opacita' 0,85).
     zona.rippleColor = ColorStateList.valueOf(Color.TRANSPARENT)
-    zona.strokeColor = ContextCompat.getColor(zona.context, R.color.text_primary)
-    zona.strokeWidth =
-        if (TeamInk.contrast(colore, campo) < CONTRASTO_MINIMO_GRAFICA) {
-            (STROKE_ZONA_DP * zona.resources.displayMetrics.density).toInt()
-        } else {
-            0
-        }
-    glifo.imageTintList = ColorStateList.valueOf(inchiostro)
-    barretta.setBackgroundColor(TeamInk.graphicOnSurface(colore, campo))
+    val (filo, spessore) = cartelli.contorno(colore)
+    zona.strokeColor = filo ?: Color.TRANSPARENT
+    zona.strokeWidth = spessore.toInt()
+    glifo.imageTintList = ColorStateList.valueOf(TeamInk.on(colore))
 }
 
 /**
- * La zona + in gioco o, a partita finita, spenta.
- *
- * In gioco e' [applicaColoreDiSquadra] e basta: colore vero, glifo in inchiostro, nessuna barra.
- * Spenta (DESIGN.md, "Gioco: partita finita") la zona diventa #2C2C2C, il glifo sparisce e in fondo
- * compare una barra di 4dp nel colore della squadra, cosi' si vede ancora di chi e'. Resta
- * toccabile: risponde con un messaggio, non con un punto (vedi toccaLaZona). Nessuna misura cambia:
- * la barra e' sempre nel layout, con alfa 0 durante il gioco. Sta fuori dall'Activity perche' sotto
- * Robolectric MainActivity non si monta.
+ * Il foglio di un lato: il disegno col colore della squadra e l'inchiostro di tutto quello che ci sta scritto.
+ * [foglio] contiene le viste di quel lato; [perso] lo spegne a partita finita.
  */
-internal fun applicaStatoDellaZona(
-    zona: MaterialCardView,
-    glifo: ImageView,
-    barretta: View,
-    barraDellaZona: View,
+internal fun dipingiIlFoglio(
+    cartelli: Cartelli,
+    foglio: View,
+    lato: Int,
     colore: Int,
+    perso: Boolean,
+) {
+    val prima = lato == 1
+    foglio.findViewById<View>(if (prima) R.id.team1_foglio_faccia else R.id.team2_foglio_faccia).background =
+        cartelli.foglioDiGioco(colore, lato, perso)
+    val testata = cartelli.inchiostroDellaTestata(colore, lato, perso)
+    foglio.findViewById<TextView>(if (prima) R.id.team1_name_textview else R.id.team2_name_textview).setTextColor(testata)
+    foglio.findViewById<TextView>(if (prima) R.id.team1_serve_next else R.id.team2_serve_next).setTextColor(testata)
+    foglio.findViewById<MaterialButton>(if (prima) R.id.team1_subtract_button_card else R.id.team2_subtract_button_card).apply {
+        setTextColor(testata)
+        strokeColor = ColorStateList.valueOf(testata)
+    }
+    val pallini =
+        if (prima) {
+            listOf(R.id.team1_serve_dot, R.id.team1_serve_dot_second)
+        } else {
+            listOf(R.id.team2_serve_dot, R.id.team2_serve_dot_second)
+        }
+    pallini.forEach { foglio.findViewById<View>(it).backgroundTintList = ColorStateList.valueOf(testata) }
+    foglio
+        .findViewById<TextView>(if (prima) R.id.team1_score_textview else R.id.team2_score_textview)
+        .setTextColor(cartelli.inchiostroDellaCifra(colore, perso))
+    foglio
+        .findViewById<TextView>(if (prima) R.id.team1_detail_textview else R.id.team2_detail_textview)
+        .setTextColor(cartelli.inchiostroDelTesto(colore, perso))
+}
+
+/**
+ * A partita finita chi ha vinto prende il posto delle zone +, con una dissolvenza di duration_fast; quando la
+ * partita si riapre (annulla) il contrario. Le due viste occupano lo stesso spazio: niente si sposta, e quella
+ * nascosta e' INVISIBLE, quindi non si tocca e TalkBack non la legge.
+ */
+internal fun scambiaZoneEdEsito(
+    zone: View,
+    esito: View,
     finita: Boolean,
 ) {
-    applicaColoreDiSquadra(zona, glifo, barretta, colore)
-    glifo.alpha = if (finita) 0f else 1f
-    barraDellaZona.alpha = if (finita) 1f else 0f
-    if (!finita) return
-    // Spenta: superficie rialzata con la sua linea (la zona resta una forma sul nero), senza ripple.
-    val rialzata = ContextCompat.getColor(zona.context, R.color.background_elevated)
-    zona.setCardBackgroundColor(rialzata)
-    zona.strokeColor = ContextCompat.getColor(zona.context, R.color.border_subtle)
-    zona.strokeWidth = zona.resources.getDimensionPixelSize(R.dimen.border_width)
-    zona.rippleColor = ColorStateList.valueOf(Color.TRANSPARENT)
-    // La barra sta sulla zona grigia, non sul nero: il 3:1 si misura contro la zona spenta.
-    barraDellaZona.setBackgroundColor(TeamInk.graphicOnSurface(colore, rialzata))
+    val entra = if (finita) esito else zone
+    val esce = if (finita) zone else esito
+    esce.animate().cancel()
+    esce.visibility = View.INVISIBLE
+    if (entra.visibility == View.VISIBLE) return
+    entra.visibility = View.VISIBLE
+    if (!entra.isLaidOut || MovimentoRidotto.attivo(entra.context)) {
+        entra.alpha = 1f
+        return
+    }
+    entra.alpha = 0f
+    entra
+        .animate()
+        .alpha(1f)
+        .setDuration(entra.resources.getInteger(R.integer.duration_fast).toLong())
+        .setInterpolator(AnimationUtils.loadInterpolator(entra.context, R.interpolator.ease_standard))
+}
+
+/**
+ * "Game 3", "Set 1  Game 3" o, a partita finita in piu' set, "Set  6  3  7": la parola piccola, il numero nel
+ * carattere dei cartelli. A set unico finito il numero grande e' gia' il risultato e non c'e' niente da ripetere.
+ */
+internal fun testoDelDettaglio(
+    vista: TextView,
+    dettaglio: DettaglioDelLato?,
+    aPiuSet: Boolean,
+): CharSequence {
+    val risorse = vista.resources
+    val testo = SpannableStringBuilder()
+    val carattere = ResourcesCompat.getFont(vista.context, SharedR.font.anton_cifre)
+    val misura = risorse.getDimensionPixelSize(R.dimen.foglio_dettaglio_cifra)
+
+    fun numero(valore: Int) {
+        testo.append("\u2002")
+        val inizio = testo.length
+        testo.append(valore.toString())
+        carattere?.let { testo.setSpan(TypefaceSpan(it), inizio, testo.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+        testo.setSpan(AbsoluteSizeSpan(misura), inizio, testo.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+    if (dettaglio == null) return testo
+    if (dettaglio.game == null) {
+        if (!aPiuSet) return testo
+        testo.append(risorse.getString(R.string.caption_set))
+        dettaglio.setChiusi.forEachIndexed { i, game ->
+            if (i > 0) testo.append(" ")
+            numero(game)
+        }
+        return testo
+    }
+    dettaglio.set?.let {
+        testo.append(risorse.getString(R.string.caption_set))
+        numero(it)
+        testo.append("   ")
+    }
+    testo.append(risorse.getString(R.string.caption_game))
+    numero(dettaglio.game!!)
+    return testo
 }
 
 /**
@@ -2267,11 +2336,9 @@ internal fun impilaLeSquadre(
 /**
  * Chi serve, accanto al nome della coppia.
  *
- * Se il nome della coppia sono le sue sigle ("VAN/GLO", [EtichettaSquadra]), la sigla di chi batte e'
- * in lime e 600 dentro il nome e i pallini non ci sono (bozza A di chi batte, scelta da Cioti il 3
- * novembre 2026, come sull'orologio): si legge sempre chi batte e quale coppia e' la propria. Il lime
- * non e' l'unico segno: cambia anche il peso, e la barra dice chi serve a parole. Lo slot dei pallini
- * e' GONE solo in questo caso, che non cambia a partita in corso (le rose si bloccano al primo punto).
+ * Se il nome della coppia sono le sue sigle ("VAN/GLO", [EtichettaSquadra]), un pallino dice che la coppia batte e
+ * la sigla di chi batte e' in 600 (l'altra in 400): si legge sempre chi batte e quale coppia e' la propria, come
+ * sull'orologio. Niente colore: l'inchiostro e' quello della testata del foglio.
  *
  * Altrimenti (un nome scelto, nessuna rosa) i pallini: uno se batte il primo giocatore della
  * squadra, due se batte il secondo. Niente nomi e niente numeri: la barra dice gia' chi serve, qui si
@@ -2300,7 +2367,7 @@ internal fun mostraIlServizio(
         val slot = radice.findViewById<View>(ids[1])
         val sigle = sigleNelNome(indice + 1, nome, rose)
         val conServizio = slot.getTag(R.id.team1_serve_slot) as? Boolean ?: true
-        slot.visibility = if (conServizio && sigle == null) View.VISIBLE else View.GONE
+        slot.visibility = if (conServizio) View.VISIBLE else View.GONE
         radice.findViewById<TextView>(if (indice == 0) R.id.team1_name_textview else R.id.team2_name_textview)?.let { testo ->
             testo.text =
                 if (sigle == null) {
@@ -2311,7 +2378,14 @@ internal fun mostraIlServizio(
         }
         radice.findViewById<View>(ids[2]).visibility = if (serve) View.VISIBLE else View.INVISIBLE
         radice.findViewById<View>(ids[3]).visibility =
-            if (serve && display.servingPlayerSlot == 2) View.VISIBLE else View.INVISIBLE
+            when {
+                // Le sigle dicono gia' quale dei due batte: basta un pallino, e lo spazio va al nome.
+                sigle != null -> View.GONE
+
+                serve && display.servingPlayerSlot == 2 -> View.VISIBLE
+
+                else -> View.INVISIBLE
+            }
         val frase =
             when {
                 !serve -> null
@@ -2343,24 +2417,22 @@ internal fun sigleNelNome(
     return sigle.takeIf { it.joinToString(EtichettaSquadra.SEPARATORE) == nome }
 }
 
-/** Il nome "VAN/GLO" con la sigla [chiBatte] (0 o 1, null nessuna) nell'accento e in 600. */
+/** Il nome "VAN/GLO" con la sigla [chiBatte] (0 o 1, null nessuna) in 600 e l'altra in 400: il pallino li' accanto dice che batte la coppia. */
 private fun nomeConChiBatte(
     testo: TextView,
     sigle: List<String>,
     chiBatte: Int?,
 ): CharSequence {
     val nome = SpannableStringBuilder()
-    val accento = MaterialColors.getColor(testo, R.attr.colorAccentDefault)
     val forte = ResourcesCompat.getFont(testo.context, SharedR.font.inter_semibold)
+    val leggero = ResourcesCompat.getFont(testo.context, SharedR.font.inter_regular)
     sigle.forEachIndexed { i, sigla ->
         if (i > 0) nome.append(EtichettaSquadra.SEPARATORE)
         val inizio = nome.length
         nome.append(sigla)
-        if (i == chiBatte) {
-            nome.setSpan(ForegroundColorSpan(accento), inizio, nome.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            forte?.let {
-                nome.setSpan(TypefaceSpan(it), inizio, nome.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
+        if (chiBatte == null) return@forEachIndexed
+        (if (i == chiBatte) forte else leggero)?.let {
+            nome.setSpan(TypefaceSpan(it), inizio, nome.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
     return nome

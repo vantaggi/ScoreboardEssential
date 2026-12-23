@@ -6,25 +6,56 @@
         lo aspetta. Non esiste values-land: la schermata e' bloccata in verticale nel manifest.
     -->
     <dimen name="game_bar_height">56dp</dimen>
-    <dimen name="game_names_height">48dp</dimen>
-    <dimen name="game_detail_height">48dp</dimen>
     <dimen name="game_strip_height">56dp</dimen>
     <!-- Nomi lunghi delle squadre e frasi lunghe della striscia: fin dove si stringono prima dei
          puntini (TestoCheSiStringe). I nomi su due righe stanno a 16dp con la barretta nei 48dp, con
          l'interlinea naturale del carattere. -->
     <dimen name="game_name_text_min">14dp</dimen>
     <dimen name="game_name_two_lines_max">16dp</dimen>
+    <dimen name="esito_text_min">20dp</dimen>
     <dimen name="game_strip_text_min">13dp</dimen>
-    <dimen name="game_zone_height">112dp</dimen>
+    <dimen name="game_zone_height">120dp</dimen>
     <!--
         Limiti del numero, in dp e non in sp: la dimensione si calcola una volta in MainActivity
         (Paint.measureText nella meta' di colonna) e va applicata in pixel. In sp, con il carattere
         di sistema al 200% il tetto raddoppierebbe e il numero uscirebbe dal suo spazio.
     -->
-    <dimen name="score_text_max">150dp</dimen>
+    <dimen name="score_text_max">184dp</dimen>
     <dimen name="score_text_min">72dp</dimen>
-    <!-- La corsa del numero che rotola (NumberRoll), come parte dell'altezza della sua scatola. -->
-    <fraction name="number_roll_travel">50%</fraction>
+    <!--
+        I cartelli (DESIGN.md, "I cartelli"): i fogli della partita appesi all'asta. L'asta sta sotto la barra, i
+        fogli partono sotto l'asta e gli anelli (40dp) escono sopra e scendono fino al foro.
+    -->
+    <dimen name="asta_altezza">8dp</dimen>
+    <dimen name="asta_dall_alto">12dp</dimen>
+    <dimen name="fogli_dall_alto">26dp</dimen>
+    <dimen name="anelli_altezza">40dp</dimen>
+    <dimen name="anelli_dall_alto">1dp</dimen>
+    <dimen name="foro_raggio">6dp</dimen>
+    <dimen name="foro_dall_alto">5dp</dimen>
+    <!-- La testata: il nome sotto gli anelli. La striscia e' il colore in alto quando la testata e' nera. -->
+    <dimen name="foglio_testata">88dp</dimen>
+    <dimen name="foglio_testata_padding">30dp</dimen>
+    <dimen name="foglio_striscia">12dp</dimen>
+    <dimen name="foglio_fascia_testata">12dp</dimen>
+    <dimen name="foglio_raggio_alto">4dp</dimen>
+    <dimen name="foglio_raggio_basso">10dp</dimen>
+    <dimen name="foglio_filo">2dp</dimen>
+    <dimen name="bordo_del_foglio_alto_contrasto">3dp</dimen>
+    <!-- Game e set, in fondo a ogni foglio. -->
+    <dimen name="foglio_dettaglio">60dp</dimen>
+    <dimen name="foglio_dettaglio_cifra">40dp</dimen>
+    <dimen name="zona_raggio_basso">12dp</dimen>
+    <!-- Il bordo del foglio che si alza. -->
+    <dimen name="foglio_in_volo_bordo">2dp</dimen>
+    <item name="foglio_in_volo_ombra" format="float" type="dimen">0.4</item>
+    <!-- I fogli appesi fuori dal gioco e i cartellini coi numeri. -->
+    <dimen name="foglio_testata_appeso">26dp</dimen>
+    <dimen name="foglio_fascia">6dp</dimen>
+    <dimen name="foglio_fascia_dal_basso">10dp</dimen>
+    <dimen name="cartellino_raggio">2dp</dimen>
+    <dimen name="cartellino_fascia">4dp</dimen>
+    <dimen name="cartellino_fascia_dal_basso">5dp</dimen>
     <!--
         Movimento fra le pagine (04-transitions, N1 e N2). shift-axis del sistema e' 32dp; le animazioni
         di finestra non accettano i dp, quindi e' una parte della larghezza: 8% sono 32dp su un telefono
