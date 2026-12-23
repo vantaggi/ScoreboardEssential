@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icona della versione personale, "Martedì": un foglio bianco solo, con la M nera in Anton. Un foglio invece di
+    due: si distingue da quella pubblica anche piccola e senza guardare i colori.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/icona_foglio"
+        android:pathData="M0 33H108V108H0z" />
+    <path
+        android:fillColor="@color/icona_inchiostro"
+        android:pathData="M38.59 82V42.47H50.63L53.96 66.57L57.26 42.47H69.41V82H62.18V53.52L57.64 82H50.54L45.73 53.52V82Z" />
+    <path
+        android:pathData="M0 27H108"
+        android:strokeColor="@color/icona_ferro"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="@color/icona_fondo"
+        android:pathData="M33.4 38a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0z" />
+    <path
+        android:pathData="M36 38V26"
+        android:strokeColor="@color/icona_ferro"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="@color/icona_fondo"
+        android:pathData="M69.4 38a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0z" />
+    <path
+        android:pathData="M72 38V26"
+        android:strokeColor="@color/icona_ferro"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+</vector>

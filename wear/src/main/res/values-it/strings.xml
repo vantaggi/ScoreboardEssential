@@ -1,5 +1,4 @@
 <resources>
-    <string name="app_name">Scoreboard Essential</string>
 
     <!-- Il gesto lungo cambia significato con lo sport: nel calcio toglie un punto a quella
          squadra, negli sport a set annulla l'ultima azione qualunque lato l'abbia segnata. -->

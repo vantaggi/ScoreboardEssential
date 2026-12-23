@@ -65,6 +65,9 @@ android {
             }
         }
     }
+    sourceSets {
+        main.res.srcDirs += rootProject.ext.marchio
+    }
     buildFeatures {
         buildConfig true
         viewBinding true
@@ -103,6 +106,19 @@ if (project.hasProperty("play")) {
                 }
             }
             tasks.matching { it.name in ["assembleRelease", "bundleRelease"] }.configureEach { dependsOn(controllo) }
+            // Il nome si controlla sul pacchetto finito: li' si vede quale marchio c'e' davvero dentro.
+            def apk = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK.INSTANCE)
+            def aab = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.BUNDLE.INSTANCE)
+            def marchioApk = tasks.register("controllaMarchioApk") {
+                inputs.dir(apk)
+                doLast { fileTree(apk).matching { include "**/*.apk" }.each { rootProject.ext.controllaMarchio(it) } }
+            }
+            def marchioAab = tasks.register("controllaMarchioAab") {
+                inputs.file(aab)
+                doLast { rootProject.ext.controllaMarchio(aab.get().asFile) }
+            }
+            tasks.matching { it.name == "assembleRelease" }.configureEach { dependsOn(marchioApk) }
+            tasks.matching { it.name == "bundleRelease" }.configureEach { dependsOn(marchioAab) }
         }
     }
 }

@@ -1,7 +1,6 @@
 <resources>
-    <string name="app_name">Scoreboard Essential</string>
     <string name="channel_name">Tabellone</string>
-    <string name="channel_description">Notifiche da Scoreboard Essential</string>
+    <string name="channel_description">Le notifiche del tabellone</string>
     <string name="appbar_scrolling_view_behavior" translatable="false">com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior</string>
     <string name="delete_match">Elimina partita</string>
     <string name="match_timer">Timer partita</string>
