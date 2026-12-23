@@ -133,6 +133,9 @@ private val SPORT_DELLA_SERATA = setOf(SportRegistry.PADEL, SportRegistry.TENNIS
 private const val PREF_BATCH_APPLICATO = "batch_applicato_"
 private const val PREF_BATCH_APPLICATO_ULTIMO = "batch_applicato_ultimo"
 
+/** I minuti del registro della partita in corso: `uuid|indice:minuto,...`. */
+private const val PREF_MINUTI = "minuti_del_registro"
+
 /**
  * The primary ViewModel for the application's main scoring screen.
  * It manages the state of the match, including scores, timer, team names/colors, players, and match events.
@@ -757,10 +760,35 @@ class MainViewModel(
         synchronized(matchEventLog) {
             val righe = matchEventLog.toList()
             _matchEvents.postValue(righe)
+            tieniIMinuti(righe)
             _registroDelFoglio.postValue(
                 registroAGame(righe, MatchNarrative.of(engine), team1Name.value.orEmpty(), team2Name.value.orEmpty()),
             )
         }
+    }
+
+    /**
+     * I minuti delle righe del motore, da parte per la riapertura dell'app: il registro del motore tiene il
+     * tempo dal primo punto e non quello del cronometro. Una partita sola, con la sua identita' davanti.
+     */
+    private fun tieniIMinuti(righe: List<MatchEvent>) {
+        val uuid = matchUuid ?: return
+        val minuti = righe.filter { it.engineIndex != null && it.timestamp.isNotEmpty() }
+        if (minuti.isEmpty()) return
+        val scritti = minuti.joinToString(",", prefix = "$uuid|") { "${it.engineIndex}:${it.timestamp}" }
+        if (scritti != sharedPreferences.getString(PREF_MINUTI, null)) sharedPreferences.edit { putString(PREF_MINUTI, scritti) }
+    }
+
+    /** I minuti messi da parte da [tieniIMinuti] per la partita in corso; vuoto se erano di un'altra. */
+    private fun minutiTenuti(): Map<Int, String> {
+        val (uuid, voci) =
+            sharedPreferences
+                .getString(PREF_MINUTI, null)
+                ?.split("|", limit = 2)
+                ?.takeIf { it.size == 2 }
+                ?: return emptyMap()
+        if (uuid != matchUuid) return emptyMap()
+        return voci.split(",").mapNotNull { voce -> voce.substringBefore(":").toIntOrNull()?.to(voce.substringAfter(":")) }.toMap()
     }
 
     // UI Events
@@ -1862,10 +1890,12 @@ class MainViewModel(
      * resta. Il ripristino riscrive tutto (0); l'arretrato dell'orologio si accoda a una partita che
      * puo' essere gia' cominciata, e rifare tutte le righe le metteva due volte nel registro e nel PDF.
      *
-     * Le righe riscritte non hanno il minuto: il registro del motore tiene il tempo dal primo punto e non
-     * quello del cronometro, e col tempo di adesso tutti i gol ripresi risultavano segnati allo stesso minuto.
+     * Alla riapertura le righe riprendono il minuto messo da parte ([minutiTenuti]). I tocchi arrivati in
+     * blocco dall'orologio non l'hanno mai avuto e restano senza: col tempo di adesso risulterebbero tutti
+     * segnati allo stesso minuto.
      */
     private suspend fun rebuildEventsAndUndo(da: Int = 0) {
+        val minuti = if (da == 0) minutiTenuti() else emptyMap()
         val rosa =
             if (engine.log.drop(da).any { (it.event as? ScoringEvent.Point)?.playerId != null }) {
                 playerDao.getAllPlayers().first()
@@ -1896,7 +1926,7 @@ class MainViewModel(
                         engineIndex = indice,
                         playerId = evento.playerId,
                         pubblica = false,
-                        minuto = "",
+                        minuto = minuti[indice].orEmpty(),
                     )
                 }
 
@@ -1906,7 +1936,7 @@ class MainViewModel(
                         team = squadra,
                         engineIndex = indice,
                         pubblica = false,
-                        minuto = "",
+                        minuto = minuti[indice].orEmpty(),
                     )
                 }
 
@@ -1917,7 +1947,7 @@ class MainViewModel(
                         type = MatchEventType.SERVE,
                         engineIndex = indice,
                         pubblica = false,
-                        minuto = "",
+                        minuto = minuti[indice].orEmpty(),
                     )
                 }
             }

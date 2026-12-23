@@ -116,7 +116,13 @@ class MatchLogAdapter(
         ) {
             timestampTextView.text = event.timestamp
             // Gli sport senza cronometro sono quelli senza marcatore: li' un minuto non dice niente.
-            timestampTextView.visibility = if (attribuisceMarcatore && event.timestamp.isNotBlank()) View.VISIBLE else View.GONE
+            // Dove il minuto c'e', una riga che non lo sa (un tocco arrivato in blocco dal polso) tiene il posto.
+            timestampTextView.visibility =
+                when {
+                    !attribuisceMarcatore -> View.GONE
+                    event.timestamp.isBlank() -> View.INVISIBLE
+                    else -> View.VISIBLE
+                }
 
             // Un gol senza marcatore E' attribuibile, e la riga deve dirlo. playerId e' il segnale
             // affidabile: `player` contiene comunque il nome della squadra quando il marcatore
