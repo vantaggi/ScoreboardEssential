@@ -30,6 +30,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 
 /** Il vibratore finto dell'ambient: del tocco interessa solo se il ViewModel l'ha preso. */
 private class VibratoreAmbient : WearHaptics {
@@ -435,6 +437,20 @@ class AmbientTest {
         attivita().applyAmbient(false)
         assertEquals(0f, binding.root.translationX, 0f)
         assertEquals(0f, binding.root.translationY, 0f)
+    }
+
+    /** Fra due aggiornamenti il processore dorme: il tempo passa e il looper non gira. */
+    @Test
+    fun `l'aggiornamento dell'ambient legge il cronometro di adesso`() {
+        applica(stato(hasClock = true))
+        viewModel.syncMatchTimer(60_000L, isRunning = true)
+        idle()
+        attivita().applyAmbient(true)
+
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(5))
+        attivita().aggiornaAmbient()
+
+        assertEquals("06:00", viewModel.matchTimer.value)
     }
 
     @Test

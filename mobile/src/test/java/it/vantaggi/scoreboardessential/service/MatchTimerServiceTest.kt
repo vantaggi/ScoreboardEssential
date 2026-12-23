@@ -99,6 +99,24 @@ class MatchTimerServiceTest {
         service.stopTimer()
     }
 
+    /** Un comando non urgente il sistema puo' tenerlo fermo anche mezz'ora; il ripasso periodico puo' aspettare. */
+    @Test
+    fun `i comandi dei tempi sono urgenti e il ripasso periodico no`() {
+        service.startTimer()
+        passa(MatchTimerService.SYNC_INTERVAL + 500)
+        service.pauseTimer()
+        service.startKeeperTimer(2_000L)
+        passa(3_500)
+
+        val percorsi = argumentCaptor<String>()
+        val urgenti = argumentCaptor<Boolean>()
+        verifyBlocking(mockConnectionManager, times(5)) {
+            sendData(percorsi.capture(), any(), urgenti.capture())
+        }
+        // Avvio, ripasso, pausa; poi avvio e scadenza del portiere.
+        assertEquals(listOf(true, false, true, true, true), urgenti.allValues)
+    }
+
     @Test
     fun `startTimer sends data periodically (with shortened interval)`() {
         // Set short interval for testing

@@ -14,6 +14,7 @@ import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import it.vantaggi.scoreboardessential.shared.communication.NodoLocale
+import it.vantaggi.scoreboardessential.shared.communication.RitardoDelMessaggio
 import it.vantaggi.scoreboardessential.shared.communication.WearConstants
 import it.vantaggi.scoreboardessential.shared.utils.WearDataValidator
 import kotlinx.coroutines.CoroutineScope
@@ -218,8 +219,15 @@ class SimplifiedDataLayerListenerService : WearableListenerService() {
             }
 
             WearConstants.PATH_TIMER_STATE -> {
-                val millis = dataMap.getLong(WearConstants.KEY_TIMER_MILLIS, 0L)
                 val isRunning = dataMap.getBoolean(WearConstants.KEY_TIMER_RUNNING, false)
+                // Avviato al polso col telefono lontano: il DataItem arriva al ricollegamento.
+                val millis =
+                    RitardoDelMessaggio.cronometro(
+                        dataMap.getLong(WearConstants.KEY_TIMER_MILLIS, 0L),
+                        isRunning,
+                        dataMap.getLong(WearConstants.KEY_TIMESTAMP, 0L),
+                        System.currentTimeMillis(),
+                    )
 
                 if (!WearDataValidator.isValidTimer(millis)) {
                     Log.w(TAG, "Invalid timer value received. Ignoring.")
@@ -243,8 +251,16 @@ class SimplifiedDataLayerListenerService : WearableListenerService() {
             }
 
             WearConstants.PATH_KEEPER_TIMER -> {
-                val millis = dataMap.getLong(WearConstants.KEY_KEEPER_MILLIS, 0L)
-                val isRunning = dataMap.getBoolean(WearConstants.KEY_KEEPER_RUNNING, false)
+                val correva = dataMap.getBoolean(WearConstants.KEY_KEEPER_RUNNING, false)
+                val millis =
+                    RitardoDelMessaggio.portiere(
+                        dataMap.getLong(WearConstants.KEY_KEEPER_MILLIS, 0L),
+                        correva,
+                        dataMap.getLong(WearConstants.KEY_TIMESTAMP, 0L),
+                        System.currentTimeMillis(),
+                    )
+                // Finito durante il viaggio: non corre piu'.
+                val isRunning = correva && millis > 0L
 
                 if (!WearDataValidator.isValidTimer(millis)) {
                     Log.w(TAG, "Invalid keeper timer value received. Ignoring.")

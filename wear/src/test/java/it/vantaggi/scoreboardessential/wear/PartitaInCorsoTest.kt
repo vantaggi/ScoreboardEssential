@@ -14,6 +14,7 @@ import it.vantaggi.scoreboardessential.shared.communication.ConnectionState
 import it.vantaggi.scoreboardessential.shared.communication.OptimizedWearDataSync
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -217,6 +218,24 @@ class PartitaInCorsoTest {
         } finally {
             preferenze.schermoAcceso = false
         }
+    }
+
+    @Test
+    fun `lo swipe chiude il tabellone solo fuori dalla partita`() {
+        controller.create().start().resume()
+        idle()
+        val radice =
+            controller
+                .get()
+                .findViewById<android.view.ViewGroup>(android.R.id.content)
+                .getChildAt(0) as androidx.wear.widget.SwipeDismissFrameLayout
+        assertTrue("senza partita si chiude come ogni app", radice.isSwipeable)
+
+        applica(stato(inCorso = true))
+        assertFalse("in partita si esce col tasto", radice.isSwipeable)
+
+        applica(stato(inCorso = true, finita = true))
+        assertTrue(radice.isSwipeable)
     }
 
     @Test

@@ -443,3 +443,5 @@ solo gli admin del gruppo; la lettura pubblica (`?g=`) resta com'e' (non decisa)
 - Prossimi passi: fase 0 rimanente (0.2 classi non compilate e variabili CSS, 0.3 Chart.js e codice morto, 0.4 CTA admin ai soli admin, nomi accessibili, zoom e safe area, classifica a 1024px; 0.7 Capacitor dopo la decisione D13), poi fase 1 (token). Il proprietario deve rilasciare `development` su `main` (PR #219) per avviare le due settimane di telemetria.
 - Produzione: migrazioni 64-67 applicate il 13 ottobre; nuove scritture sul database solo con un nuovo via libera.
 - Costi: usare una sessione nuova per fase, Opus solo per revisioni di sicurezza/dati, Sonnet o Haiku per i passi meccanici.
+
+**23 dicembre 2026 - controllo dell'orologio prima di Google Play (in PR).** Portiere e cronometro giusti a polso abbassato e coi messaggi in ritardo, coda che parte dopo una caduta breve, conteggio su un orologio mai collegato, swipe per chiudere fuori partita, barra di scorrimento nelle liste. Elenco e prove da fare in `VALIDAZIONE.md` ("Controllo dell'orologio"), interfaccia in `DESIGN.md`.
