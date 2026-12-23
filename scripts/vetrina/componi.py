@@ -1,7 +1,7 @@
 """Compone le immagini del README dalle catture di Robolectric (scripts/vetrina.sh).
 
 Legge mobile/build/vetrina e wear/build/vetrina, scrive docs/media/. Dati finti, colori dai token
-del sistema (background_canvas, accent_default, text_primary, text_secondary).
+del sistema (background_canvas, text_primary, text_secondary) e delle squadre (team_side_1, team_side_2).
 """
 import sys
 from pathlib import Path
@@ -19,7 +19,8 @@ SURFACE = (0x1F, 0x1B, 0x19)  # background_surface
 BORDO = (0x3A, 0x33, 0x2F)  # border_subtle
 TESTO = (0xFF, 0xFF, 0xFF)  # text_primary
 TESTO2 = (0xAB, 0xA3, 0x9C)  # text_secondary
-LIME = (0xC8, 0xF1, 0x35)  # accent_default
+LATO1 = (0xFF, 0x8A, 0x1F)  # team_side_1
+LATO2 = (0x86, 0xCD, 0xF2)  # team_side_2
 
 
 def inter(peso, misura):
@@ -64,20 +65,31 @@ def orologio(cattura, diametro):
     return out
 
 
+def fogli(d, x, y, w=68, h=88):
+    """2 | 1: due fogli con la cifra nera, quello di destra con la riga del lato 2 in alto."""
+    for i, (cifra, colore) in enumerate((("2", LATO1), ("1", LATO2))):
+        sx = x + i * (w + 8)
+        d.rounded_rectangle((sx, y, sx + w, y + h), 6, fill=colore)
+        if i == 1:
+            d.rectangle((sx, y + 8, sx + w, y + 13), fill=CANVAS)
+        d.text((sx + w / 2, y + h / 2 + 6), cifra, font=anton(58), fill=CANVAS, anchor="mm")
+
+
 def copertina(tel, polso, nome, titolo, sottotitolo, W=1600, H=900):
     tela = Image.new("RGB", (W, H), CANVAS)
     d = ImageDraw.Draw(tela)
     t = telefono(tel, 340)
     o = orologio(polso, 280)
     x0 = 100
-    d.text((x0, 300), titolo, font=inter(600, 64), fill=TESTO)
-    y = 395
+    # I due fogli del tabellone, col lato 2 che ha la sua riga nera: il marchio dell'app.
+    fogli(d, x0, 180)
+    d.text((x0, 300), titolo, font=anton(76), fill=TESTO)
+    y = 425
     for riga in sottotitolo:
         d.text((x0, y), riga, font=inter(400, 30), fill=TESTO2)
         y += 44
-    # Il pallino lime: chi serve, il solo accento della pagina.
-    d.ellipse((x0, y + 40, x0 + 18, y + 58), fill=LIME)
-    d.text((x0 + 34, y + 30), "Padel · Tennis · Football", font=inter(500, 30), fill=TESTO)
+    # L'ordine dell'app, come nella scheda del negozio.
+    d.text((x0, y + 30), "Football · Padel · Tennis", font=inter(500, 30), fill=TESTO)
     xt = W - t.width - 300
     yt = (H - t.height) // 2
     tela.paste(t, (xt, yt), t)
@@ -97,8 +109,8 @@ def teaser(nome, didascalia, W=960, H=540, fotogrammi=9):
         d = ImageDraw.Draw(tela)
         t = telefono(TEL / f"telefono-teaser-{i:02d}.png", 210)
         o = orologio(POLSO / f"polso-tondo-teaser-{i:02d}.png", 230)
-        d.text((60, 70), didascalia[0], font=inter(600, 36), fill=TESTO)
-        d.text((60, 120), didascalia[1], font=inter(400, 24), fill=TESTO2)
+        d.text((60, 70), didascalia[0], font=anton(40), fill=TESTO)
+        d.text((60, 130), didascalia[1], font=inter(400, 24), fill=TESTO2)
         tela.paste(o, (90, H - o.height - 60), o)
         tela.paste(t, (W - t.width - 110, (H - t.height) // 2), t)
         quadri.append(tela.convert("P", palette=Image.ADAPTIVE, colors=64))
