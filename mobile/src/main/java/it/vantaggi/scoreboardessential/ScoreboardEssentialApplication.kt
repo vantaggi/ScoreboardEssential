@@ -82,6 +82,9 @@ open class ScoreboardEssentialApplication : Application() {
         // tema (G-10), e senza questa riga un getColor() da servizio, ricevitore o test uscirebbe magenta.
         setTheme(R.style.Theme_ScoreboardEssential)
         super.onCreate()
+        com.google.android.gms.wearable.Wearable.getMessageClient(this).addListener { messaggio ->
+            android.util.Log.d("PROVA20", "diretto ${messaggio.path} da ${messaggio.sourceNodeId}")
+        }
         MovimentoRidotto.registra(this)
         AltoContrasto.registra(this)
         Aspetto.registra(this)

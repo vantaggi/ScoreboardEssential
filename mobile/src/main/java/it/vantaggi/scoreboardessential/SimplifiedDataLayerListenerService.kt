@@ -308,6 +308,7 @@ class SimplifiedDataLayerListenerService : WearableListenerService() {
 
     override fun onMessageReceived(messageEvent: MessageEvent) {
         super.onMessageReceived(messageEvent)
+        Log.d("PROVA20", "servizio ${messageEvent.path} da ${messageEvent.sourceNodeId}")
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "Message received: ${messageEvent.path}")
         }
