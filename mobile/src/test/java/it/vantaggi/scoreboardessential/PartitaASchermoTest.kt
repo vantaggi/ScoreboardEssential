@@ -4,6 +4,8 @@ import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.room.Room
@@ -25,11 +27,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
+import java.time.Duration
 
 /** La schermata della partita aperta davvero, com'e' nella versione pubblica: senza Padel Elite. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "it-w411dp-h923dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PartitaASchermoTest {
     private lateinit var db: AppDatabase
 
@@ -97,7 +102,7 @@ class PartitaASchermoTest {
         viewModel.addPlayerToTeam(PlayerWithRoles(Player(1, "Anna", 0, 0), emptyList()), 1)
         attendi("Anna non e' entrata") { viewModel.team1Players.value?.size == 1 }
 
-        activity.findViewById<android.view.View>(R.id.add_team2_player_button).performClick()
+        activity.findViewById<View>(R.id.add_team2_player_button).performClick()
         shadowOf(Looper.getMainLooper()).idle()
 
         val elenco = (ShadowDialog.getLatestDialog() as AlertDialog).listView.adapter
@@ -110,6 +115,23 @@ class PartitaASchermoTest {
         val (activity, _) = partitaDiCalcio()
 
         assertEquals("05:00", activity.findViewById<TextView>(R.id.keeper_timer_textview).text.toString())
+    }
+
+    /** Rosso se un comando della partita si tocca su meno di 48dp: i due −1 erano alti 40. */
+    @Test
+    fun `ogni comando della partita si tocca su almeno 48dp`() {
+        val (activity, _) = partitaDiCalcio()
+        // La barra prende le sue larghezze dopo la prima misura: si guarda a schermata ferma.
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        val densita = activity.resources.displayMetrics.density
+
+        fun piccoli(vista: View): List<String> {
+            if (!vista.isShown) return emptyList()
+            val dentro = (vista as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { piccoli(g.getChildAt(it)) } }.orEmpty()
+            val piccola = vista.isClickable && minOf(vista.width, vista.height) < 47.5f * densita
+            return if (piccola) dentro + "${vista.id.let(vista.resources::getResourceEntryName)} ${vista.width}x${vista.height}" else dentro
+        }
+        assertEquals(emptyList<String>(), piccoli(activity.findViewById(R.id.main_root)))
     }
 
     /** Rosso se il titolo della formazione tiene il nome di prima: si aggiornava solo cambiando un giocatore. */
