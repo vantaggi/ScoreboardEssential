@@ -95,7 +95,10 @@ class MatchLogAdapterTest {
         val fondo = context.getColor(R.color.background_surface)
         assertEquals(context.getColor(R.color.text_primary), testo.currentTextColor)
         assertTrue(TeamInk.contrast(testo.currentTextColor, fondo) >= 4.5)
-        assertEquals(bluNotte, (barretta.background as ColorDrawable).color)
+        // Il blu notte sul foglio scuro non si vedrebbe: la barretta lo porta almeno a 3:1, come nelle rose.
+        val segno = (barretta.background as ColorDrawable).color
+        assertEquals(TeamInk.graphicOnSurface(bluNotte, fondo), segno)
+        assertTrue(TeamInk.contrast(segno, fondo) >= 3.0)
     }
 
     @Test
@@ -273,5 +276,56 @@ class MatchLogAdapterTest {
                 .text
                 .toString(),
         )
+    }
+
+    private fun rigaMisurata(
+        adapter: MatchLogAdapter,
+        evento: MatchEvent,
+    ): View {
+        adapter.submitList(listOf(evento))
+        val holder = adapter.onCreateViewHolder(FrameLayout(context), adapter.getItemViewType(0))
+        adapter.onBindViewHolder(holder, 0)
+        holder.itemView.measure(
+            View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        holder.itemView.layout(0, 0, 600, holder.itemView.measuredHeight)
+        return holder.itemView
+    }
+
+    /** Rosso se nel padel resta lo spazio di un minuto che non c'e': il testo stava una riga piu' in basso. */
+    @Test
+    fun `senza cronometro il minuto non occupa posto`() {
+        val evento = MatchEvent("", "Marco entra in Squadra 1", team = 1, type = MatchEventType.INFO)
+        val padel = rigaMisurata(MatchLogAdapter().apply { attribuisceMarcatore = false }, evento)
+
+        assertEquals(View.GONE, padel.findViewById<View>(R.id.event_timestamp).visibility)
+    }
+
+    /** Rosso se minuto e testo tornano su due righe, o se la riga di un game mette la barretta altrove. */
+    @Test
+    fun `barretta, minuto e testo stanno su una riga sola`() {
+        val calcio = rigaMisurata(MatchLogAdapter(), MatchEvent("12'", "Portiere avviato", type = MatchEventType.INFO))
+        val minuto = calcio.findViewById<TextView>(R.id.event_timestamp)
+        val testo = calcio.findViewById<TextView>(R.id.event_description)
+        assertEquals("stessa riga di base", minuto.top + minuto.baseline, testo.top + testo.baseline)
+        assertTrue("il testo sta a destra del minuto", testo.left >= minuto.right)
+
+        val game =
+            android.view.LayoutInflater
+                .from(context)
+                .inflate(R.layout.match_game_item, FrameLayout(context), false)
+        val parametri = game.findViewById<View>(R.id.team_indicator).layoutParams as android.view.ViewGroup.MarginLayoutParams
+        assertEquals("la barretta dei game parte dallo stesso punto", 0, parametri.marginStart + game.paddingStart)
+    }
+
+    /** Rosso se nel calcio una riga senza minuto comincia piu' a sinistra delle altre. */
+    @Test
+    fun `nel calcio il testo comincia allo stesso punto anche senza minuto`() {
+        fun inizio(minuto: String): Int {
+            val riga = rigaMisurata(MatchLogAdapter(), MatchEvent(minuto, "Portiere avviato", type = MatchEventType.INFO))
+            return riga.findViewById<View>(R.id.event_description).left
+        }
+        assertEquals(inizio("1'"), inizio(""))
     }
 }

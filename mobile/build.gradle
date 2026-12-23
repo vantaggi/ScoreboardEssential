@@ -30,15 +30,22 @@ android {
     if (localPropertiesFile.exists()) {
         localPropertiesFile.withInputStream { localProperties.load(it) }
     }
+    // -Pplay costruisce il pacchetto per Google Play: senza Padel Elite anche se local.properties ha
+    // le chiavi, e senza i componenti e i permessi che servono solo a lui (src/play/AndroidManifest.xml).
+    // Il compito controllaPlay, in fondo, ferma la build se qualcosa ne e' rimasto dentro.
+    def perPlay = project.hasProperty("play")
     def padelEliteValue = { String name ->
+        if (perPlay) return ""
         def raw = (localProperties.getProperty(name) ?: System.getenv(name) ?: "").trim()
         raw.replace("\\", "\\\\").replace("\"", "\\\"")
     }
 
     defaultConfig {
-        applicationId "it.vantaggi.scoreboardessential"
+        applicationId rootProject.ext.idApp
         buildConfigField "String", "PADEL_ELITE_SUPABASE_URL", "\"${padelEliteValue('PADEL_ELITE_SUPABASE_URL')}\""
         buildConfigField "String", "PADEL_ELITE_SUPABASE_KEY", "\"${padelEliteValue('PADEL_ELITE_SUPABASE_KEY')}\""
+        // Le funzioni che la prima versione di Play non ha: vedi FunzioniExtra.
+        buildConfigField "boolean", "FUNZIONI_EXTRA", "${!perPlay}"
         minSdk 30
         targetSdk 36
         versionCode 2
@@ -100,6 +107,9 @@ android {
         // vanno quindi agganciati alla variante debug (pochi KB, mai in release).
         debug.assets.srcDirs += files("$projectDir/schemas")
         androidTest.assets.srcDirs += files("$projectDir/schemas")
+        if (perPlay) {
+            release.manifest.srcFile "src/play/AndroidManifest.xml"
+        }
     }
 
     testOptions {
@@ -114,6 +124,40 @@ android {
             testLogging {
                 events "passed", "skipped", "failed"
             }
+        }
+    }
+}
+
+// Il pacchetto per Google Play si fa sul PC del proprietario, dove le chiavi di Padel Elite ci sono: una
+// svista le porterebbe nello store insieme ai permessi di rete, contro la privacy policy. Con -Pplay il
+// manifest unito della release si rilegge e la build si ferma se contiene ancora qualcosa di vietato.
+if (project.hasProperty("play")) {
+    androidComponents {
+        onVariants(selector().withBuildType("release")) { variant ->
+            def manifestUnito = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST.INSTANCE)
+            def controllo = tasks.register("controllaPlay") {
+                inputs.file(manifestUnito)
+                doLast {
+                    def testo = manifestUnito.get().asFile.text
+                    def rimasti = [
+                        '"android.permission.INTERNET"',
+                        "FOREGROUND_SERVICE_DATA_SYNC",
+                        'foregroundServiceType="dataSync"',
+                        ".padelelite.",
+                        'android:scheme="scoreboardessential"',
+                        "WRITE_EXTERNAL_STORAGE",
+                    ].findAll { testo.contains(it) }
+                    if (rimasti) {
+                        throw new GradleException("Il pacchetto per Google Play contiene ancora: ${rimasti.join(', ')}")
+                    }
+                    // Scritto per esteso apposta: se cambia in build.gradle, la build si ferma.
+                    if (!testo.contains('package="it.vantaggi.tabellone"')) {
+                        throw new GradleException("Il pacchetto del telefono non ha l'id di Google Play, it.vantaggi.tabellone")
+                    }
+                    println "controllaPlay: nessun accesso a internet e niente Padel Elite nel manifest della release"
+                }
+            }
+            tasks.matching { it.name in ["assembleRelease", "bundleRelease"] }.configureEach { dependsOn(controllo) }
         }
     }
 }

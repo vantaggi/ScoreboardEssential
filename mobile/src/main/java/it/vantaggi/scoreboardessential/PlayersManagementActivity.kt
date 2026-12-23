@@ -27,6 +27,7 @@ import it.vantaggi.scoreboardessential.repository.PlayerRepository
 import it.vantaggi.scoreboardessential.ui.EmptyStateView
 import it.vantaggi.scoreboardessential.ui.InsetDividerDecoration
 import it.vantaggi.scoreboardessential.ui.statistics.StatisticsViewModel
+import it.vantaggi.scoreboardessential.utils.RoleUtils
 import it.vantaggi.scoreboardessential.views.PlayersManagementViewModelFactory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -159,6 +160,7 @@ class PlayersManagementActivity : AppCompatActivity() {
                     addEditPlayerResultLauncher.launch(intent)
                 },
                 contaIGol = contaIGol,
+                onElimina = ::elimina,
             )
         recyclerView.adapter = adapter
         recyclerView.layoutManager = LinearLayoutManager(this)
@@ -183,7 +185,7 @@ class PlayersManagementActivity : AppCompatActivity() {
 
     /** L'elenco filtrato dalla ricerca, o lo stato vuoto. */
     private fun mostra() {
-        val trovati = PlayersManagementViewModel.cerca(ultimi, searchQuery, conRuoli = contaIGol)
+        val trovati = PlayersManagementViewModel.cerca(ultimi, searchQuery, conRuoli = contaIGol) { RoleUtils.nome(this, it) }
         adapter.submitList(trovati)
         mostraElencoOVuoto(trovati.isEmpty())
     }
@@ -207,6 +209,8 @@ class PlayersManagementActivity : AppCompatActivity() {
     }
 
     private fun setupRoleFilterChips(roles: List<Role>) {
+        // Prima di svuotare: togliere il chip scelto vale come «nessuna scelta», e azzerava il filtro.
+        rolesFilterChipGroup.setOnCheckedStateChangeListener(null)
         rolesFilterChipGroup.removeAllViews()
 
         val inflater = layoutInflater
@@ -217,7 +221,8 @@ class PlayersManagementActivity : AppCompatActivity() {
                 text = getString(R.string.filter_all)
                 id = View.generateViewId()
                 isCheckable = true
-                isChecked = true
+                // Dopo una rotazione il filtro resta nel ViewModel: la spunta va sul suo, non sempre su «Tutti».
+                isChecked = viewModel.selectedRoleFilter.value == null
             }
         rolesFilterChipGroup.addView(allChip)
 
@@ -225,10 +230,11 @@ class PlayersManagementActivity : AppCompatActivity() {
         roles.forEach { role ->
             val chip =
                 (inflater.inflate(R.layout.item_chip_filter, rolesFilterChipGroup, false) as Chip).apply {
-                    text = role.name
+                    text = RoleUtils.nome(this@PlayersManagementActivity, role.name)
                     id = View.generateViewId()
                     tag = role.roleId
                     isCheckable = true
+                    isChecked = viewModel.selectedRoleFilter.value == role.roleId
                 }
             rolesFilterChipGroup.addView(chip)
         }
@@ -263,19 +269,24 @@ class PlayersManagementActivity : AppCompatActivity() {
                     viewHolder: RecyclerView.ViewHolder,
                     direction: Int,
                 ) {
-                    val playerWithRoles = adapter.currentList[viewHolder.adapterPosition]
-                    viewModel.deletePlayer(playerWithRoles)
-                    Snackbar
-                        .make(
-                            recyclerView,
-                            getString(R.string.player_deleted_named, playerWithRoles.player.playerName),
-                            Snackbar.LENGTH_LONG,
-                        ).setAction(R.string.undo) {
-                            viewModel.restorePlayer(playerWithRoles.player, playerWithRoles.roles.map { it.roleId })
-                        }.show()
+                    // La riga puo' essere uscita dall'elenco mentre lo scorrimento finiva: non c'e' piu' niente da togliere.
+                    adapter.currentList.getOrNull(viewHolder.adapterPosition)?.let(::elimina)
                 }
             }
         ItemTouchHelper(swipeHandler).attachToRecyclerView(recyclerView)
+    }
+
+    /** Elimina un giocatore, con Annulla: lo scorrimento della riga e l'azione «Elimina» di TalkBack. */
+    private fun elimina(playerWithRoles: PlayerWithRoles) {
+        viewModel.deletePlayer(playerWithRoles)
+        Snackbar
+            .make(
+                recyclerView,
+                getString(R.string.player_deleted_named, playerWithRoles.player.playerName),
+                Snackbar.LENGTH_LONG,
+            ).setAction(R.string.undo) {
+                viewModel.restorePlayer(playerWithRoles.player, playerWithRoles.roles.map { it.roleId })
+            }.show()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

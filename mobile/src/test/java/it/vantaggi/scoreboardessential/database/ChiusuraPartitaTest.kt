@@ -219,4 +219,47 @@ class ChiusuraPartitaTest {
         nome: String,
         colore: Int,
     ) = Team(name = nome, color = colore, logoUri = null)
+
+    /**
+     * Rosso se la cancellazione toglie la sola riga: i gol di una partita di prova restavano nella classifica
+     * («0 presenze, 3 gol»), e con loro le presenze, le formazioni e le squadre.
+     */
+    @Test
+    fun `cancellare una partita chiusa toglie gol, presenze, formazioni e squadre, e non quelli delle altre`() =
+        runTest {
+            val mario = playerDao.insert(Player(playerName = "Mario", appearances = 0, goals = 5)).toInt()
+            val luca = playerDao.insert(Player(playerName = "Luca", appearances = 0, goals = 1)).toInt()
+
+            suspend fun chiudi(quando: Long): Match {
+                val viva =
+                    matchDao
+                        .insert(Match(team1Id = 1, team2Id = 2, team1Score = 0, team2Score = 0, timestamp = 0L, isActive = true))
+                        .toInt()
+                matchDao.closeMatch(
+                    Match(matchId = viva, team1Id = 1, team2Id = 2, team1Score = 3, team2Score = 0, timestamp = quando),
+                    team1PlayerIds = listOf(mario),
+                    team2PlayerIds = listOf(luca),
+                    squadre = Team(name = "Rossi", color = 0, logoUri = null) to Team(name = "Blu", color = 0, logoUri = null),
+                )
+                return matchDao.getMatchWithTeams(viva)!!.match
+            }
+            val daTenere = chiudi(10L)
+            val daTogliere = chiudi(20L)
+
+            // Luca ha azzerato i gol dopo la partita: si toglie quel che c'e', mai sotto zero.
+            matchDao.deleteClosedMatch(daTogliere, mapOf(mario to 3, luca to 2))
+
+            val giocatori = playerDao.getAllPlayers().first().associate { it.player.playerId to it.player }
+            assertThat(giocatori[mario]!!.goals).isEqualTo(2)
+            assertThat(giocatori[luca]!!.goals).isEqualTo(0)
+            assertThat(giocatori.values.map { it.appearances }).containsExactly(1, 1)
+            assertThat(formazioni(daTogliere.matchId)).isEmpty()
+            assertThat(formazioni(daTenere.matchId)).hasSize(2)
+            assertThat(matchDao.getMatchWithTeams(daTogliere.matchId)).isNull()
+            assertThat(matchDao.getMatchWithTeams(daTenere.matchId)!!.team1?.name).isEqualTo("Rossi")
+            db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM teams").use { c ->
+                c.moveToFirst()
+                assertThat(c.getInt(0)).isEqualTo(2)
+            }
+        }
 }

@@ -11,6 +11,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import it.vantaggi.scoreboardessential.core.EtichettaSquadra
 import it.vantaggi.scoreboardessential.database.MatchWithTeams
 import it.vantaggi.scoreboardessential.ui.EmptyStateView
@@ -55,9 +56,8 @@ class MatchHistoryActivity : AppCompatActivity() {
         val adapter =
             MatchHistoryAdapter(
                 onDeleteClicked = { matchWithTeams ->
-                    androidx.appcompat.app.AlertDialog
-                        .Builder(this)
-                        .setTitle(R.string.delete_match)
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.delete_match_title)
                         .setMessage(R.string.delete_match_message)
                         .setPositiveButton(R.string.delete) { _, _ ->
                             viewModel.deleteMatch(matchWithTeams.match)

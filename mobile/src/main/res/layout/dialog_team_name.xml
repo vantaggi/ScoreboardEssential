@@ -17,14 +17,14 @@
         android:layout_height="wrap_content"
         android:hint="@string/team_name_hint"
         app:counterEnabled="true"
-        app:counterMaxLength="15">
+        app:counterMaxLength="@integer/team_name_max">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/team_name_input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:inputType="textCapWords"
-            android:maxLength="15" />
+            android:maxLength="@integer/team_name_max" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.chip.ChipGroup

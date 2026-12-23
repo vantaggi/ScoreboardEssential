@@ -20,7 +20,7 @@ import org.robolectric.annotation.GraphicsMode
  * Le intestazioni delle formazioni nel foglio PARTITA a 360dp. Dal giro di prove del 28 ottobre
  * 2026: col testo al 200% le due colonne affiancate erano piu' strette di una parola e
  * «Squadra 1: nessuna formazione» andava a capo dentro «formazione». Dal 150% in su le formazioni
- * vanno una sotto l'altra (disponiLeFormazioni). Rosso se un'intestazione va a capo dentro una
+ * vanno una sotto l'altra (impilaLeSquadre). Rosso se un'intestazione va a capo dentro una
  * parola, o se a testo normale le formazioni non sono piu' affiancate.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -33,7 +33,7 @@ class FormazioniATestoGrandeTest {
         val contesto = ContextThemeWrapper(app.createConfigurationContext(configurazione), R.style.Theme_ScoreboardEssential)
         val foglio = LayoutInflater.from(contesto).inflate(R.layout.content_scoreboard_details, null)
         foglio.layoutDirection = View.LAYOUT_DIRECTION_LTR
-        disponiLeFormazioni(foglio.findViewById(R.id.formations_row), scala)
+        impilaLeSquadre(foglio.findViewById(R.id.formations_row), scala, 360)
         listOf(R.id.team1_formation_label to "Squadra 1", R.id.team2_formation_label to "Squadra 2").forEach { (id, squadra) ->
             foglio.findViewById<TextView>(id).text = contesto.getString(R.string.formation_none, squadra)
         }
@@ -75,5 +75,19 @@ class FormazioniATestoGrandeTest {
         val seconda = riga.getChildAt(1)
         assertEquals("la seconda formazione non e' a tutta larghezza", riga.width, seconda.width)
         assertTrue("la seconda formazione non sta sotto la prima", seconda.top >= riga.getChildAt(0).bottom)
+    }
+
+    /** Rosso se a 320dp col testo al 130% le squadre restano affiancate: «Massimiliano» si spezzava in «Massim-iliano». */
+    @Test
+    fun `su uno schermo stretto le squadre si impilano prima`() {
+        fun verso(
+            scala: Float,
+            larghezza: Int,
+        ) = LinearLayout(ApplicationProvider.getApplicationContext()).also { impilaLeSquadre(it, scala, larghezza) }.orientation
+
+        assertEquals(LinearLayout.VERTICAL, verso(1.3f, 320))
+        assertEquals(LinearLayout.HORIZONTAL, verso(1.3f, 360))
+        assertEquals(LinearLayout.HORIZONTAL, verso(1f, 320))
+        assertEquals(LinearLayout.VERTICAL, verso(1.5f, 411))
     }
 }

@@ -17,4 +17,7 @@
         campo il telefono si guarda di sfuggita. Con TalkBack Material lo allunga ancora se serve.
     -->
     <integer name="undo_window">8000</integer>
+
+    <!-- Il nome della squadra, nel dialogo e nelle Impostazioni: di piu' non entra nella meta' del tabellone. -->
+    <integer name="team_name_max">15</integer>
 </resources>

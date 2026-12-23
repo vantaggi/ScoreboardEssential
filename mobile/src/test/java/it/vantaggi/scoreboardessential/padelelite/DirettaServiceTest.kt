@@ -195,6 +195,8 @@ class DirettaServiceTest {
 
     @Test
     fun `il canale e' a importanza bassa, senza suono ne' vibrazione`() {
+        // L'app lo crea all'avvio solo con le chiavi di Padel Elite, che la CI non ha.
+        (app as ScoreboardEssentialApplication).creaIlCanaleDellaDiretta()
         val canale =
             app
                 .getSystemService(

@@ -84,6 +84,7 @@ import it.vantaggi.scoreboardessential.shared.PlayerData
 import it.vantaggi.scoreboardessential.shared.communication.OptimizedWearDataSync
 import it.vantaggi.scoreboardessential.shared.communication.WearConstants
 import it.vantaggi.scoreboardessential.shared.utils.WearDataValidator
+import it.vantaggi.scoreboardessential.utils.RoleUtils
 import it.vantaggi.scoreboardessential.utils.SingleLiveEvent
 import it.vantaggi.scoreboardessential.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
@@ -131,6 +132,9 @@ private val SPORT_DELLA_SERATA = setOf(SportRegistry.PADEL, SportRegistry.TENNIS
 // Chiavi in app_prefs: l'ultimo arretrato dell'orologio applicato (per nodo, e l'ultimo di tutti).
 private const val PREF_BATCH_APPLICATO = "batch_applicato_"
 private const val PREF_BATCH_APPLICATO_ULTIMO = "batch_applicato_ultimo"
+
+/** I minuti del registro della partita in corso: `uuid|indice:minuto,...`. */
+private const val PREF_MINUTI = "minuti_del_registro"
 
 /**
  * The primary ViewModel for the application's main scoring screen.
@@ -548,6 +552,9 @@ class MainViewModel(
     val isKeeperTimerExpired: LiveData<Boolean> = _isKeeperTimerExpired
     private var keeperTimerDuration = 300000L // 5 minutes default
 
+    /** La durata del portiere scelta nelle Impostazioni: quella da cui parte il prossimo conto. */
+    val durataDelPortiere: Long get() = keeperTimerDuration
+
     private val _keeperAttivo = MutableLiveData(true)
 
     /** Falso quando la durata e' 0: il portiere e' spento e lo slot del conto non si mostra. */
@@ -753,10 +760,35 @@ class MainViewModel(
         synchronized(matchEventLog) {
             val righe = matchEventLog.toList()
             _matchEvents.postValue(righe)
+            tieniIMinuti(righe)
             _registroDelFoglio.postValue(
                 registroAGame(righe, MatchNarrative.of(engine), team1Name.value.orEmpty(), team2Name.value.orEmpty()),
             )
         }
+    }
+
+    /**
+     * I minuti delle righe del motore, da parte per la riapertura dell'app: il registro del motore tiene il
+     * tempo dal primo punto e non quello del cronometro. Una partita sola, con la sua identita' davanti.
+     */
+    private fun tieniIMinuti(righe: List<MatchEvent>) {
+        val uuid = matchUuid ?: return
+        val minuti = righe.filter { it.engineIndex != null && it.timestamp.isNotEmpty() }
+        if (minuti.isEmpty()) return
+        val scritti = minuti.joinToString(",", prefix = "$uuid|") { "${it.engineIndex}:${it.timestamp}" }
+        if (scritti != sharedPreferences.getString(PREF_MINUTI, null)) sharedPreferences.edit { putString(PREF_MINUTI, scritti) }
+    }
+
+    /** I minuti messi da parte da [tieniIMinuti] per la partita in corso; vuoto se erano di un'altra. */
+    private fun minutiTenuti(): Map<Int, String> {
+        val (uuid, voci) =
+            sharedPreferences
+                .getString(PREF_MINUTI, null)
+                ?.split("|", limit = 2)
+                ?.takeIf { it.size == 2 }
+                ?: return emptyMap()
+        if (uuid != matchUuid) return emptyMap()
+        return voci.split(",").mapNotNull { voce -> voce.substringBefore(":").toIntOrNull()?.to(voce.substringAfter(":")) }.toMap()
     }
 
     // UI Events
@@ -1088,6 +1120,10 @@ class MainViewModel(
             dimenticaLIdSeLaPartitaNonE()
             return false
         }
+        // I gol si contano nel momento in cui si sceglie il marcatore: una partita che non c'e' piu' li
+        // restituisce, come fa l'annullamento punto per punto. Si leggono ora, prima che il motore si svuoti.
+        val marcatori = engine.log.mapNotNull { (it.event as? ScoringEvent.Point)?.playerId }
+        if (marcatori.isNotEmpty()) viewModelScope.launch { marcatori.forEach { playerDao.decrementGoals(it) } }
         scartaRigaViva()
         // Una partita scartata non conta per la serata, e la composizione resta com'era.
         serataStore.load()?.let { if (it.inGioco != null) salvaSerata(it.annullaPartita()) }
@@ -1186,7 +1222,7 @@ class MainViewModel(
         } else {
             _team2Players.value = _team2Players.value?.plus(playerWithRoles)
         }
-        addMatchEvent(testo(R.string.log_player_added, playerWithRoles.player.playerName, nomeNelRegistro(teamId)), team = teamId)
+        addMatchEvent(testo(R.string.log_player_added, playerWithRoles.player.playerName, nomeSenzaSigle(teamId)), team = teamId)
         refreshServeOrder()
         salvaRoseDellaRigaViva()
     }
@@ -1302,8 +1338,11 @@ class MainViewModel(
      */
     fun partitaInCorso(): Boolean = engine.log.isNotEmpty() && !chiusuraInCorso
 
-    /** La serata si gioca solo negli sport a coppie: padel e tennis (il tennis diventa doppio con le rose di due). */
-    fun sportDellaSerata(): Boolean = _activeSport.value in SPORT_DELLA_SERATA
+    /**
+     * La serata si gioca solo negli sport a coppie: padel e tennis (il tennis diventa doppio con le rose di due). Dove
+     * [FunzioniExtra] e' spenta non c'e': da qui passano il foglio, la fine partita e cio' che si manda all'orologio.
+     */
+    fun sportDellaSerata(): Boolean = FunzioniExtra.attive && _activeSport.value in SPORT_DELLA_SERATA
 
     /**
      * "Inizia la partita" della serata: le due coppie composte diventano le rose di questa partita.
@@ -1849,20 +1888,31 @@ class MainViewModel(
      *
      * I gol dei giocatori NON si toccano: erano gia' stati contati quando il punto e' stato
      * attribuito. Li decrementera' [undoLastGoal], come per un punto segnato adesso.
+     *
+     * [da] e' il primo evento da riscrivere: quelli prima hanno gia' la loro riga, col loro minuto, e
+     * resta. Il ripristino riscrive tutto (0); l'arretrato dell'orologio si accoda a una partita che
+     * puo' essere gia' cominciata, e rifare tutte le righe le metteva due volte nel registro e nel PDF.
+     *
+     * Alla riapertura le righe riprendono il minuto messo da parte ([minutiTenuti]). I tocchi arrivati in
+     * blocco dall'orologio non l'hanno mai avuto e restano senza: col tempo di adesso risulterebbero tutti
+     * segnati allo stesso minuto.
      */
-    private suspend fun rebuildEventsAndUndo() {
-        val log = engine.log
+    private suspend fun rebuildEventsAndUndo(da: Int = 0) {
+        val minuti = if (da == 0) minutiTenuti() else emptyMap()
         val rosa =
-            if (log.any { (it.event as? ScoringEvent.Point)?.playerId != null }) {
+            if (engine.log.drop(da).any { (it.event as? ScoringEvent.Point)?.playerId != null }) {
                 playerDao.getAllPlayers().first()
             } else {
                 emptyList()
             }
+        val log = engine.log
+        synchronized(matchEventLog) { matchEventLog.removeAll { (it.engineIndex ?: -1) >= da } }
         var stato = engine.rules.initial()
         log.forEachIndexed { indice, voce ->
             val dopo = engine.rules.apply(stato, voce.event)
             if (dopo == stato) return@forEachIndexed
             stato = dopo
+            if (indice < da) return@forEachIndexed
             val squadra = voce.event.side
             val nomeSquadra = if (squadra == 1) team1Name.value else team2Name.value
             when (val evento = voce.event) {
@@ -1874,11 +1924,12 @@ class MainViewModel(
                         // Giocatore non piu' in rosa: resta attribuito (e annullabile con il suo
                         // decremento), ma si mostra il nome della squadra invece di niente.
                         player = giocatore?.player?.playerName ?: nomeSquadra,
-                        playerRole = giocatore?.roles?.joinToString(", ") { it.name },
+                        playerRole = giocatore?.roles?.joinToString(", ") { RoleUtils.nome(getApplication(), it.name) },
                         type = MatchEventType.SCORE,
                         engineIndex = indice,
                         playerId = evento.playerId,
                         pubblica = false,
+                        minuto = minuti[indice].orEmpty(),
                     )
                 }
 
@@ -1888,6 +1939,7 @@ class MainViewModel(
                         team = squadra,
                         engineIndex = indice,
                         pubblica = false,
+                        minuto = minuti[indice].orEmpty(),
                     )
                 }
 
@@ -1898,6 +1950,7 @@ class MainViewModel(
                         type = MatchEventType.SERVE,
                         engineIndex = indice,
                         pubblica = false,
+                        minuto = minuti[indice].orEmpty(),
                     )
                 }
             }
@@ -2046,6 +2099,7 @@ class MainViewModel(
         var cambiate = 0
         // Gli istanti come per i tocchi messi da parte: dopo una ripresa dal DB sono relativi all'inizio VERO
         // della partita, e un tempo non scende mai sotto l'ultimo evento del registro (L5).
+        val registroDiPrima = engine.log
         voci.forEach { (tipo, side, quando) ->
             val prima = engine.log.size
             when (tipo) {
@@ -2075,7 +2129,14 @@ class MainViewModel(
         // Righe e annullamento come dopo un ripristino: e' lo stesso caso, un registro arrivato
         // gia' scritto. Senza, il punteggio era giusto ma il registro vuoto, e il '-' dell'orologio
         // (che qui arriva come annullamento) non trovava niente da togliere.
-        viewModelScope.launch { rebuildEventsAndUndo() }
+        val uguali =
+            registroDiPrima.zip(engine.log).takeWhile { (vecchio, nuovo) -> vecchio == nuovo }.size
+        // Un annullamento dato al polso puo' togliere un gol che sul telefono aveva gia' il marcatore.
+        val golTolti = registroDiPrima.drop(uguali).mapNotNull { (it.event as? ScoringEvent.Point)?.playerId }
+        viewModelScope.launch {
+            golTolti.forEach { playerDao.decrementGoals(it) }
+            rebuildEventsAndUndo(da = uguali)
+        }
         // Senza punti (solo annullamenti o correzioni) non c'e' niente da riassumere, ma l'arretrato
         // e' entrato: un Rejected di prima non descrive piu' la partita, quindi si esce dallo stato.
         if (punti > 0) {
@@ -2346,7 +2407,7 @@ class MainViewModel(
             playerId?.let { id -> roster?.find { it.player.playerId == id } }
                 ?: roster?.find { it.player.playerName == playerName }
         if (match == null) {
-            Log.w("MainViewModel", "Marcatore dall'orologio sconosciuto al telefono: $playerName")
+            Log.w("MainViewModel", "Marcatore dall'orologio sconosciuto al telefono")
             return
         }
         val indice =
@@ -2379,7 +2440,7 @@ class MainViewModel(
         persistLiveMatch()
         viewModelScope.launch { playerDao.incrementGoals(playerWithRoles.player.playerId) }
 
-        val ruoli = playerWithRoles.roles.joinToString(", ") { it.name }
+        val ruoli = playerWithRoles.roles.joinToString(", ") { RoleUtils.nome(getApplication(), it.name) }
         synchronized(matchEventLog) {
             val i = matchEventLog.indexOfFirst { it.engineIndex == engineIndex }
             if (i >= 0) {
@@ -2459,6 +2520,9 @@ class MainViewModel(
         return evento
     }
 
+    /** Che cosa toglierebbe adesso [annullaUltimaAzione], per dirlo prima di chiedere conferma. */
+    fun prossimaDaAnnullare(): ScoringEvent? = engine.lastEffective()
+
     /** Vero solo se ha tolto davvero un evento (vedi [annullaUltimaAzione]). */
     fun undoLastGoal(): Boolean = annullaUltimaAzione() != null
 
@@ -2492,8 +2556,11 @@ class MainViewModel(
         registra: Boolean = true,
     ) {
         keeperTimerDuration = seconds * 1000
-        _keeperTimerValue.value = keeperTimerDuration
+        val inCorso = seconds > 0 && matchTimerService?.isKeeperTimerRunning?.value == true
+        // Il conto in corso finisce com'era partito, sui due schermi: la durata nuova vale dal prossimo.
+        if (!inCorso) _keeperTimerValue.value = keeperTimerDuration
         _keeperAttivo.value = seconds > 0
+        // Scaduto resta scaduto, qui e al polso: cambiare la durata non vuol dire aver cambiato il portiere.
         // Spento: il conto in corso si ferma, non resta a girare dietro a uno slot nascosto.
         if (seconds <= 0 && isServiceBound) {
             _isKeeperTimerExpired.value = false
@@ -2501,10 +2568,18 @@ class MainViewModel(
         }
         // Solo dove il portiere c'e': nel padel il registro diceva "Keeper timer set to 30 seconds".
         if (registra && sportRules.capabilities.hasAuxCountdown) {
-            addMatchEvent(if (seconds > 0) testo(R.string.log_keeper_set, seconds) else testo(R.string.log_keeper_off))
+            addMatchEvent(
+                if (seconds >
+                    0
+                ) {
+                    testo(R.string.log_keeper_set, TimeUtils.formatTime(seconds * 1000L))
+                } else {
+                    testo(R.string.log_keeper_off)
+                },
+            )
         }
         // Sync default duration to Wear
-        sendKeeperTimerUpdate(false, keeperTimerDuration)
+        sendKeeperTimerUpdate(inCorso, if (inCorso) matchTimerService?.keeperTimerValue?.value else keeperTimerDuration)
         // La durata e' anche nello stato v2, per il menu del polso.
         sendStateV2()
     }
@@ -2513,7 +2588,7 @@ class MainViewModel(
         if (!isServiceBound || keeperTimerDuration <= 0) return
         _isKeeperTimerExpired.value = false
         matchTimerService?.startKeeperTimer(keeperTimerDuration, fromRemote)
-        addMatchEvent(testo(R.string.log_keeper_started, keeperTimerDuration / 1000))
+        addMatchEvent(testo(R.string.log_keeper_started, TimeUtils.formatTime(keeperTimerDuration)))
     }
 
     /**
@@ -2529,7 +2604,7 @@ class MainViewModel(
         if (!isServiceBound || keeperTimerDuration <= 0) return
         _isKeeperTimerExpired.value = false
         matchTimerService?.restartKeeperTimer(keeperTimerDuration)
-        addMatchEvent(testo(R.string.log_keeper_started, keeperTimerDuration / 1000))
+        addMatchEvent(testo(R.string.log_keeper_started, TimeUtils.formatTime(keeperTimerDuration)))
     }
 
     fun pauseKeeperTimer(fromRemote: Boolean = false) {
@@ -2557,6 +2632,17 @@ class MainViewModel(
         (if (squadra == 1) team1Name.value else team2Name.value)
             ?: testo(if (squadra == 1) R.string.label_team_1 else R.string.label_team_2)
 
+    /**
+     * La squadra in cui entra un giocatore: il nome scelto o "Squadra 1", mai le sigle. Il nome mostrato e' gia'
+     * fatto con chi e' appena entrato, e la riga diceva «Marco entra in MAR».
+     */
+    private fun nomeSenzaSigle(squadra: Int): String =
+        if (squadra == 1) {
+            EtichettaSquadra.mostrato(_team1Name.value, testo(R.string.label_team_1))
+        } else {
+            EtichettaSquadra.mostrato(_team2Name.value, testo(R.string.label_team_2))
+        }
+
     private fun addMatchEvent(
         event: String,
         team: Int? = null,
@@ -2566,11 +2652,12 @@ class MainViewModel(
         engineIndex: Int? = null,
         playerId: Int? = null,
         pubblica: Boolean = true,
+        minuto: String? = null,
     ) {
         // Il minuto viene dai millisecondi, non da una Date: vedi TimeUtils.matchMinute. Senza
         // cronometro (padel, tennis) un minuto sarebbe sempre 1' e non direbbe niente.
         val timestamp =
-            if (sportRules.capabilities.clock != ClockMode.NONE) {
+            minuto ?: if (sportRules.capabilities.clock != ClockMode.NONE) {
                 TimeUtils.matchMinute(matchTimerValue.value ?: 0L)
             } else {
                 ""
@@ -2716,6 +2803,10 @@ class MainViewModel(
         // vincitore) appena la riga e' scritta. Da qui in poi nessuna pubblicazione per questa partita.
         chiudiLaDiretta(conRisultato = true)
 
+        // Letto adesso: la partita nuova azzera il cronometro.
+        val cronometro =
+            matchTimerValue.value?.takeIf { it > 0L && sportRules.capabilities.clock != ClockMode.NONE }
+
         // La serata si chiude subito e non dentro la fila: chi salva puo' aprire la Serata un attimo dopo, e
         // deve trovarci gia' la partita giocata e la successiva proposta.
         chiudiLaPartitaDellaSerata(
@@ -2758,6 +2849,7 @@ class MainViewModel(
                         startedAt = matchStartedAt,
                         matchUuid = matchUuid,
                         deuceRule = Match.encodeDeuceRule(sportRules),
+                        elapsedMillis = cronometro,
                     ),
                     // Solo gli id: le presenze si incrementano nel database. Le copie dei giocatori
                     // tenute nelle rose sono ferme a quando sono state aggiunte, e riscriverle con

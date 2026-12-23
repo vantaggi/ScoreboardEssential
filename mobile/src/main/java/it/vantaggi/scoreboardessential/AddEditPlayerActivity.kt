@@ -44,8 +44,16 @@ class AddEditPlayerActivity : AppCompatActivity() {
     // Il giocatore che si modifica, letto dal database: serve ad "Azzera le statistiche".
     private var giocatore: PlayerWithRoles? = null
 
+    /** La pagina torna da una rotazione: nome e ruoli a meta' non si riscrivono con quelli salvati. */
+    private var ricreata = false
+    private var ruoliScelti: List<Int> = emptyList()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ricreata = savedInstanceState != null
+        ruoliScelti =
+            savedInstanceState?.getIntArray(STATO_RUOLI)?.toList()
+                ?: intent.getIntegerArrayListExtra(EXTRA_SELECTED_ROLES).orEmpty()
         setContentView(R.layout.activity_add_edit_player)
 
         val playerDao = AppDatabase.getDatabase(application).playerDao()
@@ -79,7 +87,7 @@ class AddEditPlayerActivity : AppCompatActivity() {
             supportActionBar?.title = getString(R.string.title_edit_player)
             loadPlayer(editingPlayerId)
         } else {
-            supportActionBar?.title = getString(R.string.label_add_player)
+            supportActionBar?.title = getString(R.string.create_player_title)
         }
 
         // I ruoli sono del calcio: negli altri sport la pagina e' il nome e basta. I ruoli gia'
@@ -97,7 +105,8 @@ class AddEditPlayerActivity : AppCompatActivity() {
         lifecycleScope.launch {
             viewModel.getPlayer(playerId.toLong()).first()?.let {
                 // Solo alla prima lettura: dopo l'azzeramento il nome scritto resta quello che c'e'.
-                if (giocatore == null) playerNameInput.setText(it.player.playerName)
+                // Ne' dopo una rotazione: il campo torna da solo con quello che si stava scrivendo.
+                if (giocatore == null && !ricreata) playerNameInput.setText(it.player.playerName)
                 giocatore = it
                 invalidateOptionsMenu()
             }
@@ -105,7 +114,7 @@ class AddEditPlayerActivity : AppCompatActivity() {
     }
 
     private fun setupRecyclerView() {
-        roleAdapter = RoleSelectionAdapter { _, _ -> }
+        roleAdapter = RoleSelectionAdapter { _, _ -> ruoliScelti = roleAdapter.getSelectedRoleIds() }
         rolesRecyclerView.adapter = roleAdapter
         rolesRecyclerView.layoutManager = LinearLayoutManager(this@AddEditPlayerActivity)
     }
@@ -113,10 +122,14 @@ class AddEditPlayerActivity : AppCompatActivity() {
     private fun observeRoles() {
         lifecycleScope.launch {
             viewModel.allRoles.collect { roles ->
-                val selectedRoleIds = intent.getIntegerArrayListExtra(EXTRA_SELECTED_ROLES) ?: emptyList<Int>()
-                roleAdapter.submitList(roles, selectedRoleIds)
+                roleAdapter.submitList(roles, ruoliScelti)
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putIntArray(STATO_RUOLI, ruoliScelti.toIntArray())
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -166,19 +179,10 @@ class AddEditPlayerActivity : AppCompatActivity() {
         }
 
     private fun savePlayer() {
-        val playerName =
-            playerNameInput.text
-                .toString()
-                .trim()
-                .replace("\\s+".toRegex(), " ")
+        val playerName = NomeGiocatore.pulito(playerNameInput.text.toString())
         // L'errore dice cosa e' successo e sta sotto il campo, che tiene quello che l'utente ha scritto.
-        if (playerName.isEmpty()) {
-            playerNameLayout.error = getString(R.string.player_name_empty)
-            return
-        }
-
-        if (playerName.length > MAX_PLAYER_NAME_LENGTH) {
-            playerNameLayout.error = getString(R.string.player_name_too_long, MAX_PLAYER_NAME_LENGTH)
+        NomeGiocatore.errore(this, playerName)?.let {
+            playerNameLayout.error = it
             return
         }
 
@@ -203,6 +207,6 @@ class AddEditPlayerActivity : AppCompatActivity() {
         const val EXTRA_PLAYER_ID = "extra_player_id"
         const val EXTRA_PLAYER_NAME = "extra_player_name"
         const val EXTRA_SELECTED_ROLES = "extra_selected_roles"
-        private const val MAX_PLAYER_NAME_LENGTH = 30
+        private const val STATO_RUOLI = "ruoli_scelti"
     }
 }

@@ -1,6 +1,7 @@
 package it.vantaggi.scoreboardessential.utils
 
 import android.content.Context
+import android.content.Intent
 import android.view.ContextThemeWrapper
 import android.view.View
 import android.widget.LinearLayout
@@ -19,6 +20,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -104,8 +106,10 @@ class MatchReportUtilsTest {
 
     private val pdf get() = File(context.cacheDir, "match_report.pdf")
 
+    /** Rosso anche se oggetto e testo tornano fissi nel codice: l'oggetto era in inglese e il testo in italiano, sempre. */
     @Test
-    fun `se il PDF si scrive si condivide`() {
+    @Config(qualifiers = "it")
+    fun `se il PDF si scrive si condivide, con oggetto e testo nella lingua in uso`() {
         // FileProvider confronta i percorsi cercando '/': su un host Windows non trova mai la
         // radice della cache e lancia. Il caso si prova solo dove il separatore e' quello Android.
         assumeTrue(File.separatorChar == '/')
@@ -114,6 +118,8 @@ class MatchReportUtilsTest {
 
         assertNotNull(intent)
         assertEquals(3L, pdf.length())
+        assertEquals("Report partita: SQUADRA1 - SQUADRA2", intent!!.getStringExtra(Intent.EXTRA_SUBJECT))
+        assertEquals("Ecco il report della partita tra SQUADRA1 e SQUADRA2.", intent.getStringExtra(Intent.EXTRA_TEXT))
     }
 
     @Test

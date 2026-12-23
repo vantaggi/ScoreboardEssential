@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import it.vantaggi.scoreboardessential.BuildConfig
 import it.vantaggi.scoreboardessential.core.ExportResult
+import it.vantaggi.scoreboardessential.core.MatchLogCodec
+import it.vantaggi.scoreboardessential.core.ScoringEvent
 import it.vantaggi.scoreboardessential.database.Match
 import it.vantaggi.scoreboardessential.database.MatchDao
 import it.vantaggi.scoreboardessential.database.MatchWithTeams
@@ -82,8 +84,16 @@ class MatchRepository(
     /** Lo storico: le partite chiuse. La partita in corso sta sulla schermata di gioco. */
     val allMatches: Flow<List<MatchWithTeams>> = matchDao.getFinishedMatchesWithTeams()
 
+    /** Cancella una partita chiusa e cio' che aveva contato: formazioni, squadre, presenze e gol dei marcatori. */
     suspend fun deleteMatch(match: Match) {
-        matchDao.delete(match)
+        val gol =
+            MatchLogCodec
+                .decode(match.eventLog)
+                .orEmpty()
+                .mapNotNull { (it.event as? ScoringEvent.Point)?.playerId }
+                .groupingBy { it }
+                .eachCount()
+        matchDao.deleteClosedMatch(match, gol)
     }
 
     /**

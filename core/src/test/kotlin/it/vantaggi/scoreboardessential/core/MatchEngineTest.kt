@@ -234,4 +234,19 @@ class MatchEngineTest {
         assertEquals(1, istantanea.size)
         assertEquals(2, engine.events.size)
     }
+
+    /** L'ultimo evento efficace e' quello che l'annullamento toglie: un −1 sullo zero non cambia niente e si salta. */
+    @Test
+    fun lUltimoEventoEfficaceSaltaQuelliSenzaEffetto() {
+        val engine = MatchEngine(FootballRules)
+        assertEquals(null, engine.lastEffective())
+
+        // I registri salvati dalle versioni vecchie tengono anche gli eventi senza effetto.
+        engine.restore(listOf(ScoringEvent.Point(1), ScoringEvent.Correction(2)))
+        assertEquals(ScoringEvent.Point(1), engine.lastEffective())
+
+        engine.apply(ScoringEvent.Correction(1))
+        assertEquals(ScoringEvent.Correction(1), engine.lastEffective())
+        assertEquals("guardare non annulla", 3, engine.events.size)
+    }
 }

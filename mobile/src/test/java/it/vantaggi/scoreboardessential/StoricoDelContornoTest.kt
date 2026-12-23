@@ -134,6 +134,7 @@ class StoricoDelContornoTest {
      * giorno prima, mostrava "12 h 30 min". La card sottraeva l'inizio dalla chiusura, cioe' contava
      * anche il tempo in cui l'app era chiusa; il registro porta invece il tempo di gioco, che
      * l'orologio della partita non fa avanzare mentre nessuno gioca.
+     * Nel calcio vale invece il cronometro (MainViewModelTest).
      */
     @Test
     @Config(qualifiers = "it")
@@ -144,12 +145,12 @@ class StoricoDelContornoTest {
                 LoggedEvent(ScoringEvent.Point(side = 2), 45_000L),
                 LoggedEvent(ScoringEvent.Point(side = 1), 100_000L),
             )
-        val ripresa = partita(SportRegistry.FOOTBALL, 2 to 1, registro).copy(startedAt = fine - 750 * 60_000L)
+        val ripresa = partita(SportRegistry.PADEL, 2 to 1, registro).copy(startedAt = fine - 750 * 60_000L)
 
         val (_, vista) = scheda(ripresa)
 
         val meta = testo(vista, R.id.timestamp_textview).text.toString()
-        assertTrue(meta, Regex("""Calcio · \d\d:\d\d · 2 min""").matches(meta))
+        assertTrue(meta, Regex("""Padel · \d\d:\d\d · 2 min""").matches(meta))
     }
 
     /**

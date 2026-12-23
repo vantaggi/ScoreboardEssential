@@ -86,7 +86,9 @@ jobs:
       # lo stesso: e' li' che si vedono le keep rule sbagliate o mancanti,
       # invece che come crash in un bundle gia' firmato.
       - name: 9. Build release APKs for all modules
-        run: ./gradlew :mobile:assembleRelease :wear:assembleRelease
+        # -Pplay e' il pacchetto di Google Play: senza Padel Elite ne' internet. La CI non ha comunque le
+        # chiavi di Padel Elite, e cosi' gira anche controllaPlay, che rilegge il manifest unito.
+        run: ./gradlew -Pplay :mobile:assembleRelease :wear:assembleRelease
 
       # KSP riscrive mobile/schemas a ogni compilazione (room.schemaLocation).
       # Se una @Entity cambia senza rigenerare e committare lo schema, la
