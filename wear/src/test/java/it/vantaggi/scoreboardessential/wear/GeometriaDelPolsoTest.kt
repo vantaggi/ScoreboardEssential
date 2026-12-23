@@ -363,6 +363,13 @@ class GeometriaDelPolsoTest {
         viewModel.setKeeperTimerState(KeeperTimerState.Running(252))
         idle()
         misura("calcio, attivo")
+        // Fermo, con la durata piu' larga accanto alla K.
+        viewModel.updateKeeperTimerDuration(3_528_000L)
+        viewModel.setKeeperTimerState(KeeperTimerState.Hidden)
+        idle()
+        misura("calcio, portiere fermo")
+        viewModel.setKeeperTimerState(KeeperTimerState.Running(252))
+        idle()
         binding.chiCapsule.visibility = View.VISIBLE
         fasce.requestLayout()
         idle()

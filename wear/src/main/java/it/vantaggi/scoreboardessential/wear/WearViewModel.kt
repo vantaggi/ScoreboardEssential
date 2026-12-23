@@ -911,6 +911,9 @@ class WearViewModel(
             transitorio = null
         }
         statoDalTelefono = state
+        // La durata del portiere e' scritta accanto alla K anche da fermo: deve essere quella del telefono
+        // pure quando il suo messaggio e' andato perso o e' di prima che l'app si aprisse.
+        if (state.keeperSeconds > 0) updateKeeperTimerDuration(state.keeperSeconds * 1000L)
         if (dalVivo) {
             statoVivoVisto = true
             ultimoStatoVivoAlle = orologio()

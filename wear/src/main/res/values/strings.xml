@@ -65,8 +65,6 @@
     <string name="wear_keeper_running" translatable="false">K %1$d:%2$02d</string>
     <!-- Uguale nelle due lingue: K e l'ora in cui finisce il conto del portiere, in ambient (21:47). -->
     <string name="wear_keeper_ends" translatable="false">K %1$s</string>
-    <!-- La K da sola, col portiere fermo. -->
-    <string name="wear_keeper_idle" translatable="false">K</string>
     <string name="wear_sport">Sport</string>
     <string name="wear_sport_title">Sport</string>
     <!-- Il segno davanti si legge anche senza il colore: in uso e' ciano, ma la spunta dice la stessa cosa. -->
