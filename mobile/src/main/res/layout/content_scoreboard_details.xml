@@ -751,6 +751,7 @@
                 </LinearLayout>
 
                 <View
+                    android:id="@+id/statistics_divider"
                     style="@style/Widget.App.RowDivider"
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/border_width"

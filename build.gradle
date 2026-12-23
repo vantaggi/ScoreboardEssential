@@ -6,6 +6,11 @@ plugins {
     alias(libs.plugins.ktlint) apply false
     alias(libs.plugins.ksp) apply false
 }
+// L'id dell'app, uguale per telefono e orologio (senza, il Data Layer non li fa parlare). La versione di
+// Google Play (-Pplay) ha il suo, che dopo la pubblicazione non cambia piu'; senza -Pplay resta quello della
+// versione personale del proprietario, gia' installata coi suoi dati. Cosi' le due convivono.
+ext.idApp = project.hasProperty("play") ? "it.vantaggi.tabellone" : "it.vantaggi.scoreboardessential"
+
 subprojects {
     apply plugin: "org.jlleitschuh.gradle.ktlint"
     ktlint {
