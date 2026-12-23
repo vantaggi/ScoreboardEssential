@@ -14,7 +14,7 @@ Le regole di Google sono state lette sulle pagine ufficiali il 28 ottobre 2026 (
 ## Google Play: cosa e' a posto
 
 - Target API: telefono `targetSdk 36`, orologio `targetSdk 35`. Dal 31 agosto 2026 Google chiede 36 al telefono e 35 a Wear OS.
-- Telefono e orologio hanno lo stesso `applicationId` (`it.vantaggi.scoreboardessential`), come serve per un'unica scheda.
+- Telefono e orologio hanno lo stesso `applicationId` (dal 23 dicembre 2026 `it.vantaggi.tabellone` nella versione di Google Play), come serve per un'unica scheda.
 - Nessuna libreria di analisi, pubblicita' o segnalazione degli arresti; permessi: rete, vibrazione, notifiche, servizi in primo piano.
 - Orologio: `android.hardware.type.watch` dichiarato, `standalone=false`, nessuna libreria nativa (64 bit), nessuna password digitata sull'orologio.
 

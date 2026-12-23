@@ -41,7 +41,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "it.vantaggi.scoreboardessential"
+        applicationId rootProject.ext.idApp
         buildConfigField "String", "PADEL_ELITE_SUPABASE_URL", "\"${padelEliteValue('PADEL_ELITE_SUPABASE_URL')}\""
         buildConfigField "String", "PADEL_ELITE_SUPABASE_KEY", "\"${padelEliteValue('PADEL_ELITE_SUPABASE_KEY')}\""
         // Le funzioni che la prima versione di Play non ha: vedi FunzioniExtra.
@@ -149,6 +149,10 @@ if (project.hasProperty("play")) {
                     ].findAll { testo.contains(it) }
                     if (rimasti) {
                         throw new GradleException("Il pacchetto per Google Play contiene ancora: ${rimasti.join(', ')}")
+                    }
+                    // Scritto per esteso apposta: se cambia in build.gradle, la build si ferma.
+                    if (!testo.contains('package="it.vantaggi.tabellone"')) {
+                        throw new GradleException("Il pacchetto del telefono non ha l'id di Google Play, it.vantaggi.tabellone")
                     }
                     println "controllaPlay: nessun accesso a internet e niente Padel Elite nel manifest della release"
                 }
