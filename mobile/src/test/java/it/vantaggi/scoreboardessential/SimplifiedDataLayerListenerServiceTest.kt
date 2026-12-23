@@ -72,6 +72,63 @@ class SimplifiedDataLayerListenerServiceTest {
         SimplifiedDataLayerListenerService.assicuraIlMotore = assicuraDiProduzione
     }
 
+    /** Un tempo avviato al polso col telefono lontano arriva al ricollegamento: parte da adesso, non da allora. */
+    @Test
+    fun `i tempi arrivati in ritardo dal polso partono dal tempo di adesso`() {
+        val manager = LocalBroadcastManager.getInstance(ApplicationProvider.getApplicationContext())
+        val ricevuti = mutableListOf<Intent>()
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent,
+                ) {
+                    ricevuti.add(intent)
+                }
+            }
+        val filtro = IntentFilter(SimplifiedDataLayerListenerService.ACTION_TIMER_UPDATE)
+        filtro.addAction(SimplifiedDataLayerListenerService.ACTION_KEEPER_TIMER_UPDATE)
+        manager.registerReceiver(receiver, filtro)
+        service =
+            org.robolectric.Robolectric
+                .buildService(SimplifiedDataLayerListenerService::class.java)
+                .get()
+
+        fun consegna(
+            percorso: String,
+            chiaveMillis: String,
+            chiaveCorre: String,
+            millis: Long,
+        ) {
+            `when`(mockDataEventBuffer.iterator()).thenReturn(mutableListOf(mockDataEvent).iterator())
+            `when`(mockDataEvent.type).thenReturn(DataEvent.TYPE_CHANGED)
+            `when`(mockDataEvent.dataItem).thenReturn(mockDataItem)
+            `when`(mockDataItem.uri).thenReturn(mockUri)
+            `when`(mockUri.path).thenReturn(percorso)
+            dataMapItemStatic.`when`<DataMapItem> { DataMapItem.fromDataItem(mockDataItem) }.thenReturn(mockDataMapItem)
+            `when`(mockDataMapItem.dataMap).thenReturn(mockDataMap)
+            `when`(mockDataMap.getLong(chiaveMillis, 0L)).thenReturn(millis)
+            `when`(mockDataMap.getBoolean(chiaveCorre, false)).thenReturn(true)
+            `when`(mockDataMap.getLong(WearConstants.KEY_TIMESTAMP, 0L)).thenReturn(System.currentTimeMillis() - 120_000L)
+            service.onDataChanged(mockDataEventBuffer)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+
+        try {
+            consegna(WearConstants.PATH_TIMER_STATE, WearConstants.KEY_TIMER_MILLIS, WearConstants.KEY_TIMER_RUNNING, 60_000L)
+            consegna(WearConstants.PATH_KEEPER_TIMER, WearConstants.KEY_KEEPER_MILLIS, WearConstants.KEY_KEEPER_RUNNING, 300_000L)
+            consegna(WearConstants.PATH_KEEPER_TIMER, WearConstants.KEY_KEEPER_MILLIS, WearConstants.KEY_KEEPER_RUNNING, 60_000L)
+        } finally {
+            manager.unregisterReceiver(receiver)
+        }
+
+        val (cronometro, portiere, finito) = ricevuti
+        assertEquals(180_000.0, cronometro.getLongExtra(WearConstants.KEY_TIMER_MILLIS, -1L).toDouble(), 2_000.0)
+        assertEquals(180_000.0, portiere.getLongExtra(WearConstants.KEY_KEEPER_MILLIS, -1L).toDouble(), 2_000.0)
+        assertEquals("finito durante il viaggio", 0L, finito.getLongExtra(WearConstants.KEY_KEEPER_MILLIS, -1L))
+        assertEquals(false, finito.getBooleanExtra(WearConstants.KEY_KEEPER_RUNNING, true))
+    }
+
     /**
      * Un aggiornamento di punteggio dall'orologio arriva all'interfaccia come broadcast locale, coi
      * due valori giusti negli extra, e i valori NON finiscono nel log.

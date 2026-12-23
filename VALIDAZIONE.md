@@ -807,3 +807,26 @@ Prove da fare su telefono con orologio (o emulatore Wear accoppiato), in quest'o
 9) Telefono: wake lock dopo la scadenza del portiere (dumpsys power), lingua con installazione da AAB e lingua nelle cinque Activity senza override, colonna dell'ora con il carattere al 200%, TalkBack sulla card, calcio in orizzontale sotto i 360dp.
 10) :wear portato a targetSdk 35: cambi di comportamento di Android 15 sull'orologio.
 Si possono chiudere senza dispositivo: L1, L2 (tranne la finestra di avvio), L3, L9, L11 e L12, con test JVM o Robolectric. Per la doppia insert e il doppio ViewModel serve un DAO finto che sospenda davvero.
+
+# Controllo dell'orologio - 23 dicembre 2026
+
+Moduli `:wear` e `:shared` e i messaggi dei tempi del telefono, riletti sul main `9437bca` prima della pubblicazione su Google Play (versione senza Padel Elite). I lotti L4-L8 di sopra risultano corretti anche sul codice di oggi. Trovati dalla lettura e riprodotti con un test, che senza la correzione e' rosso, salvo dove e' scritto altro.
+
+| Difetto | Correzione |
+|---|---|
+| [alta] A polso abbassato la fine del portiere vibrava al risveglio dopo: il conto viveva su un Handler, che si ferma col processore | `SvegliaDelPortiere`: una sola sveglia di sistema alla fine del conto |
+| [alta] Lo "zero e fermo" che il telefono manda alla scadenza azzerava il conto del polso: niente vibrazione, o vibrazione tagliata | vicino alla fine e' la scadenza, non un azzeramento (`eLaScadenza`) |
+| [alta] Un tocco perso in una caduta breve restava in coda: lo stato era ancora "collegato" e nessuno faceva partire la coda | il controllo periodico la fa partire |
+| [alta] Orologio mai collegato: i tocchi andavano in coda e lo schermo restava 0-0 | conta come calcio, lo sport predefinito; la coda non dichiara lo sport, decide il telefono come prima |
+| [media] Partita finita senza telefono: il controllo del collegamento si fermava coi punti ancora in coda | continua finche' la coda e' vuota |
+| [media] Un avvio arrivato in ritardo faceva ripartire cronometro e portiere dal valore di allora, nei due versi | si toglie l'eta' del messaggio (`RitardoDelMessaggio`, dal `KEY_TIMESTAMP` che c'era gia': il protocollo non cambia) |
+| [media] I comandi dei tempi dal telefono non erano urgenti: il sistema puo' tenerli fermi fino a 30 minuti | urgenti, tranne il ripasso di ogni minuto |
+| [media] In ambient il cronometro restava indietro e l'ora di fine del portiere slittava | ricalcolati a ogni ridisegno e al risveglio |
+| [media] Alla riapertura il portiere non tornava, una chiusura vecchia poteva azzerare il cronometro e un conto messo in pausa dal polso ripartiva | vale l'ultimo comando dei due lati, la chiusura si legge prima dei tempi |
+| [bassa] Col solo portiere acceso l'app non risultava in uso e il sistema poteva congelarla | conta come partita in corso |
+| [bassa] In una lingua con cifre proprie il cronometro le usava, e i minuti si leggono da li' (dalla lettura, senza un test) | cifre fisse |
+| [bassa] La vibrazione della fine poteva essere scartata a schermo spento (dalla lettura, senza un test) | parte come sveglia |
+
+**Requisiti di Google per Wear OS** (letti il 23 dicembre 2026): corretti swipe (WO-V3), barra di scorrimento (WO-V8) e nomi tagliati (WO-V1), vedi `DESIGN.md`. A posto alla lettura: fondo nero, bersagli da 48dp, partita in corso sul quadrante di sistema. Da decidere: testi a 10sp (WO-V14) e invito a installare l'app del telefono.
+
+**Da vedere su dispositivo:** la sveglia a polso abbassato per cinque minuti veri, una caduta breve del Bluetooth con un tocco in mezzo, avvio e pausa di cronometro e portiere dai due lati, un orologio appena installato senza telefono, swipe in partita e fuori.

@@ -28,7 +28,7 @@
         android:paddingHorizontal="@dimen/lista_margine_lati"
         android:paddingTop="@dimen/lista_margine_alto"
         android:paddingBottom="@dimen/lista_margine_basso"
-        android:scrollbars="none" />
+        android:scrollbars="vertical" />
 
     <TextView
         android:id="@+id/empty_state_text"

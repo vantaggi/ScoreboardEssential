@@ -2,6 +2,7 @@ package it.vantaggi.scoreboardessential.wear
 
 import android.app.Application
 import android.os.CountDownTimer
+import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -28,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Locale
 import kotlin.math.abs
 
 /**
@@ -214,6 +216,8 @@ class WearViewModel(
     private val orologio: () -> Long = System::currentTimeMillis,
     // Iniettabile per le ricevute del tocco: nei test e' un finto che registra i pattern.
     private val haptics: WearHaptics = HapticsDelPolso.di(application),
+    // Iniettabile: nei test la fine del conto a processore addormentato si fa suonare a mano.
+    private val sveglia: SvegliaDelPortiere = SvegliaDiSistema(application),
 ) : AndroidViewModel(application) {
     /**
      * Costruttore richiesto da [androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory],
@@ -288,6 +292,12 @@ class WearViewModel(
          * e' lo stesso gesto. Chi lo perde sceglie dal menu, con "Correggi chi serve".
          */
         internal const val DURATA_FINESTRA_SERVIZIO_MS = 8_000L
+
+        /** Entro quanto dalla fine del conto uno "zero e fermo" del telefono e' la scadenza e non un azzeramento. */
+        internal const val TOLLERANZA_SCADENZA_MS = 3_000L
+
+        /** Per quanto, a conto finito, lo "zero e fermo" del telefono e' ancora la notizia della stessa scadenza. */
+        internal const val ECO_DELLA_SCADENZA_MS = 10_000L
     }
 
     /**
@@ -500,10 +510,17 @@ class WearViewModel(
         }
         refreshJob =
             viewModelScope.launch {
+                val eraCollegato = connectionState.value is ConnectionState.Connected
                 withTimeoutOrNull(TIMEOUT_RICHIESTA_MS) { connectionManager.refreshConnection() }
                 collegamentoNoto = true
                 verificaFinoA = 0L
                 ricalcolaFiducia()
+                // Una caduta piu' breve dell'intervallo fra due richieste non si vede: il tocco e' finito in
+                // coda ma lo stato e' rimasto Connected, e nessun passaggio a Connected faceva partire la
+                // coda. Il passaggio vero lo gestisce la schermata.
+                if (eraCollegato && connectionState.value is ConnectionState.Connected && _pendingCount.value > 0) {
+                    flushPending()
+                }
             }
     }
 
@@ -515,14 +532,19 @@ class WearViewModel(
      */
     val partitaInCorso: Boolean
         get() {
-            val cronometro = _cronometroPartito.value
-            return _scoreState.value?.let { !it.matchOver && (it.matchInProgress || cronometro) }
-                ?: (_pendingCount.value > 0 || cronometro)
+            // Anche il solo portiere che corre: senza il servizio il sistema puo' congelare l'app, e la
+            // vibrazione della fine non arriverebbe.
+            val tempo = _cronometroPartito.value || _keeperTimer.value is KeeperTimerState.Running
+            return _scoreState.value?.let { !it.matchOver && (it.matchInProgress || tempo) }
+                ?: (_pendingCount.value > 0 || tempo)
         }
 
-    /** Il controllo periodico della schermata accesa: a partita finita il collegamento non interessa. */
+    /**
+     * Il controllo periodico della schermata accesa: a partita finita il collegamento non interessa, a
+     * meno che ci siano punti da consegnare (una partita finita senza telefono e' tutta in coda).
+     */
     fun refreshConnectionSePartitaInCorso() {
-        if (partitaInCorso) refreshConnection()
+        if (partitaInCorso || _pendingCount.value > 0) refreshConnection()
     }
 
     /** Un messaggio che dura 2-3s sopra la riga di stato, poi la riga torna da sola. */
@@ -735,6 +757,10 @@ class WearViewModel(
 
     private var keeperCountDownTimer: CountDownTimer? = null
     private var keeperTimerDuration = 300000L // 5 minutes default
+
+    /** Quando finisce il conto che corre e quando e' finito l'ultimo, sul tempo che conta anche il sonno. */
+    private var fineDelContoAlle = 0L
+    private var contoFinitoAlle = 0L
 
     fun updateKeeperTimerDuration(millis: Long) {
         keeperTimerDuration = millis
@@ -1321,7 +1347,7 @@ class WearViewModel(
     private fun rebuildLocalState(): Boolean {
         // Solo la coda viva: i tocchi che il telefono ha rifiutato sono di un'altra partita e stanno
         // da parte, sommarli a quella del telefono mescolerebbe i due punteggi.
-        val base = statoDalTelefono ?: return false
+        val base = statoDalTelefono ?: statoMaiVisto()
         // Senza sport non si puo' calcolare niente: succede con un telefono che parla una bozza
         // precedente del v2. Si dice di no, e chi ha chiesto mostrera' l'ultimo dato vero invece
         // di uno schermo vuoto -- e' il caso che il test ha scoperto.
@@ -1356,6 +1382,34 @@ class WearViewModel(
                 servingSlot = display.servingPlayerSlot ?: 0,
             )
         return true
+    }
+
+    /**
+     * Il punto di partenza di un orologio che non ha mai sentito il telefono (appena installato): il
+     * calcio, che e' cio' che il quadrante mostra gia'. Senza, i tocchi finivano in coda e il punteggio
+     * a schermo restava 0-0. Non diventa [statoDalTelefono]: la coda parte senza dichiarare uno sport e
+     * decide il telefono, come prima.
+     */
+    private fun statoMaiVisto(): WearScoreState {
+        val capacita = SportRegistry.byId(SportRegistry.FOOTBALL).capabilities
+        return WearScoreState(
+            side1Primary = "0",
+            side1Secondary = "",
+            side2Primary = "0",
+            side2Secondary = "",
+            periodLabel = "",
+            hasClock = capacita.clock != ClockMode.NONE,
+            hasAuxTimer = capacita.hasAuxCountdown,
+            attributesScorer = capacita.attributesScorer,
+            decrementIsUndo = capacita.decrementIsUndo,
+            sportId = SportRegistry.FOOTBALL,
+            sportLabel = "",
+            sportIds = emptyList(),
+            sportLabels = emptyList(),
+            matchInProgress = false,
+            matchOver = false,
+            eventLog = "",
+        )
     }
 
     /** Le regole della partita del telefono, come le usa lui: lo sport, la regola del 40-40, la coppia. */
@@ -1922,12 +1976,10 @@ class WearViewModel(
         isMatchTimerRunning = isRunning
 
         // Update display immediately
-        val minutes = matchTimeInSeconds / 60
-        val seconds = matchTimeInSeconds % 60
-        _matchTimer.value = String.format("%02d:%02d", minutes, seconds)
+        scriviCronometro()
 
         if (isRunning) {
-            startMatchTimerInternal()
+            startMatchTimerInternal(millis)
         } else {
             matchTimerJob?.cancel()
         }
@@ -1961,6 +2013,10 @@ class WearViewModel(
                 setKeeperTimerState(KeeperTimerState.Paused((millis / 1000).toInt()))
             }
 
+            millis <= 0L && eLaScadenza() -> {
+                contoFinito()
+            }
+
             else -> {
                 if (!durataNota && millis > 0) updateKeeperTimerDuration(millis)
                 resetKeeperTimer(fromRemote = true)
@@ -1979,29 +2035,77 @@ class WearViewModel(
             }
         }
 
-        keeperCountDownTimer?.cancel()
+        fermaConto()
         haptics.annulla()
         _keeperTimer.value = newState
         // If the new state is Running, we need to start a countdown
         if (newState is KeeperTimerState.Running) {
-            val duration = newState.secondsRemaining * 1000L
-            _keeperProgress.value = newState.secondsRemaining
-            keeperCountDownTimer =
-                object : CountDownTimer(duration, 1000) {
-                    override fun onTick(millisUntilFinished: Long) {
-                        val seconds = (millisUntilFinished / 1000).toInt()
-                        _keeperTimer.value = KeeperTimerState.Running(seconds)
-                        _keeperProgress.value = seconds
-                    }
-
-                    override fun onFinish() {
-                        _keeperTimer.value = KeeperTimerState.Finished
-                        _keeperProgress.value = 0
-                        triggerStrongContinuousVibration()
-                    }
-                }.start()
+            avviaConto(newState.secondsRemaining * 1000L)
         } else if (newState is KeeperTimerState.Paused) {
             _keeperProgress.value = newState.secondsRemaining
+        }
+    }
+
+    /**
+     * Il conto che corre: a schermo lo batte un CountDownTimer, la fine la garantisce la sveglia di
+     * sistema anche a processore addormentato. Chi arriva prima chiude, l'altro non trova piu' niente.
+     */
+    private fun avviaConto(millis: Long) {
+        fermaConto()
+        fineDelContoAlle = SystemClock.elapsedRealtime() + millis
+        mostraResiduo(millis)
+        keeperCountDownTimer =
+            object : CountDownTimer(millis, 1000) {
+                override fun onTick(millisUntilFinished: Long) = mostraResiduo(millisUntilFinished)
+
+                override fun onFinish() = contoFinito()
+            }.start()
+        sveglia.punta(millis, ::contoFinito)
+    }
+
+    private fun mostraResiduo(millis: Long) {
+        val secondi = (millis / 1000).toInt()
+        _keeperTimer.value = KeeperTimerState.Running(secondi)
+        _keeperProgress.value = secondi
+    }
+
+    private fun fermaConto() {
+        keeperCountDownTimer?.cancel()
+        sveglia.annulla()
+    }
+
+    private fun contoFinito() {
+        if (_keeperTimer.value !is KeeperTimerState.Running) return
+        fermaConto()
+        contoFinitoAlle = SystemClock.elapsedRealtime()
+        _keeperTimer.value = KeeperTimerState.Finished
+        _keeperProgress.value = 0
+        triggerStrongContinuousVibration()
+    }
+
+    /**
+     * Il telefono manda lo stesso "zero e fermo" quando il conto SCADE e quando qualcuno lo azzera. Un
+     * conto che qui sta per finire (o e' appena finito) e' una scadenza: trattarla da azzeramento
+     * cancellava la vibrazione, e il polso non avvisava nessuno del cambio.
+     */
+    private fun eLaScadenza(): Boolean {
+        val adesso = SystemClock.elapsedRealtime()
+        return when (_keeperTimer.value) {
+            is KeeperTimerState.Running -> fineDelContoAlle - adesso <= TOLLERANZA_SCADENZA_MS
+            is KeeperTimerState.Finished -> adesso - contoFinitoAlle <= ECO_DELLA_SCADENZA_MS
+            else -> false
+        }
+    }
+
+    /**
+     * Rimette i due tempi sull'ora di adesso. A polso abbassato il processore dorme e i conti a schermo
+     * restano indietro: chi ridisegna (l'ambient ogni minuto, il risveglio) lo chiama prima di leggere.
+     */
+    fun aggiornaTempi() {
+        if (isMatchTimerRunning) mostraCronometro()
+        if (_keeperTimer.value is KeeperTimerState.Running) {
+            val residuo = fineDelContoAlle - SystemClock.elapsedRealtime()
+            if (residuo > 0L) mostraResiduo(residuo) else contoFinito()
         }
     }
 
@@ -2106,26 +2210,34 @@ class WearViewModel(
         }
     }
 
-    private fun startMatchTimerInternal() {
+    /** L'istante a cui il cronometro che corre segnava zero. */
+    private var inizioDelCronometro = 0L
+
+    private fun startMatchTimerInternal(daMillis: Long = matchTimeInSeconds * 1000) {
+        inizioDelCronometro = orologio() - daMillis
         matchTimerJob?.cancel()
         matchTimerJob =
             viewModelScope.launch {
-                val startTime = System.currentTimeMillis() - (matchTimeInSeconds * 1000)
                 while (isMatchTimerRunning) {
-                    val now = System.currentTimeMillis()
-                    val diff = now - startTime
-                    matchTimeInSeconds = diff / 1000
-
-                    val minutes = matchTimeInSeconds / 60
-                    val seconds = matchTimeInSeconds % 60
-                    _matchTimer.value = String.format("%02d:%02d", minutes, seconds)
-
+                    val diff = mostraCronometro()
                     // drift correction
-                    val nextSecond = (matchTimeInSeconds + 1) * 1000
-                    val delayMillis = nextSecond - diff
+                    val delayMillis = (matchTimeInSeconds + 1) * 1000 - diff
                     delay(if (delayMillis > 0) delayMillis else 100L)
                 }
             }
+    }
+
+    /** Porta il cronometro che corre all'ora di adesso; ritorna i millisecondi giocati. */
+    private fun mostraCronometro(): Long {
+        val diff = orologio() - inizioDelCronometro
+        matchTimeInSeconds = diff / 1000
+        scriviCronometro()
+        return diff
+    }
+
+    // Locale.ROOT: in una lingua con cifre sue "%02d" le userebbe, e il quadrante legge i minuti da qui.
+    private fun scriviCronometro() {
+        _matchTimer.value = String.format(Locale.ROOT, "%02d:%02d", matchTimeInSeconds / 60, matchTimeInSeconds % 60)
     }
 
     private fun pauseMatchTimerInternal() {
@@ -2155,25 +2267,7 @@ class WearViewModel(
     }
 
     private fun startKeeperTimer(fromMillis: Long = keeperTimerDuration) {
-        keeperCountDownTimer?.cancel()
-        val totalSeconds = (fromMillis / 1000).toInt()
-        _keeperTimer.value = KeeperTimerState.Running(totalSeconds)
-        _keeperProgress.value = totalSeconds
-
-        keeperCountDownTimer =
-            object : CountDownTimer(fromMillis, 1000) {
-                override fun onTick(millisUntilFinished: Long) {
-                    val seconds = (millisUntilFinished / 1000).toInt()
-                    _keeperTimer.value = KeeperTimerState.Running(seconds)
-                    _keeperProgress.value = seconds
-                }
-
-                override fun onFinish() {
-                    _keeperTimer.value = KeeperTimerState.Finished
-                    _keeperProgress.value = 0
-                    triggerStrongContinuousVibration()
-                }
-            }.start()
+        avviaConto(fromMillis)
 
         triggerShortVibration()
 
@@ -2195,7 +2289,7 @@ class WearViewModel(
     }
 
     fun resetKeeperTimer(fromRemote: Boolean = false) {
-        keeperCountDownTimer?.cancel()
+        fermaConto()
         haptics.annulla()
         _keeperTimer.value = KeeperTimerState.Hidden
         _keeperProgress.value = (keeperTimerDuration / 1000).toInt()
@@ -2221,7 +2315,7 @@ class WearViewModel(
 
     override fun onCleared() {
         matchTimerJob?.cancel()
-        keeperCountDownTimer?.cancel()
+        fermaConto()
         haptics.annulla()
         connectionManager.cleanup()
         super.onCleared()

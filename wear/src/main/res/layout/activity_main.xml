@@ -26,7 +26,7 @@
     al lato piu' vicino), il menu in basso (y 132-192, x 24-168). D ed E non si toccano da sole:
     stanno dentro il bersaglio del menu, che sta sotto di loro.
 -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.wear.widget.SwipeDismissFrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -488,4 +488,4 @@
             android:layout_marginEnd="@dimen/face_margin_e" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
-</FrameLayout>
+</androidx.wear.widget.SwipeDismissFrameLayout>

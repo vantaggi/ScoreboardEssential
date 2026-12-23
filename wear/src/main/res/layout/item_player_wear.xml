@@ -30,7 +30,7 @@
         android:layout_weight="1"
         android:ellipsize="end"
         android:includeFontPadding="false"
-        android:maxLines="1"
+        android:maxLines="2"
         android:textColor="@color/text_on_watch"
         android:textAppearance="@style/TextAppearance.Lista.Nome"
         android:textAlignment="viewStart" />

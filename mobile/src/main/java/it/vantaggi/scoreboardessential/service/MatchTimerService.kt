@@ -170,6 +170,7 @@ class MatchTimerService : Service() {
                         connectionManager.sendData(
                             path = WearConstants.PATH_TIMER_STATE,
                             data = data,
+                            urgent = true,
                         )
                     }
                 }
@@ -187,6 +188,8 @@ class MatchTimerService : Service() {
                                 WearConstants.KEY_TIMER_MILLIS to elapsed,
                                 WearConstants.KEY_TIMER_RUNNING to true,
                             )
+                        // Non urgente: e' un ripasso ogni minuto, il polso conta da solo. I comandi invece
+                        // lo sono: senza, il sistema puo' tenere un DataItem fermo anche mezz'ora.
                         scope.launch {
                             connectionManager.sendData(
                                 path = WearConstants.PATH_TIMER_STATE,
@@ -221,6 +224,7 @@ class MatchTimerService : Service() {
                 connectionManager.sendData(
                     path = WearConstants.PATH_TIMER_STATE,
                     data = data,
+                    urgent = true,
                 )
             }
         }
@@ -245,6 +249,7 @@ class MatchTimerService : Service() {
                 connectionManager.sendData(
                     path = WearConstants.PATH_TIMER_STATE,
                     data = data,
+                    urgent = true,
                 )
             }
         }
@@ -278,6 +283,7 @@ class MatchTimerService : Service() {
                 connectionManager.sendData(
                     path = WearConstants.PATH_TIMER_STATE,
                     data = data,
+                    urgent = true,
                 )
             }
         }
@@ -315,6 +321,7 @@ class MatchTimerService : Service() {
                             connectionManager.sendData(
                                 path = WearConstants.PATH_KEEPER_TIMER,
                                 data = keeperMessage(0L, running = false),
+                                urgent = true,
                             )
                         }
                         showKeeperTimerExpiredNotification()
@@ -337,6 +344,7 @@ class MatchTimerService : Service() {
                 connectionManager.sendData(
                     path = WearConstants.PATH_KEEPER_TIMER,
                     data = data,
+                    urgent = true,
                 )
             }
         }
@@ -356,6 +364,7 @@ class MatchTimerService : Service() {
                 connectionManager.sendData(
                     path = WearConstants.PATH_KEEPER_TIMER,
                     data = data,
+                    urgent = true,
                 )
             }
         }
@@ -374,6 +383,7 @@ class MatchTimerService : Service() {
                 connectionManager.sendData(
                     path = WearConstants.PATH_KEEPER_TIMER,
                     data = data,
+                    urgent = true,
                 )
             }
         }

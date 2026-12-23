@@ -12,6 +12,7 @@ import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.WearableListenerService
 import it.vantaggi.scoreboardessential.core.MatchLogCodec
 import it.vantaggi.scoreboardessential.shared.communication.NodoLocale
+import it.vantaggi.scoreboardessential.shared.communication.RitardoDelMessaggio
 import it.vantaggi.scoreboardessential.shared.communication.WearConstants
 import it.vantaggi.scoreboardessential.shared.utils.WearDataValidator
 
@@ -60,6 +61,9 @@ class WearDataLayerService : WearableListenerService() {
          * ha parlato. La riga di stato non deve scrivere "SCOLLEGATO" con l'ora di adesso.
          */
         const val EXTRA_V2_DAL_VIVO = "v2_dal_vivo"
+
+        /** L'ora del muro con cui si misura il ritardo dei tempi ([RitardoDelMessaggio]); i test la fissano. */
+        internal var adesso: () -> Long = System::currentTimeMillis
 
         /**
          * Il dispatch sta nel companion perche' lo riusa [MainActivity] per rileggere al risveglio i
@@ -180,8 +184,14 @@ class WearDataLayerService : WearableListenerService() {
                 }
 
                 WearConstants.PATH_TIMER_STATE -> {
-                    val millis = dataMap.getLong(WearConstants.KEY_TIMER_MILLIS, 0L)
                     val running = dataMap.getBoolean(WearConstants.KEY_TIMER_RUNNING, false)
+                    val millis =
+                        RitardoDelMessaggio.cronometro(
+                            dataMap.getLong(WearConstants.KEY_TIMER_MILLIS, 0L),
+                            running,
+                            dataMap.getLong(WearConstants.KEY_TIMESTAMP, 0L),
+                            adesso(),
+                        )
 
                     if (!WearDataValidator.isValidTimer(millis)) {
                         Log.w(TAG, "Invalid timer value received. Ignoring.")
@@ -197,8 +207,16 @@ class WearDataLayerService : WearableListenerService() {
                 }
 
                 WearConstants.PATH_KEEPER_TIMER -> {
-                    val millis = dataMap.getLong(WearConstants.KEY_KEEPER_MILLIS, 0L)
-                    val running = dataMap.getBoolean(WearConstants.KEY_KEEPER_RUNNING, false)
+                    val correva = dataMap.getBoolean(WearConstants.KEY_KEEPER_RUNNING, false)
+                    val millis =
+                        RitardoDelMessaggio.portiere(
+                            dataMap.getLong(WearConstants.KEY_KEEPER_MILLIS, 0L),
+                            correva,
+                            dataMap.getLong(WearConstants.KEY_TIMESTAMP, 0L),
+                            adesso(),
+                        )
+                    // Finito durante il viaggio: non corre piu'.
+                    val running = correva && millis > 0L
 
                     if (!WearDataValidator.isValidTimer(millis)) {
                         Log.w(TAG, "Invalid keeper timer value received. Ignoring.")
