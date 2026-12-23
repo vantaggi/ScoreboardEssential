@@ -832,6 +832,7 @@ Moduli `:wear` e `:shared` e i messaggi dei tempi del telefono, riletti sul main
 | [media] Telefono irraggiungibile: tocco muto fino a 2,6 s | il punteggio cambia subito, la vibrazione resta la conferma |
 | [media] Uno stato partito prima dell'arretrato e arrivato dopo riportava indietro il punteggio per mezzo secondo | dalla lunghezza del registro si sa quali punti lo stato contiene; dopo 10 s vale comunque il telefono |
 | [bassa] Il permesso delle notifiche copriva il tabellone al primo punto | si chiede all'apertura, a partita ferma |
+| [bassa] Portiere in pausa e durata accorciata sotto il tempo rimasto: il polso si azzerava | resta in pausa col suo residuo |
 | [bassa] La cifra che esce passava sopra i pallini e le sigle di chi serve | ritaglio della fascia in `NumberRoll`, controllato a fotogrammi |
 | [bassa] Col solo portiere acceso l'app non risultava in uso e il sistema poteva congelarla | conta come partita in corso |
 | [bassa] In una lingua con cifre proprie il cronometro le usava, e i minuti si leggono da li' (dalla lettura, senza un test) | cifre fisse |
