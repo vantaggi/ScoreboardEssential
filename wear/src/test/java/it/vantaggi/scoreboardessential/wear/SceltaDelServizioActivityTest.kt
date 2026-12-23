@@ -55,9 +55,9 @@ class SceltaDelServizioActivityTest {
         assertTrue("la proposta ha la spunta", righe(activity)[0].contentDescription.toString().endsWith("Proposta"))
 
         righe(activity)[1].performClick()
-        assertEquals("Chi serve per primo in VER/NER?", titolo(activity))
+        assertEquals("Chi serve per primo in VER/\u2060NER?", titolo(activity))
         righe(activity)[1].performClick()
-        assertEquals("Chi serve per primo in ROS/BIA?", titolo(activity))
+        assertEquals("Chi serve per primo in ROS/\u2060BIA?", titolo(activity))
         righe(activity)[0].performClick()
 
         assertTrue(activity.isFinishing)

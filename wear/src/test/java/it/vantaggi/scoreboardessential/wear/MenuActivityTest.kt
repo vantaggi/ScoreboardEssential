@@ -343,9 +343,9 @@ class MenuActivityTest {
 
     @Test
     fun `le due lingue sono davvero due e il design dice questo in italiano`() {
-        assertEquals("Prima consegna 2 punti", SottotitoloVoce.PrimaConsegna(2).testo(contesto("it")))
-        assertEquals("Prima consegna 1 punto", SottotitoloVoce.PrimaConsegna(1).testo(contesto("it")))
-        assertEquals("Deliver 2 points first", SottotitoloVoce.PrimaConsegna(2).testo(contesto("en")))
+        assertEquals("Prima consegna 2\u00A0punti", SottotitoloVoce.PrimaConsegna(2).testo(contesto("it")))
+        assertEquals("Prima consegna 1\u00A0punto", SottotitoloVoce.PrimaConsegna(1).testo(contesto("it")))
+        assertEquals("Deliver 2\u00A0points first", SottotitoloVoce.PrimaConsegna(2).testo(contesto("en")))
         assertEquals("Serve il telefono", SottotitoloVoce.ServeIlTelefono.testo(contesto("it")))
         assertEquals("Niente da salvare", SottotitoloVoce.NienteDaSalvare.testo(contesto("it")))
         assertEquals("Nothing to save", SottotitoloVoce.NienteDaSalvare.testo(contesto("en")))

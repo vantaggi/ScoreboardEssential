@@ -8,7 +8,8 @@ import androidx.appcompat.widget.AppCompatTextView
 
 /**
  * Un titolo in cui una parola non si spezza mai: se la parola piu' lunga non entra nella larghezza
- * che il genitore gli da, il carattere scende di 1sp alla volta fino a farcela, e non oltre 14sp.
+ * che il genitore gli da, il carattere scende di 1sp alla volta fino a farcela, e non oltre 14dp (in dp: col carattere di sistema grande 14sp
+ * diventano 17, e sul quadrato da 180dp "Mastrogiovanni" si spezzava ancora).
  * Le righe vanno a capo solo sugli spazi (il comportamento normale del TextView).
  *
  * Perche' una vista e non un calcolo nel bind della voce: nel bind la card non ha ancora una
@@ -33,7 +34,7 @@ class TitoloIntero
     ) : AppCompatTextView(context, attrs) {
         // Il carattere dichiarato nel layout: da qui si riparte a ogni misura.
         private val dimensioneDichiarata = textSize
-        private val dimensioneMinima = minOf(dimensioneDichiarata, sp(MINIMO_SP))
+        private val dimensioneMinima = minOf(dimensioneDichiarata, MINIMO_DP * resources.displayMetrics.density)
         private val passo = sp(1f)
 
         override fun onMeasure(
@@ -66,7 +67,7 @@ class TitoloIntero
         private fun sp(valore: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, valore, resources.displayMetrics)
 
         private companion object {
-            const val MINIMO_SP = 14f
+            const val MINIMO_DP = 14f
             val SPAZI = Regex("\\s+")
         }
     }

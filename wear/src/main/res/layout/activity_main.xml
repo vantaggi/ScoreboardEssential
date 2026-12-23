@@ -12,7 +12,8 @@
         D  132-148  dettaglio: periodo e set chiusi
         E  150-166  riga di stato (StatoFiducia); nel calcio sta in D, che li' e' vuota e larga
                     abbastanza da restare dentro l'anello del portiere
-        E' 150-170  CHI?, per 8s dopo un gol, al posto della riga di stato
+        E' 147-167  CHI?, per 8s dopo un gol, al posto della riga di stato; finisce 3dp sopra i
+                    puntini del menu (a 150-170 il bordo li copriva)
         F  168-188  il glifo del menu
 
     Ogni testo e segno sta ad almeno 3dp dal bordo interno dell'anello del portiere, su ogni forma
@@ -124,11 +125,18 @@
             app:layout_constraintGuide_percent="0.7813" />
 
         <androidx.constraintlayout.widget.Guideline
-            android:id="@+id/guide_170"
+            android:id="@+id/guide_147"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            app:layout_constraintGuide_percent="0.8854" />
+            app:layout_constraintGuide_percent="0.7656" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guide_167"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.8698" />
 
         <androidx.constraintlayout.widget.Guideline
             android:id="@+id/guide_168"
@@ -195,8 +203,8 @@
             android:paddingEnd="@dimen/face_chi_padding"
             android:text="@string/wear_who_short"
             android:visibility="gone"
-            app:layout_constraintTop_toBottomOf="@id/guide_150"
-            app:layout_constraintBottom_toTopOf="@id/guide_170"
+            app:layout_constraintTop_toBottomOf="@id/guide_147"
+            app:layout_constraintBottom_toTopOf="@id/guide_167"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             tools:visibility="gone" />
@@ -465,7 +473,8 @@
             Fascia E, la riga di stato: una frase sola, che parla quando qualcosa non va
             (StatoFiducia). Il nome e' quello di quando diceva solo che cosa fa tenere premuto.
             Larghezza e altezza fisse perche' l'autoSize non funziona su wrap_content: la frase piu'
-            lunga si stringe da sola fino a 10sp invece di tagliarsi.
+            lunga si stringerebbe da sola fino a 10sp invece di tagliarsi. Oggi nessuna frase ci arriva: tutte
+            entrano a 12, il minimo di Google per il testo che serve (WO-V14, GeometriaDelPolsoTest).
         -->
         <TextView
             android:id="@+id/gestureHint"

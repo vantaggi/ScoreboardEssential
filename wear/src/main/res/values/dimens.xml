@@ -89,7 +89,7 @@
     <dimen name="face_keeper_text_size">14dp</dimen>
     <dimen name="face_detail_text_size">13sp</dimen>
 
-    <!-- La riga di stato: dimensione massima e altezza fissa; sotto, l'autoSize arriva a 10sp. -->
+    <!-- La riga di stato: dimensione massima e altezza fissa; l'autoSize puo' scendere a 10sp, ma nessuna frase di oggi scende sotto i 12dp. -->
     <dimen name="wear_hint_text_size">12sp</dimen>
     <dimen name="wear_hint_height">16dp</dimen>
 
@@ -106,6 +106,10 @@
     -->
     <dimen name="lista_margine_lati">10dp</dimen>
     <dimen name="lista_margine_alto">16dp</dimen>
+    <!-- Il titolo di una lista sta dove il tondo e' stretto: questo rientro, in piu' del margine dei lati,
+         fa andare a capo una domanda lunga dentro il cerchio invece di tagliarla. L'avviso sta piu' in basso. -->
+    <dimen name="lista_titolo_rientro">30dp</dimen>
+    <dimen name="lista_avviso_rientro">16dp</dimen>
     <dimen name="lista_margine_basso">70dp</dimen>
     <dimen name="voce_padding_verticale">4dp</dimen>
     <bool name="voce_rientro_angolo">false</bool>
@@ -132,6 +136,9 @@
     <!-- La capsula CHI? del marcatore: l'aria ai lati della parola. 11dp e non 12: con "Who?" sul tondo
          da 192dp gli angoli della capsula restavano a 2,9dp dall'anello del portiere (GeometriaDelPolsoTest). -->
     <dimen name="face_chi_padding">11dp</dimen>
+    <!-- In dp come gli altri testi a misura fissa del quadrante: la capsula e' alta 20dp e col carattere
+         di sistema grande la parola toccava il bordo. -->
+    <dimen name="face_chi_text_size">13dp</dimen>
     <!-- La K del portiere: quanto sta staccata dal centro del quadrante. -->
     <dimen name="face_keeper_k_gap">5dp</dimen>
 </resources>

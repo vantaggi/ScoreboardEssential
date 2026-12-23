@@ -3058,6 +3058,23 @@ Cioti ha chiesto un controllo completo prima di Google Play. Qui solo cio' che s
 - **Scheda della transizione.** Nome: chiusura del quadrante. Avvio: swipe verso destra. Da: quadrante senza partita. A: quadrante dell'orologio. Elemento che resta: nessuno. Relazione: la schermata segue il dito. Proprieta': posizione e opacita', del componente di sistema. Interruzione: si lascia prima della meta' e torna. Movimento ridotto: come il sistema. Scopo: uscire come da ogni altra app.
 - **Barra di scorrimento.** Menu, scelta dello sport, marcatore e prossima partita la mostrano mentre si scorre (WO-V8).
 - **Invito a installare l'app del telefono (scelta di Cioti, 23 dicembre 2026).** Se il telefono collegato non ha l'app, la prima voce del menu e' "App sul telefono", "Installa da Google Play": il tocco apre la pagina del negozio sul telefono. Sta prima delle altre perche' senza l'app quelle restano spente. *Componenti riusati:* la riga del menu; icona nuova `install_mobile` (tabella G-3). *Stati:* da toccare, "Continua sul telefono", "Telefono non raggiunto"; assente se l'app c'e', se si e' collegati o se nessun telefono e' collegato (non si puo' sapere). *Accessibilita':* il cambio del sottotitolo si annuncia. *Movimento:* nessuno.
-- **Scelte lasciate a Cioti.** La riga di stato scende a 10sp e le sigle da quattro lettere sono a 10dp sul tondo da 192dp: Google chiede 12sp per il testo essenziale e ammette 10sp per il resto (WO-V14).
+- **Testi a 10 o 12 (chiuso, 23 dicembre 2026).** Vedi il controllo delle schermate qui sotto.
 - **Pattern vietati (10-review).** Nessun valore scritto a mano, nessun colore nuovo, nessuna animazione propria; i testi nuovi stanno nelle risorse, in inglese e in italiano.
 - **Non visto a schermo.** L'invito, lo swipe, la barra di scorrimento e il nome su due righe sono provati solo da test e build: da guardare sugli emulatori accoppiati.
+
+### Controllo delle schermate dell'orologio (23 dicembre 2026)
+
+Cioti ha chiesto di guardare tutte le schermate come immagini. `TavoleDelPolsoTest` (solo con `TAVOLE=1`) e `scripts/tavole-polso.py` disegnano quadrante, menu, scelte, marcatore e prossima partita su tondo 192 e 227 e quadrato 180, in italiano e in inglese, a carattere normale e a 1,24, con nomi lunghi e in ambient. La versione di Google Play spegne la Serata sul telefono: al polso sparisce la voce della prossima partita e non resta nessun buco.
+
+- **Piano (UI Constitution).** *Gerarchia:* invariata. *Layout:* la capsula CHI?/SERVE? sale di 3dp, il titolo di una lista puo' andare a capo. *Componenti riusati:* `TitoloIntero`, la capsula, le righe delle liste. *Stati:* offerta di CHI? e SERVE?, le tre domande di chi serve, nomi lunghi, voci spente col motivo. *Movimento:* nessuno. *Accessibilita':* nessun testo tagliato col carattere grande (WO-V1). *Schermo stretto e 200%:* sette forme in `GeometriaDelPolsoTest`, 192, 227 e 180 in `TitoliIntegriTest`; al polso il carattere arriva a 1,24.
+- **Difetti corretti.**
+  - La capsula copriva i puntini del menu, e col carattere grande la parola toccava il bordo: ora e' in 147-167 e la parola e' a 13dp fissi.
+  - "Chi sta servendo adesso?" e "Chi serve per primo in ROS/BIA?" perdevano la fine: vanno a capo dentro il cerchio (`lista_titolo_rientro`).
+  - Un cognome lungo si spezzava ("Wojciechowsk / i"): si stringe fino a 14dp.
+  - A capo strani: "3 / punti", "Google / Play" e il puntino a inizio riga sono legati con uno spazio che non va a capo. L'avviso della prossima partita non tocca piu' il bordo.
+- **Testi a 10 o 12 (WO-V14).** *Difensore:* 10 e' solo una rete di sicurezza, il testo che serve e' gia' a 12. *Attaccante:* una frase nuova o piu' lunga scenderebbe senza che nessuno se ne accorga. *Verdetto:* le misure restano, e `GeometriaDelPolsoTest` diventa rosso se una frase della riga di stato scende sotto i 12dp: oggi nessuna ci arriva. Le sigle da quattro lettere restano a 10dp sul tondo piccolo: capitano solo con cognomi che cominciano uguale, a 12 escono dalla colonna, e i nomi interi sono nel menu.
+- **Capsula e puntini.** *Difensore:* spegnere i puntini, che mentre c'e' la capsula il tocco non apre il menu. *Attaccante:* la W2a scelta da Cioti li tiene. *Verdetto:* restano, e la capsula si sposta.
+- **Scelta aperta.** Nel calcio, col portiere fermo, cronometro e K stanno spostati a sinistra. Proposta: scrivere "K 5:00", la durata scelta, in grigio. Riempie il posto senza spostare niente quando il conto parte.
+- **Debiti.** Nella prossima partita (solo con la Serata) una coppia intera si stringe come un blocco solo vicino al bordo.
+- **Pattern vietati (10-review).** Nessun valore scritto a mano nei layout, nessun colore o movimento nuovo, nessuna parola nuova.
+- **Non visto a schermo.** Le immagini vengono da Robolectric: il disegno e' quello dell'app, ma carattere di sistema, cornice e ambient veri vanno guardati su emulatore o al polso.
