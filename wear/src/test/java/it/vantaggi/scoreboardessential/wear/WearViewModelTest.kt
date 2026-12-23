@@ -514,6 +514,21 @@ class WearViewModelTest {
         viewModel.resetKeeperTimer(fromRemote = true)
     }
 
+    /** Durata cambiata sul telefono a conto in corso: arriva il residuo con la durata nuova. */
+    @Test
+    fun `la durata nuova a conto in corso o in pausa non fa saltare il conto`() {
+        viewModel.applyKeeperFromPhone(300_000L, running = true, durationMillis = 300_000L)
+        listOf(120_000L, 600_000L).forEach { nuova ->
+            viewModel.applyKeeperFromPhone(299_000L, running = true, durationMillis = nuova)
+            assertEquals(KeeperTimerState.Running(300), viewModel.keeperTimer.value)
+            assertEquals((nuova / 1000).toInt(), viewModel.keeperDurationSeconds.value)
+        }
+
+        // In pausa con piu' tempo della durata nuova: resta in pausa, non si azzera.
+        viewModel.applyKeeperFromPhone(299_000L, running = false, durationMillis = 120_000L)
+        assertEquals(KeeperTimerState.Paused(299), viewModel.keeperTimer.value)
+    }
+
     /** Dalla pausa il tocco riprende dal residuo, come il service del telefono. */
     @Test
     fun `dalla pausa il tocco riprende dal residuo`() {

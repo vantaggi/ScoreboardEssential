@@ -2222,8 +2222,9 @@ class WearViewModel(
                 if (!durataNota && millis > 0) updateKeeperTimerDuration(millis)
             }
 
-            // Fermo a meta' conto: e' una pausa. Fermo alla durata piena equivale a non partito.
-            durataNota && millis in 1 until durationMillis -> {
+            // Fermo a meta' conto: e' una pausa, anche col residuo piu' lungo di una durata appena accorciata.
+            // Fermo alla durata piena equivale a non partito.
+            durataNota && millis > 0L && millis != durationMillis -> {
                 setKeeperTimerState(KeeperTimerState.Paused((millis / 1000).toInt()))
             }
 
