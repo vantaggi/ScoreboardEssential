@@ -303,6 +303,11 @@ class TavoleDelPolsoTest {
             partitaDiCalcio("10", "12")
             viewModel.setKeeperTimerState(KeeperTimerState.Running(134))
         }
+        quadrante("q18b-ambient-scaduto", ambient = true) {
+            viewModel.applyStateV2(calcio())
+            viewModel.syncMatchTimer(1_450_000L, true)
+            viewModel.setKeeperTimerState(KeeperTimerState.Finished)
+        }
         quadrante("q19-ambient-padel", ambient = true) {
             viewModel.applicaCoppie(corti)
             viewModel.applyStateV2(racchetta(meta))

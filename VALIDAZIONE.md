@@ -826,6 +826,13 @@ Moduli `:wear` e `:shared` e i messaggi dei tempi del telefono, riletti sul main
 | [media] I comandi dei tempi dal telefono non erano urgenti: il sistema puo' tenerli fermi fino a 30 minuti | urgenti, tranne il ripasso di ogni minuto |
 | [media] In ambient il cronometro restava indietro e l'ora di fine del portiere slittava | ricalcolati a ogni ridisegno e al risveglio |
 | [media] Alla riapertura il portiere non tornava, una chiusura vecchia poteva azzerare il cronometro e un conto messo in pausa dal polso ripartiva | vale l'ultimo comando dei due lati, la chiusura si legge prima dei tempi |
+| [media] Dopo un gol la lista CHI? proponeva anche gli avversari (prove sugli emulatori) | solo la rosa di quel lato (`marcatoriPer`); senza rose, tutti |
+| [media] Durata cambiata dal telefono a portiere scaduto: il polso si azzerava, il telefono restava su CAMBIO | il polso resta scaduto finche' non arriva un azzeramento |
+| [alta] Il telefono tornava in 2-4 s e la coda partiva dopo 36-46 s (prove sugli emulatori) | con punti in coda il collegamento si richiede ogni 3 s a schermo acceso; un tentativo senza risposta scade dopo 4 s e non 15 |
+| [media] Telefono irraggiungibile: tocco muto fino a 2,6 s | il punteggio cambia subito, la vibrazione resta la conferma |
+| [media] Uno stato partito prima dell'arretrato e arrivato dopo riportava indietro il punteggio per mezzo secondo | dalla lunghezza del registro si sa quali punti lo stato contiene; dopo 10 s vale comunque il telefono |
+| [bassa] Il permesso delle notifiche copriva il tabellone al primo punto | si chiede all'apertura, a partita ferma |
+| [bassa] La cifra che esce passava sopra i pallini e le sigle di chi serve | ritaglio della fascia in `NumberRoll`, controllato a fotogrammi |
 | [bassa] Col solo portiere acceso l'app non risultava in uso e il sistema poteva congelarla | conta come partita in corso |
 | [bassa] In una lingua con cifre proprie il cronometro le usava, e i minuti si leggono da li' (dalla lettura, senza un test) | cifre fisse |
 | [bassa] La vibrazione della fine poteva essere scartata a schermo spento (dalla lettura, senza un test) | parte come sveglia |

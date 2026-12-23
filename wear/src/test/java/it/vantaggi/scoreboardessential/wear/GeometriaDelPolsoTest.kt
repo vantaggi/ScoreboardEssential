@@ -110,7 +110,8 @@ class GeometriaDelPolsoTest {
         val r = Rect()
         vista.getDrawingRect(r)
         fasce.offsetDescendantRectToMyCoords(vista, r)
-        return RectF(r)
+        // Quella funzione guarda l'impaginazione e non lo spostamento della vista (il tempo in ambient).
+        return RectF(r).apply { offset(vista.translationX, vista.translationY) }
     }
 
     /** L'inchiostro di un testo a una riga, nelle coordinate del quadrante; null se il testo e' vuoto. */
@@ -380,6 +381,13 @@ class GeometriaDelPolsoTest {
         idle()
         ambient(true)
         misura("calcio, ambient")
+        viewModel.syncMatchTimer(118 * 60_000L, true)
+        controller.get().aggiornaAmbient()
+        idle()
+        misura("calcio al minuto 118, ambient")
+        viewModel.setKeeperTimerState(KeeperTimerState.Finished)
+        idle()
+        misura("calcio, portiere scaduto, ambient")
         ambient(false)
         misuraLeFrasi("calcio")
 
