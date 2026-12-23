@@ -3,7 +3,35 @@
 Risposte ai moduli per la prima uscita, costruita con `-Pplay` (senza Padel Elite, senza permesso di
 internet, senza le funzioni che arriveranno a pagamento). Preparato il 23 dicembre 2026 leggendo il codice e il manifest unito della release. Se l'app
 cambia (Padel Elite, pagamenti, pubblicita'), le risposte si rifanno **prima** di caricare la versione nuova.
-I moduli li compila il proprietario: qui ci sono le risposte, non le decisioni sue.
+Dal 23 dicembre 2026 l'idea del proprietario e' che i campi li compili Claude dal browser dell'app Claude sul suo
+PC, dopo le prove su telefono e orologio e con un suo ok a pubblicare. Le decisioni restano sue.
+
+## Ordine da seguire, e chi fa che cosa
+
+**Claude** compila e si ferma prima di ogni conferma: il proprietario rilegge e poi si salva o si invia.
+I nomi delle schermate vanno controllati sul posto: la console da qui non e' stata aperta.
+
+| # | Schermata | Claude | Proprietario |
+|---|---|---|---|
+| 1 | Accesso alla Play Console | | Accede lui: password e codici non passano da Claude |
+| 2 | Dettagli account (sezione 0) | Legge tipo di account, data e avvisi | Verifica email e telefono |
+| 3 | Dichiarazione "trader" (sezione 0) | | Decide e firma |
+| 4 | Crea app (sezione 1) | Nome, lingua, app, gratis | Spunta le dichiarazioni (norme del programma, leggi sull'esportazione) e crea |
+| 5 | Impostazioni dello store | Categoria Sport | Sceglie l'email pubblica |
+| 6 | Scheda del negozio, italiano e inglese (sezione 5) | Incolla nome e descrizioni | **Carica le immagini** |
+| 7 | Contenuti dell'app (sezione 2) | Prepara le risposte | Accetta i termini della classificazione, rilegge e invia ogni modulo |
+| 8 | Sicurezza dei dati (sezione 3) | Prepara le risposte | Rilegge e invia: ne risponde lui |
+| 9 | Chiave di upload e pacchetti (sezione 6) | Comandi pronti | Crea la chiave, scrive le password, tiene la copia |
+| 10 | Configurazione avanzata, Fattori di forma | Aggiunge Wear OS | Accetta le condizioni, se richieste |
+| 11 | Release del telefono e release "solo Wear OS" | Note di rilascio | Accetta la firma di Google Play e **carica i due file `.aab`** |
+| 12 | Servizi in primo piano (sezione 4), di solito dopo il caricamento | Incolla testi e link | Gira il video e lo mette su YouTube, poi invia la dichiarazione |
+| 13 | Test chiuso, se l'account lo richiede (sezione 0) | Prepara il testo dell'invito | Trova i tester e dà gli indirizzi |
+| 14 | Riepilogo della pubblicazione | Controlla che non manchi niente | Preme **Invia per la revisione** |
+
+**Che cosa non si fa dal browser di Claude:** caricare file. I suoi strumenti scrivono nei campi e premono i
+pulsanti, ma non scelgono un file dal disco: icona, immagini e pacchetti li carica il proprietario, dalle cartelle
+indicate nelle sezioni 5 e 6. Se Google rifiuta l'accesso in quel browser, resta Chrome con l'estensione di
+Claude, con gli stessi limiti.
 
 ## 0. L'account (scadenza 20 febbraio 2027)
 
@@ -128,3 +156,18 @@ keyPassword=...
   release nel canale "solo Wear OS". Ha una revisione separata: se si ferma, il telefono esce lo stesso.
 - Le versioni installate da Google Play hanno una firma diversa da quella di prova: sul telefono e
   sull'orologio di prova bisogna **disinstallare** quella vecchia, e i suoi dati si perdono.
+
+## 7. Prima di accendere lo sblocco a pagamento
+
+Da rifare **prima** di pubblicare l'aggiornamento che vende qualcosa. La 1.0 non ha acquisti e non ne parla: app,
+testi della scheda e informativa ricontrollati il 23 dicembre 2026.
+
+1. **Un'ora con un commercialista** (partita IVA, tasse sulle vendite), prima di incassare.
+2. **Dichiarazione "trader"**: la aggiorna il proprietario in Dettagli account, "About you" (secondo la pagina di aiuto di
+   Google 17594752 si puo' cambiare in qualsiasi momento). Da venditore, indirizzo e telefono diventano pubblici.
+   Anche la prima risposta va data pensando che Google conta pure l'**intenzione** di guadagnare: decide lui.
+3. **Profilo pagamenti** di Google: lo crea il proprietario, coi suoi dati bancari.
+4. **L'app resta gratuita** e lo sblocco e' un acquisto dentro l'app: un'app gratuita non puo' diventare a pagamento.
+5. **Moduli da rifare**: classificazione dei contenuti (acquisti: si'), sicurezza dei dati (la libreria dei
+   pagamenti e gli eventuali dati degli acquisti) e informativa, in italiano e in inglese.
+6. **Scheda**: dire quali funzioni sono a pagamento. `controllaPlay` va rivisto se la libreria aggiunge permessi.
