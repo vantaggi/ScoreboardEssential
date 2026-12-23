@@ -13,6 +13,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import it.vantaggi.scoreboardessential.shared.communication.ConnectionState
 import it.vantaggi.scoreboardessential.shared.communication.OptimizedWearDataSync
+import it.vantaggi.scoreboardessential.shared.communication.WearConstants
 import it.vantaggi.scoreboardessential.wear.databinding.ActivityMainBinding
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
@@ -407,6 +408,24 @@ class AmbientTest {
         assertTrue("l'uscita dall'ambient la richiede", allUscita > inAmbient)
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(MainActivity.INTERVALLO_VERIFICA_MS))
         assertTrue("fuori dall'ambient il ciclo chiede", richiesteDiCollegamento() > allUscita)
+    }
+
+    /** Prove del 23 dicembre 2026: il telefono tornava in 2-4 secondi e la coda partiva dopo 36-46. */
+    @Test
+    fun `con dei punti in coda il collegamento si richiede ogni pochi secondi`() {
+        controller.resume()
+        idle()
+        applica(stato(hasClock = true))
+        val aVuoto = richiesteDiCollegamento()
+        val poco = java.time.Duration.ofMillis(MainActivity.INTERVALLO_CON_LA_CODA_MS)
+        shadowOf(Looper.getMainLooper()).idleFor(poco)
+        assertEquals("senza coda si aspetta il giro lungo", aVuoto, richiesteDiCollegamento())
+
+        PendingIntents(RuntimeEnvironment.getApplication()).add(PendingIntent(WearConstants.INTENT_POINT, 1, 1L, 1L), "0", "")
+        viewModel.refreshPendingCount()
+        val conLaCoda = richiesteDiCollegamento()
+        repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(poco) }
+        assertTrue("con la coda si guarda spesso", richiesteDiCollegamento() >= conLaCoda + 3)
     }
 
     private fun richiesteDiCollegamento() = Mockito.mockingDetails(telefono).invocations.count { it.method.name == "refreshConnection" }

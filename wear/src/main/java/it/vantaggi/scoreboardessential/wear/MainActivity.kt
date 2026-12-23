@@ -50,6 +50,9 @@ class MainActivity : ComponentActivity() {
         /** Ogni quanto si richiede il collegamento a partita in corso e schermo acceso. */
         internal const val INTERVALLO_VERIFICA_MS = 15_000L
 
+        /** Lo stesso controllo quando ci sono punti da consegnare. */
+        internal const val INTERVALLO_CON_LA_CODA_MS = 3_000L
+
         /**
          * Dopo il risveglio (onResume e uscita dall'ambient) i tocchi sui lati non contano: il primo
          * tocco serve quasi sempre a svegliare lo schermo, non a segnare.
@@ -414,7 +417,8 @@ class MainActivity : ComponentActivity() {
     internal fun sincronizzaPartitaInCorso() {
         val attiva = viewModel.partitaInCorso
         val visibile = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-        if (attiva && visibile) chiediPermessoNotificheUnaVolta()
+        // A partita ferma, di solito alla prima apertura: chiesto al primo punto copriva il tabellone.
+        if (!attiva && visibile) chiediPermessoNotificheUnaVolta()
         PartitaInCorsoServizio.imposta(this, attiva, visibile)
         // In partita uno strisciare per sbaglio non deve chiudere il tabellone (scelta di Cioti): si esce
         // col tasto. Fuori partita lo swipe chiude, come in ogni app dell'orologio.
@@ -1527,7 +1531,13 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) {
-                    delay(INTERVALLO_VERIFICA_MS)
+                    // Con dei punti da consegnare si guarda spesso: il ritorno del telefono non lo dice nessuno,
+                    // e la coda aspettava anche mezzo minuto.
+                    var atteso = 0L
+                    do {
+                        delay(INTERVALLO_CON_LA_CODA_MS)
+                        atteso += INTERVALLO_CON_LA_CODA_MS
+                    } while (atteso < INTERVALLO_VERIFICA_MS && viewModel.pendingCount.value == 0)
                     if (!ambient) viewModel.refreshConnectionSePartitaInCorso()
                 }
             }

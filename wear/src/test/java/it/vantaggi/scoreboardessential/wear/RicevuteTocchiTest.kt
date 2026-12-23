@@ -386,6 +386,130 @@ class RicevuteTocchiTest {
         assertEquals("il dubbio lo scioglie il telefono", 1, coda.size)
     }
 
+    // --- Il punteggio cambia col dito e non torna indietro ---
+
+    private fun primo() = viewModel.scoreState.value?.side1Primary
+
+    private fun secondo() = viewModel.scoreState.value?.side2Primary
+
+    /** Prove del 23 dicembre 2026: col telefono in aereo il quadrante restava fermo fino a 2,6 secondi. */
+    @Test
+    fun `il punteggio cambia nell'istante del tocco, anche con l'invio appeso`() {
+        invioAppeso = { }
+        viewModel.incrementScore(1)
+        assertEquals("15", primo())
+        viewModel.incrementScore(2)
+        viewModel.incrementScore(1)
+        assertEquals("30", primo())
+        assertEquals("15", secondo())
+        assertTrue("la conferma non si finge", vibratore.suonati.isEmpty())
+    }
+
+    /** Un tocco solo, un cambio solo: niente cifra che rotola due volte. */
+    @Test
+    fun `dal tocco alla conferma il punteggio passa una volta sola per ogni valore`() {
+        val visti = mutableListOf<String?>()
+        val nota = { if (visti.lastOrNull() != primo()) visti += primo() }
+        nota()
+        viewModel.incrementScore(1)
+        nota()
+        assestati()
+        nota()
+        viewModel.incrementScore(1)
+        nota()
+        viewModel.applyStateV2(stato(registro(1)).copy(side1Primary = "15"))
+        nota()
+        viewModel.applyStateV2(stato(registro(2)).copy(side1Primary = "30"))
+        nota()
+        assertEquals(listOf<String?>("0", "15", "30"), visti)
+    }
+
+    @Test
+    fun `tocco e annulla ravvicinati si vedono tutti e due prima della risposta`() {
+        viewModel.incrementScore(1)
+        viewModel.decrementScore(1)
+        assertEquals("0", primo())
+        viewModel.applyStateV2(stato(registro(1)).copy(side1Primary = "15"))
+        assertEquals("0", primo())
+    }
+
+    /** Prove del 23 dicembre 2026: "3 consegnati", punteggio indietro per mezzo secondo, poi giusto. */
+    @Test
+    fun `uno stato vecchio dopo la conferma dell'arretrato non riporta indietro il punteggio`() {
+        repeat(3) { viewModel.incrementScore(1) }
+        assestati()
+        avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
+        val id = idDelBatch()
+        viewModel.onBatchAck(sequenzaDelBatch(), id)
+        assertEquals("40", primo())
+
+        // Partiti prima dell'arretrato e arrivati dopo: ne contengono nessuno, uno, due.
+        (0..2).forEach {
+            viewModel.applyStateV2(stato(registro(it)))
+            assestati()
+            assertEquals("stato con $it punti", "40", primo())
+        }
+        viewModel.applyStateV2(stato(registro(3), lastBatchId = id).copy(side1Primary = "40"))
+        assertEquals("40", primo())
+        viewModel.applyStateV2(stato(registro(2)).copy(side1Primary = "30"))
+        assertEquals("annullato dal telefono: vale lui", "30", primo())
+    }
+
+    @Test
+    fun `se il telefono non porta mai i punti confermati dopo un po' vale quello che dice lui`() {
+        viewModel.incrementScore(1)
+        assestati()
+        avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
+        viewModel.onBatchAck(sequenzaDelBatch(), idDelBatch())
+        viewModel.applyStateV2(stato(registro(0)))
+        assertEquals("15", primo())
+        avanza(WearViewModel.ATTESA_STATO_DOPO_BLOCCO_MS)
+        assertEquals("0", primo())
+    }
+
+    /** Il tocco cade fra la conferma dell'arretrato e il suo stato: ne' muto ne' avanti e indietro. */
+    @Test
+    fun `un tocco fra la conferma e lo stato si vede subito e resta`() {
+        viewModel.incrementScore(1)
+        assestati()
+        avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
+        val id = idDelBatch()
+        viewModel.onBatchAck(sequenzaDelBatch(), id)
+        viewModel.incrementScore(1)
+        assertEquals("30", primo())
+        assestati()
+        viewModel.applyStateV2(stato(registro(1), lastBatchId = id))
+        assertEquals("30", primo())
+        avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
+        assertEquals("30", primo())
+        viewModel.applyStateV2(stato(registro(2), lastBatchId = id))
+        avanza(WearViewModel.TIMEOUT_BATCH_MS)
+        assertEquals("30", primo())
+    }
+
+    @Test
+    fun `un tocco in custodia resta a schermo finche' lo stato non lo porta`() {
+        viewModel.incrementScore(1)
+        assestati()
+        viewModel.onCustodia(sequenzaDelTocco())
+        viewModel.applyStateV2(stato(registro(0)))
+        assertEquals("15", primo())
+        viewModel.applyStateV2(stato(registro(1)).copy(side1Primary = "15"))
+        assertEquals("15", primo())
+    }
+
+    /** Una partita nuova sul telefono: i punti di quella vecchia non ci finiscono sopra. */
+    @Test
+    fun `i punti confermati di una partita non passano alla prossima`() {
+        viewModel.applyStateV2(stato(registro(0)).copy(matchUuid = "A"))
+        viewModel.incrementScore(1)
+        assestati()
+        avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
+        viewModel.onBatchAck(sequenzaDelBatch(), idDelBatch())
+        viewModel.applyStateV2(stato(registro(0)).copy(matchUuid = "B"))
+        assertEquals("0", primo())
+    }
+
     // --- L5 custodia: il telefono ha messo da parte il tocco (la sua app e' chiusa) ---
 
     /** La sequenza dell'ultimo tocco spedito, letta da quello che il telefono ha ricevuto. */
@@ -591,7 +715,9 @@ class RicevuteTocchiTest {
         assertEquals(1, vibratore.ticks.size)
         assertTrue(vibratore.suonati.isEmpty())
 
-        viewModel.applyStateV2(stato(registro(0), finita = true))
+        viewModel.applyStateV2(stato(registro(48), finita = true))
+        // Lo stato ha confermato il tocco: la sua vibrazione suona prima di contare.
+        dopoIlTick()
         val invia = invii(WearConstants.MSG_SCORE_INTENT)
         val giaSuonato = vibratore.ordine.size
 
