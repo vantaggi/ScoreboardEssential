@@ -19,6 +19,10 @@ Controllo dell'app del telefono prima di Google Play (23 dicembre 2026).
 - Ruoli del calcio, notifiche e testo di condivisione del PDF nella lingua in uso.
 - A fine partita nessuna notifica resta su 00:00. Un report lungo sta tutto nel foglio.
 - Il portiere fermo mostra la durata scelta. Un giocatore si elimina anche con TalkBack; i due -1 si toccano su 48dp.
+- Registro su una riga sola, con le barrette in fila e leggibili nel tema chiaro.
+- Nomi lunghi interi nelle rose, nelle coppie e fra i giocatori; a carattere grande le due squadre vanno una sotto l'altra.
+- Nelle formazioni il difensore non copre piu' il portiere. Nel padel e nel tennis le rose non mostrano i ruoli del calcio.
+- Le voci dei dialoghi a elenco non sembrano piu' spente. Rose, coppie e registro usano il nome della squadra.
 
 ## [1.0.0] - 2026-11-05
 

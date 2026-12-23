@@ -18,7 +18,8 @@
         android:id="@+id/toolbar"
         style="@style/Widget.App.Toolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
+        android:layout_height="wrap_content"
+        android:minHeight="?attr/actionBarSize"
         app:subtitleTextColor="@color/text_secondary"
         app:title="@string/chronicle_title" />
 

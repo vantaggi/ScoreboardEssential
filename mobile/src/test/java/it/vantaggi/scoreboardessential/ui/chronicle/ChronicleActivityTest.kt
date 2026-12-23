@@ -216,7 +216,7 @@ class ChronicleActivityTest {
             nonRegistrati(cronaca),
         )
         // Il resto si calcola lo stesso: il tabellone e la striscia non dipendono da chi serviva.
-        assertTrue(sezione(cronaca, R.id.section_scoreboard).contains("Punti vinti 24 – 0 · Game 6 – 0"))
+        assertTrue(sezione(cronaca, R.id.section_scoreboard).contains("Punti vinti 24-0 · Game 6-0"))
         assertEquals(listOf("24 punti di fila per Rossi nel 1° set"), sezione(cronaca, R.id.section_moments))
         // Senza servitore non si sa cos'e' un break: la legenda non ne parla.
         assertTrue(

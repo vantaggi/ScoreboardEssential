@@ -8,6 +8,7 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
+import it.vantaggi.scoreboardessential.core.EtichettaSquadra
 
 class TeamNameDialogFragment : DialogFragment() {
     private val viewModel: MainViewModel by lazy { (requireActivity().application as ScoreboardEssentialApplication).motore() }
@@ -20,7 +21,10 @@ class TeamNameDialogFragment : DialogFragment() {
         val editText = dialogView.findViewById<TextInputEditText>(R.id.team_name_input)
         val suggestionsChipGroup = dialogView.findViewById<ChipGroup>(R.id.suggestions_chips)
 
-        editText.setText(currentName)
+        // Il predefinito nei dati e' "TEAM 1": a schermo e' il predefinito della lingua, come in partita.
+        val predefinito = getString(if (teamNumber == 1) R.string.label_team_1 else R.string.label_team_2)
+        editText.setText(EtichettaSquadra.mostrato(currentName, predefinito))
+        editText.selectAll()
 
         for (i in 0 until suggestionsChipGroup.childCount) {
             val chip = suggestionsChipGroup.getChildAt(i) as? Chip

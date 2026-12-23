@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.color.MaterialColors
+import it.vantaggi.scoreboardessential.core.TeamInk
 import it.vantaggi.scoreboardessential.domain.models.MatchEvent
 import it.vantaggi.scoreboardessential.domain.models.MatchEventType
 
@@ -92,7 +93,7 @@ class MatchLogAdapter(
             // colore della squadra sta solo sulla barretta.
             val colore = if (event.team == 2) team2Color else team1Color
             teamIndicator.visibility = View.VISIBLE
-            teamIndicator.setBackgroundColor(colore)
+            teamIndicator.setBackgroundColor(barrettaSulFoglio(itemView, colore))
             val onSurface = MaterialColors.getColor(itemView.context, com.google.android.material.R.attr.colorOnSurface, "Error")
             titolo.setTextColor(onSurface)
             chiusura.setTextColor(onSurface)
@@ -114,6 +115,8 @@ class MatchLogAdapter(
             onAttribuisci: (MatchEvent) -> Unit,
         ) {
             timestampTextView.text = event.timestamp
+            // Gli sport senza cronometro sono quelli senza marcatore: li' un minuto non dice niente.
+            timestampTextView.visibility = if (attribuisceMarcatore && event.timestamp.isNotBlank()) View.VISIBLE else View.GONE
 
             // Un gol senza marcatore E' attribuibile, e la riga deve dirlo. playerId e' il segnale
             // affidabile: `player` contiene comunque il nome della squadra quando il marcatore
@@ -151,16 +154,17 @@ class MatchLogAdapter(
             when (event.team) {
                 1 -> {
                     teamIndicator.visibility = View.VISIBLE
-                    teamIndicator.setBackgroundColor(team1Color)
+                    teamIndicator.setBackgroundColor(barrettaSulFoglio(itemView, team1Color))
                 }
 
                 2 -> {
                     teamIndicator.visibility = View.VISIBLE
-                    teamIndicator.setBackgroundColor(team2Color)
+                    teamIndicator.setBackgroundColor(barrettaSulFoglio(itemView, team2Color))
                 }
 
                 else -> {
-                    teamIndicator.visibility = View.GONE
+                    // INVISIBLE e non GONE: il testo resta in fila con le righe di squadra.
+                    teamIndicator.visibility = View.INVISIBLE
                 }
             }
 
@@ -187,3 +191,9 @@ class MatchLogAdapter(
         ): Boolean = oldItem == newItem
     }
 }
+
+/** Il colore della squadra come barretta sul gruppo del registro: come nelle rose, almeno 3:1 col fondo in ogni tema. */
+private fun barrettaSulFoglio(
+    vista: View,
+    colore: Int,
+): Int = TeamInk.graphicOnSurface(colore, vista.context.getColor(R.color.background_surface))

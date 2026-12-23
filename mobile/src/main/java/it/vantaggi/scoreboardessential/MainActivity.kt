@@ -29,6 +29,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.IdRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -114,7 +115,10 @@ private const val PROVA_DI_MISURA = 100f
 private const val SEPARATORE_SET_GAME = " · "
 
 // Dalla scala dei caratteri in su le due formazioni del foglio vanno una sotto l'altra.
-private const val SCALA_FORMAZIONI_IMPILATE = 1.5f
+private const val SCALA_SQUADRE_IMPILATE = 1.5f
+
+// La larghezza dello schermo divisa per la scala del testo: sotto, un cognome lungo si spezza in mezza colonna.
+private const val LARGHEZZA_PER_AFFIANCARE = 260f
 
 // Il tempo piu' lungo che il pulsante del cronometro mostra: oltre i 99 minuti le cifre diventano sei.
 private const val TEMPO_PIU_LUNGO = "100:00"
@@ -435,7 +439,9 @@ class MainActivity :
         team2FormationView = findViewById(R.id.team2_formation_view)
         team1FormationLabel = findViewById(R.id.team1_formation_label)
         team2FormationLabel = findViewById(R.id.team2_formation_label)
-        disponiLeFormazioni(findViewById(R.id.formations_row), resources.configuration.fontScale)
+        listOf(R.id.formations_row, R.id.rosters_row, R.id.pairs_row).forEach {
+            impilaLeSquadre(findViewById(it), resources.configuration.fontScale, resources.configuration.screenWidthDp)
+        }
     }
 
     private fun setupRecyclerViews() {
@@ -519,6 +525,14 @@ class MainActivity :
             aggiornaStriscia()
             aggiornaLeCoppie()
             updateFormation(2, viewModel.team2Players.value.orEmpty())
+        }
+
+        // Rose e coppie portano il nome scelto; senza, "Squadra 1": le sigle ripeterebbero i giocatori li' sotto.
+        viewModel.team1ChosenName.observe(this) { nome ->
+            intitolaLaSquadra(R.id.team1_roster_label, R.id.team1_pair_label, nome, R.string.label_team_1)
+        }
+        viewModel.team2ChosenName.observe(this) { nome ->
+            intitolaLaSquadra(R.id.team2_roster_label, R.id.team2_pair_label, nome, R.string.label_team_2)
         }
 
         viewModel.team1Color.observe(this) { color ->
@@ -706,6 +720,8 @@ class MainActivity :
         // giocatori per lato: ci sono nel padel e nel tennis in doppio, non nel calcio.
         rostersCard.visibility = View.VISIBLE
         formationsCard.visibility = if (sportCapabilities.hasFormations) View.VISIBLE else View.GONE
+        team1RosterAdapter.mostraIRuoli = sportCapabilities.hasFormations
+        team2RosterAdapter.mostraIRuoli = sportCapabilities.hasFormations
         aggiornaLeCoppie()
         aggiornaLaSerata()
         aggiornaLaDiretta()
@@ -2050,6 +2066,17 @@ class MainActivity :
             .show()
     }
 
+    private fun intitolaLaSquadra(
+        @IdRes rosa: Int,
+        @IdRes coppia: Int,
+        nome: String?,
+        @StringRes predefinito: Int,
+    ) {
+        val titolo = EtichettaSquadra.mostrato(nome, getString(predefinito))
+        findViewById<TextView>(rosa).text = titolo
+        findViewById<TextView>(coppia).text = titolo
+    }
+
     // Da risorsa: "No formation" era cablato in inglese anche con l'app in italiano.
     private fun testoFormazione(
         nomeSquadra: String,
@@ -2195,16 +2222,18 @@ internal fun mostraGliSlotDelServizio(
 }
 
 /**
- * Le due formazioni del foglio PARTITA stanno affiancate; col testo dal 150% in su una sotto
- * l'altra, a tutta larghezza. Affiancate a 360dp col testo al 200% la colonna era piu' stretta di
+ * Le due squadre del foglio PARTITA (rose, coppie, formazioni) stanno affiancate; col testo dal 150% in su, o prima
+ * se lo schermo e' stretto (320dp al 130%), una sotto l'altra, a tutta larghezza. Affiancate a 360dp col testo al 200% la colonna era piu' stretta di
  * una parola sola («Squadra 1: nessuna formazione» andava a capo dentro «forma-zione»). Si decide
  * alla creazione, come la scala dei caratteri. Sta fuori dall'Activity per i test.
  */
-internal fun disponiLeFormazioni(
+internal fun impilaLeSquadre(
     riga: LinearLayout,
     scalaCaratteri: Float,
+    larghezzaDp: Int,
 ) {
-    if (scalaCaratteri < SCALA_FORMAZIONI_IMPILATE) return
+    val entranoAffiancate = scalaCaratteri < SCALA_SQUADRE_IMPILATE && larghezzaDp / scalaCaratteri >= LARGHEZZA_PER_AFFIANCARE
+    if (entranoAffiancate) return
     riga.orientation = LinearLayout.VERTICAL
     val stacco = riga.resources.getDimensionPixelSize(R.dimen.space_16)
     for (indice in 0 until riga.childCount) {

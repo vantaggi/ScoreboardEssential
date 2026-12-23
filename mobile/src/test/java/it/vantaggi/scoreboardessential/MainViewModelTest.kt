@@ -1371,7 +1371,7 @@ class MainViewModelTest {
             assertEquals(true, viewModel.selectSport(SportRegistry.FOOTBALL))
             advanceUntilIdle()
             viewModel.setKeeperTimer(45)
-            assertTrue(righeDelRegistro().contains("Keeper timer set to 45 seconds"))
+            assertTrue(righeDelRegistro().contains("Keeper timer set to 00:45"))
             viewModel.matchEvents.removeObserver(eventiObserver)
         }
 
@@ -5140,7 +5140,7 @@ class MainViewModelTest {
             assertEquals(2, viewModel.scoreDisplay.value?.servingSide)
             assertEquals(4, viewModel.scoreDisplay.value?.servingPlayerId)
             val riga = viewModel.matchEvents.value?.first()
-            assertEquals("Serve Neri", riga?.event)
+            assertEquals("Neri serves", riga?.event)
             assertEquals(MatchEventType.SERVE, riga?.type)
 
             viewModel.annullaUltimaAzione()

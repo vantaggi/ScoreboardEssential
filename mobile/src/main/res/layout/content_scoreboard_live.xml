@@ -45,6 +45,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/timer_start_button"
+            android:includeFontPadding="false"
             style="@style/Widget.App.Button.Text"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
@@ -89,6 +90,7 @@
 
                 <TextView
                     android:id="@+id/keeper_timer_label"
+                    android:includeFontPadding="false"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/label_keeper_timer"
@@ -97,6 +99,7 @@
 
                 <TextView
                     android:id="@+id/keeper_timer_textview"
+                    android:includeFontPadding="false"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
@@ -450,13 +453,14 @@
         android:id="@+id/score_detail_container"
         android:layout_width="match_parent"
         android:layout_height="@dimen/game_detail_height"
-        android:gravity="center"
+        android:gravity="center_horizontal|top"
         android:orientation="vertical"
         android:visibility="gone"
         tools:visibility="visible">
 
         <TextView
             android:id="@+id/score_detail_value"
+            android:includeFontPadding="false"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
@@ -467,6 +471,7 @@
 
         <TextView
             android:id="@+id/score_detail_caption"
+            android:includeFontPadding="false"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.App.Game.Caption.Fissa"
