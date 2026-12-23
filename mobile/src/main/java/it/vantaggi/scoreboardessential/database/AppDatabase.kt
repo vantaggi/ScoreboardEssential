@@ -237,6 +237,8 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun getDatabase(context: Context): AppDatabase =
             instance ?: synchronized(this) {
+                // Ricontrollato dentro il lucchetto: due thread insieme aprivano due database.
+                instance?.let { return it }
                 val instance =
                     Room
                         .databaseBuilder(

@@ -119,6 +119,50 @@ interface MatchDao {
         deleteById(matchId)
     }
 
+    /** Una presenza in meno a chi era nelle formazioni di [matchId]: il contrario di [incrementAppearances]. */
+    @Query(
+        """
+        UPDATE players SET appearances = appearances - 1
+        WHERE appearances > 0 AND playerId IN (SELECT playerId FROM MatchPlayerCrossRef WHERE matchId = :matchId)
+    """,
+    )
+    suspend fun decrementAppearancesOf(matchId: Int)
+
+    /** Toglie [gol] gol a un giocatore, senza scendere sotto zero (i suoi potrebbero essere stati azzerati). */
+    @Query("UPDATE players SET goals = MAX(goals - :gol, 0) WHERE playerId = :playerId")
+    suspend fun removeGoals(
+        playerId: Int,
+        gol: Int,
+    )
+
+    /** Le righe di squadra di una partita cancellata, se nessun'altra partita le usa. */
+    @Query(
+        """
+        DELETE FROM teams WHERE id IN (:ids)
+          AND NOT EXISTS (SELECT 1 FROM matches WHERE team1Id = teams.id OR team2Id = teams.id)
+    """,
+    )
+    suspend fun deleteUnusedTeams(ids: List<Int>)
+
+    /**
+     * Cancella una partita dello storico con tutto cio' che la chiusura aveva scritto, tutto o niente.
+     *
+     * Partite e vittorie si contano dalle partite salvate e calavano da sole; i gol stanno in una colonna del
+     * giocatore e restavano: cancellata una partita di prova, la classifica diceva «0 presenze, 3 gol».
+     * [golPerGiocatore] viene dal registro della partita.
+     */
+    @Transaction
+    suspend fun deleteClosedMatch(
+        match: Match,
+        golPerGiocatore: Map<Int, Int>,
+    ) {
+        golPerGiocatore.forEach { (playerId, gol) -> removeGoals(playerId, gol) }
+        decrementAppearancesOf(match.matchId)
+        deleteLineup(match.matchId)
+        delete(match)
+        deleteUnusedTeams(listOf(match.team1Id, match.team2Id))
+    }
+
     /**
      * Riscrive le formazioni di una partita nell'ordine delle rose: prima il roster 1, poi il 2.
      *
