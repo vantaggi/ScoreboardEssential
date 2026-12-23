@@ -86,7 +86,7 @@ class OptimizedWearDataSync(
     private suspend fun nodiCollegati(): List<Node> {
         val capaci =
             capabilityClient
-                .getCapability(WearConstants.CAPABILITY_SCOREBOARD_APP, CapabilityClient.FILTER_ALL)
+                .getCapability(WearConstants.CAPABILITY_SCOREBOARD_APP, CapabilityClient.FILTER_REACHABLE)
                 .await()
                 .nodes
         if (capaci.isEmpty()) return emptyList()
@@ -95,12 +95,6 @@ class OptimizedWearDataSync(
                 .await()
                 .map { it.id }
                 .toSet()
-        val raggiungibili =
-            capabilityClient
-                .getCapability(WearConstants.CAPABILITY_SCOREBOARD_APP, CapabilityClient.FILTER_REACHABLE)
-                .await()
-                .nodes
-        Log.d(TAG, "PROVA capaci=${capaci.map { it.id }} raggiungibili=${raggiungibili.map { it.id }} collegati=$collegati")
         return capaci.filter { it.id in collegati }
     }
 
