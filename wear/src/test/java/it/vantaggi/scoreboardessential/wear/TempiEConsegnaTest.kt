@@ -195,6 +195,23 @@ class TempiEConsegnaTest {
     }
 
     @Test
+    fun `una durata nuova a conto scaduto non toglie il cambio da fare, un azzeramento si`() {
+        viewModel.setKeeperTimerState(KeeperTimerState.Running(300))
+        dorme(300)
+        sveglia.scatta()
+        dorme(60)
+
+        viewModel.applyKeeperFromPhone(180_000L, false, 180_000L)
+
+        assertEquals(KeeperTimerState.Finished, viewModel.keeperTimer.value)
+        assertEquals("il prossimo conto e' quello nuovo", 180, viewModel.keeperDurationSeconds.value)
+        assertEquals("l'anello resta vuoto accanto a K 0:00", 0, viewModel.keeperProgress.value)
+
+        viewModel.applyKeeperFromPhone(0L, false, 180_000L)
+        assertEquals(KeeperTimerState.Hidden, viewModel.keeperTimer.value)
+    }
+
+    @Test
     fun `un azzeramento del telefono a meta' conto resta un azzeramento`() {
         viewModel.setKeeperTimerState(KeeperTimerState.Running(300))
         dorme(100)

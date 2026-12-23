@@ -158,11 +158,11 @@
             volta per partita e non devono stare sotto il pollice di chi segna senza guardare. Il
             glifo e' un'immagine a parte (menuGlyph): il significato lo dice la descrizione.
         -->
-        <ImageButton
+        <it.vantaggi.scoreboardessential.wear.BersaglioDelMenu
             android:id="@+id/btnMenu"
             android:layout_width="0dp"
             android:layout_height="0dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:background="@android:color/transparent"
             android:contentDescription="@string/cd_menu"
             app:layout_constraintTop_toBottomOf="@id/guide_132"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -178,6 +178,7 @@
             android:importantForAccessibility="no"
             android:layout_marginBottom="@dimen/face_menu_glyph_lift"
             android:src="@drawable/ic_more_horiz"
+            android:stateListAnimator="?attr/pressFeedback"
             app:layout_constraintTop_toBottomOf="@id/guide_168"
             app:layout_constraintBottom_toTopOf="@id/guide_188"
             app:layout_constraintStart_toStartOf="parent"
@@ -201,6 +202,7 @@
             android:maxLines="1"
             android:paddingStart="@dimen/face_chi_padding"
             android:paddingEnd="@dimen/face_chi_padding"
+            android:stateListAnimator="?attr/pressFeedback"
             android:text="@string/wear_who_short"
             android:visibility="gone"
             app:layout_constraintTop_toBottomOf="@id/guide_147"

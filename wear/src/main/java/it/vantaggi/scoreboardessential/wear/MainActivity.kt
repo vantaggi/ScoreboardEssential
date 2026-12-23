@@ -548,6 +548,7 @@ class MainActivity : ComponentActivity() {
 
         // Lo stesso bersaglio vale tre cose: CHI? per 8s dopo un gol confermato, SERVE? per 8s a
         // inizio set, altrimenti il menu. Nessuno sport ha tutte e due le offerte.
+        binding.btnMenu.chiSiVede = listOf(binding.menuGlyph, binding.chiCapsule)
         binding.btnMenu.setOnClickListener {
             when {
                 viewModel.finestraChi.value != null -> apriMarcatore()
@@ -625,7 +626,7 @@ class MainActivity : ComponentActivity() {
                 ?: ContextCompat.getColor(this, if (finestra.lato == 1) R.color.team_side_1 else R.color.team_side_2)
         viewModel.chiudiFinestraChi()
         startActivity(
-            PlayerSelectionActivity.intent(this, finestra.lato, viewModel.allPlayers.value, colore, finestra.risultato),
+            PlayerSelectionActivity.intent(this, finestra.lato, viewModel.marcatoriPer(finestra.lato), colore, finestra.risultato),
         )
     }
 
@@ -1126,6 +1127,7 @@ class MainActivity : ComponentActivity() {
     /** Fuori dall'ambient: caratteri, strisce e dettaglio tornano, il resto lo ridisegna lo stato. */
     private fun ripristinaDaAmbient() {
         finePortiere = null
+        centraIlTempo(null)
         binding.root.translationX = 0f
         binding.root.translationY = 0f
         listOf(binding.team1Score, binding.team2Score, binding.matchTimer, binding.keeperTimer).forEach { vista ->
@@ -1320,10 +1322,11 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Il conto del portiere a polso abbassato, nel posto di "K 4:12", senza anello e senza colore.
-     * Se corre scrive quando finisce, "K 21:47" (PR 9 della UI Constitution, bozza A): l'ambient
+     * Se corre scrive quando finisce, "K alle 21:47" (PR 9 della UI Constitution, bozza A): l'ambient
      * ridisegna circa una volta al minuto in un momento che non si sa, e un conto in minuti
      * invecchierebbe fra due aggiornamenti, l'ora di fine no. Fermo resta in minuti e grigio
-     * ([FaceText.portiereAmbient]), finito "K 0'"; la vibrazione della fine resta puntuale. Se il
+     * ([FaceText.portiereAmbient]), finito "CAMBIO" come sul telefono (scelte di Cioti, 23 dicembre 2026:
+     * con l'ora a 12 "K 5:31" si leggeva come il tempo che manca); la vibrazione della fine resta puntuale. Se il
      * portiere e' spento, non e' partito o lo sport non lo ha, non c'e' niente da dire.
      */
     private fun ambientPortiere(state: KeeperTimerState) {
@@ -1340,19 +1343,39 @@ class MainActivity : ComponentActivity() {
         if (secondi == null || !auxAvailable) {
             finePortiere = null
             vista.visibility = View.INVISIBLE
+            centraIlTempo(null)
             return
         }
+        if (state !is KeeperTimerState.Running) finePortiere = null
         val testo =
-            if (state is KeeperTimerState.Running) {
-                getString(R.string.wear_keeper_ends, oraDiFinePortiere(state.secondsRemaining))
-            } else {
-                finePortiere = null
-                FaceText.portiereAmbient(secondi)
+            when (state) {
+                is KeeperTimerState.Running -> getString(R.string.wear_keeper_ends, oraDiFinePortiere(state.secondsRemaining))
+                is KeeperTimerState.Finished -> getString(R.string.wear_keeper_change)
+                else -> FaceText.portiereAmbient(secondi)
             }
         if (vista.text.toString() != testo) vista.text = testo
         val fermo = state is KeeperTimerState.Paused
         vista.setTextColor(ContextCompat.getColor(this, if (fermo) R.color.text_ambient else R.color.text_on_watch))
         vista.visibility = View.VISIBLE
+        centraIlTempo(testo)
+    }
+
+    /**
+     * A polso abbassato minuti e portiere sono un gruppo solo al centro della fascia: "K alle 21:47" e'
+     * piu' lungo di "34'" e, fermo a destra del centro, sul tondo arrivava troppo vicino alla cornice.
+     * Con [portiere] nullo ognuno torna al suo posto.
+     */
+    private fun centraIlTempo(portiere: String?) {
+        val tempo = binding.matchTimer
+        val conto = binding.keeperTimer
+        val sposta =
+            if (portiere == null) {
+                0f
+            } else {
+                (tempo.paint.measureText(tempo.text.toString()) - conto.paint.measureText(portiere)) / 2f
+            }
+        tempo.translationX = sposta
+        conto.translationX = sposta
     }
 
     /**

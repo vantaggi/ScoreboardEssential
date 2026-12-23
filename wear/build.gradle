@@ -58,6 +58,8 @@ android {
             includeAndroidResources = true
         }
         unitTests.all {
+            // Come in :mobile: con i test a fotogrammi i 512 MB predefiniti finiscono (OutOfMemoryError).
+            maxHeapSize = "2g"
             // Nel log della CI il messaggio dell'asserzione, non solo file e riga: il rapporto
             // dei test e' un artefatto che dal container non si scarica.
             testLogging {

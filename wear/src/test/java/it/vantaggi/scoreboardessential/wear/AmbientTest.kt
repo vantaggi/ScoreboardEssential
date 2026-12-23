@@ -189,7 +189,7 @@ class AmbientTest {
         assertNotEquals(View.VISIBLE, binding.chiCapsule.visibility)
         // Il portiere scaduto resta, ma in minuti e senza rosso.
         assertEquals(View.VISIBLE, binding.keeperTimer.visibility)
-        assertEquals("K 0'", binding.keeperTimer.text.toString())
+        assertEquals("CHANGE", binding.keeperTimer.text.toString())
         // L'anomalia si dice ancora, ma in grigio chiaro e non in rosso.
         assertEquals(attivita().getString(R.string.wear_status_not_confirmed), binding.gestureHint.text.toString())
         assertEquals(colore(R.color.text_ambient), binding.gestureHint.currentTextColor)
@@ -288,7 +288,7 @@ class AmbientTest {
         attivita().applyAmbient(true)
         idle()
 
-        assertEquals("21:43 + 4:12 finisce alle 21:47", "K 21:47", binding.keeperTimer.text.toString())
+        assertEquals("21:43 + 4:12 finisce alle 21:47", "K at 21:47", binding.keeperTimer.text.toString())
         assertEquals(View.VISIBLE, binding.keeperTimer.visibility)
         assertEquals(View.INVISIBLE, binding.keeperProgressBar.visibility)
         assertEquals(colore(R.color.text_on_watch), binding.keeperTimer.currentTextColor)
@@ -299,12 +299,12 @@ class AmbientTest {
         ora = partenza + 133_000L
         viewModel.setKeeperTimerState(KeeperTimerState.Running(119))
         idle()
-        assertEquals("K 21:47", binding.keeperTimer.text.toString())
+        assertEquals("K at 21:47", binding.keeperTimer.text.toString())
         ora = partenza + 215_000L
         viewModel.setKeeperTimerState(KeeperTimerState.Running(37))
         attivita().aggiornaAmbient()
         idle()
-        assertEquals("nessun secondo che invecchia", "K 21:47", binding.keeperTimer.text.toString())
+        assertEquals("nessun secondo che invecchia", "K at 21:47", binding.keeperTimer.text.toString())
         assertEquals(View.INVISIBLE, binding.keeperProgressBar.visibility)
 
         // Fermo e' grigio e in minuti: un conto fermo non invecchia.
@@ -317,17 +317,19 @@ class AmbientTest {
         ora = partenza + 275_000L
         viewModel.setKeeperTimerState(KeeperTimerState.Running(37))
         idle()
-        assertEquals("K 21:48", binding.keeperTimer.text.toString())
+        assertEquals("K at 21:48", binding.keeperTimer.text.toString())
 
         viewModel.setKeeperTimerState(KeeperTimerState.Finished)
         idle()
-        assertEquals("K 0'", binding.keeperTimer.text.toString())
+        assertEquals("CHANGE", binding.keeperTimer.text.toString())
 
         // All'uscita il portiere si ridisegna con lo stato di adesso e il carattere di prima.
         viewModel.setKeeperTimerState(KeeperTimerState.Paused(37))
         attivita().applyAmbient(false)
         idle()
         assertEquals("K 0:37", binding.keeperTimer.text.toString())
+        assertEquals("il gruppo torna al suo posto", 0f, binding.keeperTimer.translationX, 0f)
+        assertEquals("il gruppo torna al suo posto", 0f, binding.matchTimer.translationX, 0f)
         assertNotSame("fuori dall'ambient non resta il carattere light", light, binding.keeperTimer.typeface)
     }
 
@@ -344,12 +346,12 @@ class AmbientTest {
         viewModel.setKeeperTimerState(KeeperTimerState.Running(240))
         attivita().applyAmbient(true)
         idle()
-        assertEquals("K 21:47", binding.keeperTimer.text.toString())
+        assertEquals("K at 21:47", binding.keeperTimer.text.toString())
 
         ora = partenza + 10_500L
         viewModel.setKeeperTimerState(KeeperTimerState.Running(229))
         idle()
-        assertEquals("la stima 21:46:59,5 resta 21:47", "K 21:47", binding.keeperTimer.text.toString())
+        assertEquals("la stima 21:46:59,5 resta 21:47", "K at 21:47", binding.keeperTimer.text.toString())
     }
 
     @Test
@@ -365,7 +367,7 @@ class AmbientTest {
         viewModel.setKeeperTimerState(KeeperTimerState.Running(252))
         attivita().applyAmbient(true)
         idle()
-        assertEquals("K 9:47", binding.keeperTimer.text.toString())
+        assertEquals("K at 9:47", binding.keeperTimer.text.toString())
     }
 
     @Test

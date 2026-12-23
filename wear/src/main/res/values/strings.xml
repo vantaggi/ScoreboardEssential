@@ -63,8 +63,10 @@
     <string name="cd_keeper_timer">Goalkeeper countdown</string>
     <!-- Uguale nelle due lingue: K e i minuti:secondi che restano al portiere. -->
     <string name="wear_keeper_running" translatable="false">K %1$d:%2$02d</string>
-    <!-- Uguale nelle due lingue: K e l'ora in cui finisce il conto del portiere, in ambient (21:47). -->
-    <string name="wear_keeper_ends" translatable="false">K %1$s</string>
+    <!-- Polso abbassato: l'ora in cui finisce il conto del portiere (21:47). Con la sola ora sembrava il tempo che manca. -->
+    <string name="wear_keeper_ends">K at %1$s</string>
+    <!-- Polso abbassato, conto finito: la stessa parola del telefono (label_keeper_change). -->
+    <string name="wear_keeper_change">CHANGE</string>
     <string name="wear_sport">Sport</string>
     <string name="wear_sport_title">Sport</string>
     <!-- Il segno davanti si legge anche senza il colore: in uso e' ciano, ma la spunta dice la stessa cosa. -->

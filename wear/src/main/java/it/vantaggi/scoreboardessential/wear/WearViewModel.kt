@@ -792,8 +792,8 @@ class WearViewModel(
     fun updateKeeperTimerDuration(millis: Long) {
         keeperTimerDuration = millis
         _keeperDurationSeconds.value = (millis / 1000).toInt()
-        // Update progress if not running to reflect new duration immediately
-        if (_keeperTimer.value is KeeperTimerState.Hidden || _keeperTimer.value is KeeperTimerState.Finished) {
+        // Solo da fermo: a conto scaduto l'anello resta vuoto, accanto a "K 0:00".
+        if (_keeperTimer.value is KeeperTimerState.Hidden) {
             _keeperProgress.value = (millis / 1000).toInt()
         }
     }
@@ -885,6 +885,19 @@ class WearViewModel(
         finestraChiJob = null
         registroDellOfferta = null
         _finestraChi.value = null
+    }
+
+    /**
+     * Chi puo' aver segnato per il [lato]: i giocatori di quella squadra, come sul telefono. La lista di
+     * tutti arriva senza squadre, e chi gioca da che parte lo dicono le rose ([coppie]). Con la rosa di
+     * quel lato vuota restano tutti tranne gli avversari.
+     */
+    fun marcatoriPer(lato: Int): List<PlayerData> {
+        val tutti = _allPlayers.value
+        val rose = _coppie.value ?: return tutti
+        val suoi = (if (lato == 1) rose.rosa1 else rose.rosa2).toSet()
+        val altri = (if (lato == 1) rose.rosa2 else rose.rosa1).toSet()
+        return tutti.filter { it.name in suoi }.ifEmpty { tutti.filter { it.name !in altri } }
     }
 
     /** Replaces the cached roster pushed from the phone. */
@@ -2099,6 +2112,12 @@ class WearViewModel(
 
             millis <= 0L && eLaScadenza() -> {
                 contoFinito()
+            }
+
+            // Una durata nuova a conto scaduto non e' un azzeramento (quello manda zero): il cambio e'
+            // ancora da fare, e il telefono resta su CAMBIO. Cosi' i due dicono la stessa cosa.
+            millis > 0L && _keeperTimer.value is KeeperTimerState.Finished -> {
+                if (!durataNota) updateKeeperTimerDuration(millis)
             }
 
             else -> {
