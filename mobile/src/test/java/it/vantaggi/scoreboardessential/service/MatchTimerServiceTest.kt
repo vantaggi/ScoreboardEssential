@@ -30,6 +30,7 @@ import org.mockito.Mockito.times
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.verifyBlocking
 import org.robolectric.Robolectric
@@ -295,6 +296,39 @@ class MatchTimerServiceTest {
         } finally {
             ascolto.cancel()
         }
+    }
+
+    private fun messaggiDelPortiere(): List<Map<String, Any>> {
+        scheduler.runCurrent()
+        val messaggi = argumentCaptor<Map<String, Any>>()
+        verifyBlocking(mockConnectionManager, atLeastOnce()) {
+            sendData(eq(WearConstants.PATH_KEEPER_TIMER), messaggi.capture(), any())
+        }
+        return messaggi.allValues
+    }
+
+    /** Prove del 23 dicembre 2026: a partita azzerata il polso diceva "K 2:00" e il telefono 5:00. */
+    @Test
+    fun `azzerando il conto non si rimanda la durata di quello partito prima`() {
+        service.startKeeperTimer(120_000L)
+        service.resetKeeperTimer()
+
+        val azzeramento = messaggiDelPortiere().single { it[WearConstants.KEY_KEEPER_RUNNING] == false }
+        assertEquals(0L, azzeramento[WearConstants.KEY_KEEPER_MILLIS])
+        assertFalse(WearConstants.KEY_KEEPER_DURATION in azzeramento)
+    }
+
+    @Test
+    fun `cambiata la durata a conto in corso la pausa manda quella nuova`() {
+        service.startKeeperTimer(120_000L)
+        passa(1_200)
+        service.cambiaLaDurataDelPortiere(300_000L)
+        service.pauseKeeperTimer()
+
+        val pausa = messaggiDelPortiere().single { it[WearConstants.KEY_KEEPER_RUNNING] == false }
+        assertEquals(119_000L, pausa[WearConstants.KEY_KEEPER_MILLIS])
+        assertEquals(300_000L, pausa[WearConstants.KEY_KEEPER_DURATION])
+        service.resetKeeperTimer()
     }
 
     private fun notificaDiScadenza() =

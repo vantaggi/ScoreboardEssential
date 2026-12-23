@@ -619,6 +619,7 @@ class MainViewModelTest {
         viewModel.startKeeperTimer()
 
         // Assert
+        verify(mockMatchTimerService).cambiaLaDurataDelPortiere(duration)
         verify(mockMatchTimerService).startKeeperTimer(duration)
     }
 
