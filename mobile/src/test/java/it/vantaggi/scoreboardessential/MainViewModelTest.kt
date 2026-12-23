@@ -3049,22 +3049,27 @@ class MainViewModelTest {
         }
 
     /**
-     * Visto sugli emulatori: scaduto e poi cambiata la durata, il polso diceva "K 5:00" e il telefono CAMBIO.
-     * Rosso se CAMBIO resta, o se il service manda anche lui un messaggio.
+     * Cambiare la durata non vuol dire aver cambiato il portiere: CAMBIO resta, come al polso. Rosso se il telefono
+     * lo toglie, o se il messaggio e' un azzeramento (zero): quello lo toglierebbe al polso.
      */
     @Test
-    fun `cambiare la durata a portiere scaduto riporta anche il telefono a fermo`() =
+    fun `cambiare la durata a portiere scaduto lascia CAMBIO sui due lati`() =
         runTest {
             collegaIlService()
             advanceUntilIdle()
             portiereScaduto.emit(Unit)
             advanceUntilIdle()
-            assertEquals(true, viewModel.isKeeperTimerExpired.value)
+            org.mockito.Mockito.clearInvocations(mockConnectionManager)
 
             viewModel.setKeeperTimer(360)
+            advanceUntilIdle()
 
-            assertEquals(false, viewModel.isKeeperTimerExpired.value)
-            verify(mockMatchTimerService).resetKeeperTimer(fromRemote = true)
+            assertEquals(true, viewModel.isKeeperTimerExpired.value)
+            verify(mockMatchTimerService, never()).resetKeeperTimer(any())
+            val messaggio = org.mockito.kotlin.argumentCaptor<Map<String, Any>>()
+            verify(mockConnectionManager).sendData(eq(WearConstants.PATH_KEEPER_TIMER), messaggio.capture(), any())
+            assertEquals(false, messaggio.firstValue[WearConstants.KEY_KEEPER_RUNNING])
+            assertEquals(360_000L, messaggio.firstValue[WearConstants.KEY_KEEPER_MILLIS])
         }
 
     /** Rosso se cambiare la durata a conto in corso dice al polso "fermo" mentre il telefono continua. */

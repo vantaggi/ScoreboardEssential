@@ -24,7 +24,7 @@
 
     <!-- Onboarding Step 3: Wear OS Sync -->
     <string name="onboarding_wear_title">Orologio Wear OS</string>
-    <string name="onboarding_wear_description">Punteggio e tempo restano allineati con il tuo orologio, finche\' e\' collegato.</string>
+    <string name="onboarding_wear_description">Punteggio e tempo restano allineati con il tuo orologio, finché è collegato.</string>
 
     <!-- Accessibility -->
     <string name="cd_increase_team_1">Aumenta punteggio Squadra 1</string>
