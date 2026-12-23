@@ -186,7 +186,7 @@
     <string name="match_discarded">Partita scartata</string>
     <string name="log_goal_unattributed">Gol! %1$s\u00A0· chi ha segnato?</string>
     <string name="log_point">Punto - %1$s</string>
-    <string name="log_game">Game %1$s · %2$s</string>
+    <string name="log_game">Game %1$s</string>
     <string name="log_game_held">Tenuto</string>
     <string name="log_game_break">Break</string>
     <string name="log_game_tiebreak">Tie-break %1$s</string>
@@ -489,4 +489,10 @@
     <string name="role_category_defence">Difesa</string>
     <string name="role_category_midfield">Centrocampo</string>
     <string name="role_category_attack">Attacco</string>
+    <plurals name="player_goals_in_match">
+        <item quantity="one">%d gol in questa partita</item>
+        <item quantity="many">%d gol in questa partita</item>
+        <item quantity="other">%d gol in questa partita</item>
+    </plurals>
+    <string name="log_with_score">%1$s. Punteggio %2$d a %3$d</string>
 </resources>

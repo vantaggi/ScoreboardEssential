@@ -415,6 +415,20 @@
         <item name="android:textSize">32sp</item>
         <item name="android:textColor">@color/text_primary</item>
     </style>
+    <!-- Il titolo nella barra di una pagina: un poco piu' piccolo, accanto alla freccia. -->
+    <style name="TextAppearance.App.Titolo.Barra">
+        <item name="android:textSize">28sp</item>
+    </style>
+    <style name="TextAppearance.App.TitoloDelGruppo" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+    <style name="TextAppearance.App.Mattonella" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textFontWeight">500</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
     <!-- Il titolo in un dialogo o nel riquadro di una squadra. -->
     <style name="TextAppearance.App.Titolo.Medio">
         <item name="android:textSize">24sp</item>

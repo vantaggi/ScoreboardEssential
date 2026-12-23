@@ -761,9 +761,8 @@ class MainViewModel(
             val righe = matchEventLog.toList()
             _matchEvents.postValue(righe)
             tieniIMinuti(righe)
-            _registroDelFoglio.postValue(
-                registroAGame(righe, MatchNarrative.of(engine), team1Name.value.orEmpty(), team2Name.value.orEmpty()),
-            )
+            val aGame = registroAGame(righe, MatchNarrative.of(engine), team1Name.value.orEmpty(), team2Name.value.orEmpty())
+            _registroDelFoglio.postValue(if (engine.rules.capabilities.attributesScorer) conIlRisultato(aGame, engine.punteggi()) else aGame)
         }
     }
 

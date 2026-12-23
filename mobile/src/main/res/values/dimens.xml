@@ -50,6 +50,7 @@
     <dimen name="foglio_in_volo_bordo">2dp</dimen>
     <item name="foglio_in_volo_ombra" format="float" type="dimen">0.4</item>
     <!-- I fogli appesi fuori dal gioco e i cartellini coi numeri. -->
+    <dimen name="foglio_appeso_padding">36dp</dimen>
     <dimen name="foglio_testata_appeso">26dp</dimen>
     <dimen name="foglio_fascia">6dp</dimen>
     <dimen name="foglio_fascia_dal_basso">10dp</dimen>

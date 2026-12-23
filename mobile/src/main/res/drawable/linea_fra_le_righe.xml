@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La linea fra le righe di un gruppo, rientrata fino al testo: per i LinearLayout (le liste usano InsetDividerDecoration). -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="@dimen/space_16">
+    <shape android:shape="rectangle">
+        <size android:height="@dimen/border_width" />
+        <solid android:color="@color/border_subtle" />
+    </shape>
+</inset>

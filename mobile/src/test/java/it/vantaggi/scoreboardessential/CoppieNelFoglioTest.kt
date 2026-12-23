@@ -62,7 +62,7 @@ class CoppieNelFoglioTest {
 
         mostra(foglio, SportRegistry.PADEL, listOf(listOf("Marco", "Luca"), listOf("Anna", "Sara")))
 
-        assertEquals(View.VISIBLE, foglio.findViewById<View>(R.id.pairs_card).visibility)
+        assertEquals(View.VISIBLE, foglio.findViewById<View>(R.id.team1_pair).visibility)
         assertEquals("Marco", testo(foglio, R.id.team1_slot1_name))
         assertEquals("Luca", testo(foglio, R.id.team1_slot2_name))
         assertEquals("Anna", testo(foglio, R.id.team2_slot1_name))
@@ -152,29 +152,30 @@ class CoppieNelFoglioTest {
     }
 
     @Test
-    fun `nel calcio la card delle coppie non c'e e il resto del foglio e quello di prima`() {
+    fun `nel calcio i posti numerati non ci sono e il resto del foglio e quello di prima`() {
         val foglio = gonfiaIlFoglio()
 
         mostra(foglio, SportRegistry.FOOTBALL, listOf(listOf("Marco", "Luca"), listOf("Anna", "Sara")))
 
-        assertEquals(View.GONE, foglio.findViewById<View>(R.id.pairs_card).visibility)
+        assertEquals(View.GONE, foglio.findViewById<View>(R.id.team1_pair).visibility)
+        assertEquals("lo scambio e' della coppia", View.GONE, scambio(foglio, 1).visibility)
         // Rose, registro e formazioni restano dov'erano, e le rose non si perdono.
         assertEquals(View.VISIBLE, foglio.findViewById<View>(R.id.rosters_card).visibility)
-        assertEquals(View.VISIBLE, foglio.findViewById<View>(R.id.match_log_card).visibility)
+        assertEquals(View.VISIBLE, foglio.findViewById<View>(R.id.match_log_recyclerview).visibility)
         assertEquals(View.VISIBLE, foglio.findViewById<View>(R.id.formations_card).visibility)
     }
 
     @Test
-    fun `nel tennis singolare la card non c'e, con le rose in doppio compare`() {
+    fun `nel tennis singolare i posti non ci sono, con le rose in doppio compaiono`() {
         val foglio = gonfiaIlFoglio()
         val rose = listOf(listOf("Marco", "Luca"), listOf("Anna", "Sara"))
 
         mostra(foglio, SportRegistry.TENNIS, rose)
-        assertEquals(View.GONE, foglio.findViewById<View>(R.id.pairs_card).visibility)
+        assertEquals(View.GONE, foglio.findViewById<View>(R.id.team1_pair).visibility)
 
         // Con quattro giocatori l'ordine di servizio c'e' e il tennis e' un doppio.
         val doppio = SportRegistry.forMatch(SportRegistry.TENNIS, listOf(1, 2, 3, 4)).capabilities.playersPerSide
         mostraLeCoppie(foglio, doppio, rose, listOf("ROSSI", "BIANCHI"), false)
-        assertEquals(View.VISIBLE, foglio.findViewById<View>(R.id.pairs_card).visibility)
+        assertEquals(View.VISIBLE, foglio.findViewById<View>(R.id.team1_pair).visibility)
     }
 }

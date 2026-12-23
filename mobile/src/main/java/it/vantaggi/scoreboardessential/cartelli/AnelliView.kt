@@ -20,7 +20,12 @@ class AnelliView
         attrs: AttributeSet? = null,
         defStyleAttr: Int = 0,
     ) : View(context, attrs, defStyleAttr) {
-        private val fogli: Int
+        /** Quanti fogli tiene l'asta: uno solo quando stanno uno sotto l'altro. */
+        var fogli: Int = 2
+            set(valore) {
+                field = valore
+                invalidate()
+            }
         private val stacco: Float
         private val anello = Path()
         private val pennello =

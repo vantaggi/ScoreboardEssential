@@ -182,17 +182,17 @@ class PartitaASchermoTest {
         attendi("Bruno entra in Rondine, non ${righe()}") { "Bruno entra in Rondine" in righe() }
     }
 
-    /** Rosso se rose e coppie dicono «Squadra 1» anche quando la squadra ha un nome. */
+    /** Rosso se il foglio della rosa dice «Squadra 1» anche quando la squadra ha un nome. */
     @Test
-    fun `rose e coppie portano il nome scelto`() {
+    fun `la rosa porta il nome scelto`() {
         val (activity, viewModel) = partitaDiCalcio()
-        val titoli = { listOf(R.id.team1_roster_label, R.id.team1_pair_label).map { activity.findViewById<TextView>(it).text.toString() } }
+        val titolo = { activity.findViewById<TextView>(R.id.team1_roster_label).text.toString() }
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(listOf("Squadra 1", "Squadra 1"), titoli())
+        assertEquals("Squadra 1", titolo())
 
         viewModel.setTeam1Name("Rondine")
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(listOf("Rondine", "Rondine"), titoli())
+        assertEquals("Rondine", titolo())
     }
 
     /** Rosso se il campo mostra «Team 1», il nome interno, a chi ha l'app in italiano. */
