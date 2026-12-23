@@ -400,15 +400,10 @@
     </style>
 
     <!--
-        Ruoli di testo del contorno (G-4), sulla scala di M3 e sui tre pesi. section-heading: il titolo
-        della schermata e dei suoi gruppi, 600. row-title: il testo principale di una riga, 500.
+        Ruoli di testo del contorno (G-4), sulla scala di M3 e sui tre pesi. Titolo: in Anton, il nome
+        della schermata; TitoloDelGruppo quello dei gruppi. row-title: il testo di una riga, 500.
         caption: il dato che spiega, 400 in text-secondary. Il colore lo da' il tema o la vista.
     -->
-    <style name="TextAppearance.App.SectionHeading" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textFontWeight">600</item>
-        <item name="android:textColor">@color/text_primary</item>
-    </style>
     <!-- Il titolo della pagina (barra, foglio PARTITA, stati vuoti): il carattere dei cartelli. -->
     <style name="TextAppearance.App.Titolo" parent="android:TextAppearance">
         <item name="android:fontFamily">@font/anton</item>

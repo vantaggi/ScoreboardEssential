@@ -82,7 +82,6 @@
     <string name="padel_elite_rosa_no_match">Nessun giocatore da collegare con questo nome.</string>
 
     <!-- Diretta (D-2): il gruppo del foglio PARTITA, riservato a owner e admin del gruppo. -->
-    <string name="diretta_title">Diretta</string>
     <string name="diretta_switch">Trasmetti in diretta</string>
     <string name="diretta_live">In diretta su %1$s</string>
     <string name="diretta_closed">Diretta chiusa</string>

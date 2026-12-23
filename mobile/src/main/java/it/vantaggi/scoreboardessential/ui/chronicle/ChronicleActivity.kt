@@ -51,6 +51,7 @@ import it.vantaggi.scoreboardessential.database.Match
 import it.vantaggi.scoreboardessential.database.MatchWithTeams
 import it.vantaggi.scoreboardessential.sportLabel
 import it.vantaggi.scoreboardessential.ui.EmptyStateView
+import it.vantaggi.scoreboardessential.ui.FilaOColonna
 import it.vantaggi.scoreboardessential.ui.aggiungiMattonella
 import it.vantaggi.scoreboardessential.utils.MatchExportUtils
 import it.vantaggi.scoreboardessential.utils.enableEdgeToEdgeConAspetto
@@ -447,15 +448,32 @@ class ChronicleActivity : AppCompatActivity() {
                 setColumnStretchable(0, true)
                 setColumnShrinkable(0, true)
             }
-        addTableRow(
-            table,
-            caption(getString(R.string.chronicle_serve_header_player)),
-            caption(getString(R.string.chronicle_serve_header_points)),
-            caption(getString(R.string.chronicle_serve_header_games)),
-        )
+        val stretta = FilaOColonna.inColonna(body)
+        if (!stretta) {
+            addTableRow(
+                table,
+                caption(getString(R.string.chronicle_serve_header_player)),
+                caption(getString(R.string.chronicle_serve_header_points)),
+                caption(getString(R.string.chronicle_serve_header_games)),
+            )
+        }
+
+        // Dove tre colonne spezzerebbero i nomi, ogni riga diventa il nome e sotto i suoi due dati, con la parola accanto.
+        fun riga(
+            nome: View,
+            linea: ServeLine,
+        ) {
+            if (!stretta) return addTableRow(table, *serveLineCells(nome, linea))
+            val punti = getString(R.string.chronicle_times_set_line, getString(R.string.chronicle_serve_header_points), puntiVinti(linea))
+            val game = getString(R.string.chronicle_times_set_line, getString(R.string.chronicle_serve_header_games), gameTenuti(linea))
+            val blocco = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            blocco.addView(nome)
+            blocco.addView(caption("$punti\n$game"))
+            addRow(body, blocco)
+        }
         // Nel singolare non si sa chi serviva come persona: una riga per lato, col nome della squadra.
         serve.bySide.takeIf { serve.byPlayer.isEmpty() }?.forEachIndexed { i, line ->
-            addTableRow(table, *serveLineCells(withBar(text(teams[i], weight = WEIGHT_MEDIUM), paints[i], i + 1), line))
+            riga(withBar(text(teams[i], weight = WEIGHT_MEDIUM), paints[i], i + 1), line)
         }
         // Per coppia, come nella dashboard; dentro la coppia, nell'ordine di servizio. Il lato e'
         // la posizione nell'ordine, la stessa regola con cui MatchStats sa chi serviva.
@@ -464,9 +482,9 @@ class ChronicleActivity : AppCompatActivity() {
             .forEach { p ->
                 val side = order.indexOf(p.playerId) % 2 + 1
                 val name = names[p.playerId] ?: getString(R.string.chronicle_player_unknown, p.playerId)
-                addTableRow(table, *serveLineCells(withBar(text(name, weight = WEIGHT_MEDIUM), paints[side - 1], side), p.line))
+                riga(withBar(text(name, weight = WEIGHT_MEDIUM), paints[side - 1], side), p.line)
             }
-        body.addView(table)
+        if (!stretta) body.addView(table)
         for (side in 1..2) {
             val converted = s.breaks.converted[side - 1]
             val chances = s.breaks.chances[side - 1]
@@ -480,9 +498,13 @@ class ChronicleActivity : AppCompatActivity() {
     ): Array<View> =
         arrayOf(
             label,
-            text(percent(line.won, line.points), weight = WEIGHT_SEMIBOLD),
-            text(getString(R.string.chronicle_out_of, line.held, line.games), weight = WEIGHT_SEMIBOLD),
+            text(puntiVinti(line), weight = WEIGHT_SEMIBOLD),
+            text(gameTenuti(line), weight = WEIGHT_SEMIBOLD),
         )
+
+    private fun puntiVinti(line: ServeLine) = percent(line.won, line.points)
+
+    private fun gameTenuti(line: ServeLine) = getString(R.string.chronicle_out_of, line.held, line.games)
 
     private fun percent(
         won: Int,

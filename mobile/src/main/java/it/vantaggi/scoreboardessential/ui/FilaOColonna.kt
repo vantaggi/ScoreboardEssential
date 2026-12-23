@@ -17,7 +17,7 @@ class FilaOColonna
     ) : LinearLayout(context, attrs) {
         override fun onFinishInflate() {
             super.onFinishInflate()
-            if (resources.configuration.fontScale < SCALA_IN_COLONNA) return
+            if (!inColonna(this)) return
             orientation = VERTICAL
             for (i in 0 until childCount) {
                 val vista = getChildAt(i)
@@ -33,9 +33,13 @@ class FilaOColonna
         }
 
         companion object {
-            /** Dal 150% in su due o tre parole affiancate non ci stanno piu'. */
-            const val SCALA_IN_COLONNA = 1.5f
+            /** Dal 150% in su, o prima su uno schermo stretto, due o tre parole affiancate non ci stanno piu'. */
+            private const val SCALA_IN_COLONNA = 1.5f
+            private const val LARGHEZZA_PER_AFFIANCARE = 260f
 
-            fun inColonna(vista: View): Boolean = vista.resources.configuration.fontScale >= SCALA_IN_COLONNA
+            fun inColonna(vista: View): Boolean =
+                vista.resources.configuration.run {
+                    fontScale >= SCALA_IN_COLONNA || screenWidthDp / fontScale < LARGHEZZA_PER_AFFIANCARE
+                }
         }
     }

@@ -100,7 +100,6 @@
         gioco e la sua barretta. Con 4dp, a 360dp un nome su due righe spinge la barretta fuori dalla riga
         dei nomi da 48dp (ColonnaDiGiocoTest). Conflitto dichiarato in DESIGN.md (PR 8).
     -->
-    <dimen name="aria_fine">2dp</dimen>
     <!-- radius-control: bottoni, campi, voci. radius-surface: gruppi, card, foglio. -->
     <dimen name="radius_control">8dp</dimen>
     <dimen name="radius_surface">14dp</dimen>

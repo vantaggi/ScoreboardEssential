@@ -113,10 +113,10 @@ private const val ALPHA_SPENTO = 0.38f
 // Quanto resta un messaggio temporaneo nella striscia prima che torni il testo base.
 private const val DURATA_MESSAGGIO_STRISCIA_MS = 3000L
 
-// Il token piu' largo che il punteggio di uno sport puo' mostrare: "88" nel calcio, "AV" (vantaggio)
-// nella racchetta. Con questo si misura il numero una volta sola, invece di ridimensionarlo a ogni punto.
-private const val TOKEN_PIU_LARGO_CALCIO = "88"
-private const val TOKEN_PIU_LARGO_RACCHETTA = "AV"
+// I token piu' larghi che il punteggio di uno sport puo' mostrare: in Anton "40" supera "AV". Con questi si
+// misura il numero una volta sola, invece di ridimensionarlo a ogni punto.
+private val TOKEN_LARGHI_CALCIO = listOf("88")
+private val TOKEN_LARGHI_RACCHETTA = listOf("40", "AV", "PV")
 
 // La dimensione a cui si misura il token; il risultato si scala linearmente.
 private const val PROVA_DI_MISURA = 100f
@@ -222,6 +222,7 @@ class MainActivity :
     private lateinit var cartelli: Cartelli
     private var annullando = false
     private var displayASchermo: ScoreDisplay? = null
+    private var esitoApparsoA = 0L
 
     // Finche' non si guarda il tabellone i fogli non girano: fino a mezzo secondo dopo il rientro (Long.MAX_VALUE = mai).
     private var fogliFermiFinoA = Long.MAX_VALUE
@@ -496,8 +497,8 @@ class MainActivity :
 
         viewModel.team1Name.observe(this) { name ->
             mostraNomeSquadra(findViewById(R.id.team1_name_container), team1NameTextView, name)
-            // Il servente e il vincitore nella barra portano il nome: rinominare li riscrive.
-            viewModel.scoreDisplay.value?.let(::bindPeriod)
+            // Il servente nella barra e "Vince ..." portano il nome: rinominare li riscrive.
+            viewModel.scoreDisplay.value?.let(::riscriviINomi)
             aggiornaDescrizioni()
             aggiornaStriscia()
             aggiornaLeCoppie()
@@ -506,7 +507,7 @@ class MainActivity :
 
         viewModel.team2Name.observe(this) { name ->
             mostraNomeSquadra(findViewById(R.id.team2_name_container), team2NameTextView, name)
-            viewModel.scoreDisplay.value?.let(::bindPeriod)
+            viewModel.scoreDisplay.value?.let(::riscriviINomi)
             aggiornaDescrizioni()
             aggiornaStriscia()
             aggiornaLeCoppie()
@@ -722,7 +723,7 @@ class MainActivity :
         matchLogAdapter.notifyDataSetChanged()
         aggiornaDescrizioni()
         aggiornaStriscia()
-        dimensionaINumeri(if (sportASet) TOKEN_PIU_LARGO_RACCHETTA else TOKEN_PIU_LARGO_CALCIO)
+        dimensionaINumeri(if (sportASet) TOKEN_LARGHI_RACCHETTA else TOKEN_LARGHI_CALCIO)
     }
 
     /**
@@ -1082,7 +1083,7 @@ class MainActivity :
      * legge a due metri. Tutto in pixel: con il carattere di sistema al 200% un limite in sp
      * raddoppierebbe e il numero uscirebbe dal suo spazio.
      */
-    private fun dimensionaINumeri(token: String) {
+    private fun dimensionaINumeri(token: List<String>) {
         // Il chiamante ha appena cambiato la visibilita' di qualcosa sopra o sotto la riga (il
         // dettaglio dei set): doOnLayout, con la vista gia' misurata, girerebbe subito sulla misura
         // vecchia. requestLayout obbliga un passaggio nuovo e doOnNextLayout aspetta quello.
@@ -1092,19 +1093,24 @@ class MainActivity :
             val pixel = dimensioneDelNumero(team1ScoreTextView.paint, token, scatola.width.toFloat(), scatola.height.toFloat())
             team1ScoreTextView.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixel)
             team2ScoreTextView.setTextSize(TypedValue.COMPLEX_UNIT_PX, pixel)
+            // Siamo dentro un layout: la richiesta di setTextSize si perde, e la cifra resterebbe tagliata in basso.
+            scatola.post {
+                team1ScoreTextView.requestLayout()
+                team2ScoreTextView.requestLayout()
+            }
         }
     }
 
     private fun dimensioneDelNumero(
         pennello: Paint,
-        token: String,
+        token: List<String>,
         larghezzaDelFoglio: Float,
         altezzaDellaScatola: Float,
     ): Float {
         val massimo = resources.getDimension(R.dimen.score_text_max)
         val minimo = resources.getDimension(R.dimen.score_text_min)
         val prova = Paint(pennello).apply { textSize = PROVA_DI_MISURA }
-        val larghezza = prova.measureText(token)
+        val larghezza = token.maxOf { prova.measureText(it) }
         val metriche = prova.fontMetrics
         val altezza = metriche.descent - metriche.ascent
         // 8dp di aria per parte fra il numero e il bordo del foglio.
@@ -1314,8 +1320,9 @@ class MainActivity :
                 // Ogni cambio di punteggio interrompe le sigle di fine game: se il game e' appena finito,
                 // fineGame le rimette subito dopo, con chi serve adesso.
                 togliChiServe(findViewById(android.R.id.content))
-                team1ScoreTextView.text = display.side1Primary
-                team2ScoreTextView.text = display.side2Primary
+                // Riscrivere lo stesso testo farebbe rileggere a TalkBack anche il lato che non e' cambiato.
+                if (team1ScoreTextView.text.toString() != display.side1Primary) team1ScoreTextView.text = display.side1Primary
+                if (team2ScoreTextView.text.toString() != display.side2Primary) team2ScoreTextView.text = display.side2Primary
                 scriviIlDettaglio(display)
                 bindPeriod(display)
                 applyMatchOver(display)
@@ -1374,7 +1381,8 @@ class MainActivity :
         }
         // A partita finita sta al posto delle zone +: salvare la partita e' cio' che ne fa cominciare una nuova.
         findViewById<Button>(R.id.new_match_button).setOnClickListener {
-            showEndMatchConfirmation()
+            // Appare sotto il dito che ha segnato l'ultimo punto: un doppio tocco non deve aprire il dialogo.
+            if (SystemClock.uptimeMillis() - esitoApparsoA >= GUARDIA_DEL_RIENTRO_MS) showEndMatchConfirmation()
         }
 
         findViewById<Button>(R.id.share_match_button).setOnClickListener {
@@ -1554,12 +1562,33 @@ class MainActivity :
      */
     private fun applyMatchOver(display: ScoreDisplay) {
         aggiornaZone()
-        val vincitore = vincitoreDellaPartita(display)
-        if (vincitore != null) {
-            val nome = if (vincitore == 1) viewModel.team1Name.value else viewModel.team2Name.value
-            findViewById<TextView>(R.id.esito_titolo).text = getString(R.string.match_winner, nome.orEmpty())
-        }
-        scambiaZoneEdEsito(findViewById(R.id.zones_row), findViewById(R.id.esito), finita = vincitore != null)
+        val finita = vincitoreDellaPartita(display) != null
+        val esito = findViewById<View>(R.id.esito)
+        val appare = finita && esito.visibility != View.VISIBLE
+        if (appare) esitoApparsoA = SystemClock.uptimeMillis()
+        scambiaZoneEdEsito(findViewById(R.id.zones_row), esito, finita)
+        // Dopo lo scambio: TalkBack annuncia chi ha vinto solo se la riga e' gia' in vista.
+        scriviChiHaVinto(display, daAnnunciare = appare)
+    }
+
+    private fun scriviChiHaVinto(
+        display: ScoreDisplay,
+        daAnnunciare: Boolean = false,
+    ) {
+        val nome =
+            when (vincitoreDellaPartita(display)) {
+                1 -> viewModel.team1Name.value
+                2 -> viewModel.team2Name.value
+                else -> return
+            }
+        val testo = getString(R.string.match_winner, nome.orEmpty())
+        val titolo = findViewById<TextView>(R.id.esito_titolo)
+        if (daAnnunciare || titolo.text.toString() != testo) titolo.text = testo
+    }
+
+    private fun riscriviINomi(display: ScoreDisplay) {
+        bindPeriod(display)
+        scriviChiHaVinto(display)
     }
 
     private fun aggiornaZone() {

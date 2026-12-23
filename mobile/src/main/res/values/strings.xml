@@ -160,9 +160,7 @@
     <string name="watch_batch_rejected">The watch sent points that did not go into this match.</string>
     <string name="label_match_history">History</string>
     <string name="label_end_match">End match</string>
-    <string name="label_team_rosters">Team rosters</string>
     <string name="label_match_log">Match log</string>
-    <string name="label_pairs">Pairs</string>
     <string name="label_pair_swap">Swap</string>
     <string name="pair_place_1" translatable="false">1</string>
     <string name="pair_place_2" translatable="false">2</string>
@@ -400,7 +398,6 @@
         <item quantity="one">%d match</item>
         <item quantity="other">%d matches</item>
     </plurals>
-    <string name="player_value_with_goals">%1$s · %2$s</string>
     <plurals name="stats_goals">
         <item quantity="one">%d goal</item>
         <item quantity="other">%d goals</item>

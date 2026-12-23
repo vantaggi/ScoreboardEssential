@@ -134,6 +134,8 @@ internal fun ChipGroup.mostraLeRighe(
         (getChildAt(indice) as Chip).apply {
             text = listOfNotNull(riga.titolo, riga.nota).joinToString(" · ")
             contentDescription = riga.descrizione
+            // Prima via l'ascoltatore di ieri: conosce la riga vecchia e rimetterebbe subito la spunta di prima.
+            setOnCheckedChangeListener(null)
             isCheckable = riga.icona == null
             isChecked = riga.selezionata
             isEnabled = riga.attiva

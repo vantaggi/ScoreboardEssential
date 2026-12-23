@@ -82,7 +82,6 @@
     <string name="padel_elite_rosa_no_match">No player to link with this name.</string>
 
     <!-- Live broadcast (D-2): the match sheet group, for owners and admins of the group only. -->
-    <string name="diretta_title">Live</string>
     <string name="diretta_switch">Broadcast live</string>
     <string name="diretta_live">Live on %1$s</string>
     <string name="diretta_closed">Live closed</string>

@@ -107,6 +107,28 @@ class SerataActivityTest {
         assertEquals(View.GONE, attivita.findViewById<View>(R.id.serata_close_button).visibility)
     }
 
+    /** Rosso se l'etichetta appena toccata mostra lo stato di prima: l'ascoltatore vecchio rimetteva la spunta. */
+    @Test
+    fun `l'etichetta di un presente si riempie al tocco e si svuota al secondo`() {
+        giocatori("A", "B")
+        val attivita = apri().get()
+        val looper = shadowOf(android.os.Looper.getMainLooper())
+        looper.idle()
+        val gruppo = attivita.findViewById<ChipGroup>(R.id.serata_present)
+
+        fun spunte() = (0..1).map { (gruppo.getChildAt(it) as com.google.android.material.chip.Chip).isChecked }
+        assertEquals(listOf(false, false), spunte())
+        gruppo.getChildAt(0).performClick()
+        aspetta { spunte() == listOf(true, false) }
+        assertEquals(listOf(true, false), spunte())
+        gruppo.getChildAt(1).performClick()
+        aspetta { spunte() == listOf(true, true) }
+        assertEquals(listOf(true, true), spunte())
+        gruppo.getChildAt(0).performClick()
+        aspetta { spunte() == listOf(false, true) }
+        assertEquals(listOf(false, true), spunte())
+    }
+
     @Test
     fun `con cinque presenti si vedono i due fogli con quattro posti, tre comandi e una panchina`() {
         val ids = giocatori("A", "B", "C", "D", "E")

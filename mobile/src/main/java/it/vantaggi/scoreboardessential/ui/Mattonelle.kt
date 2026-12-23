@@ -18,7 +18,7 @@ fun LinearLayout.aggiungiMattonella(
     vista.findViewById<TextView>(R.id.tile_number).text = numero
     vista.findViewById<TextView>(R.id.tile_label).text = parola
     vista.contentDescription = context.getString(R.string.tile_description, parola, numero)
-    val inColonna = resources.configuration.fontScale >= SCALA_IN_COLONNA
+    val inColonna = FilaOColonna.inColonna(this)
     orientation = if (inColonna) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
     val stacco = if (childCount == 0) 0 else resources.getDimensionPixelSize(R.dimen.space_8)
     vista.layoutParams =
@@ -32,5 +32,3 @@ fun LinearLayout.aggiungiMattonella(
     addView(vista)
     return vista
 }
-
-private const val SCALA_IN_COLONNA = 1.5f

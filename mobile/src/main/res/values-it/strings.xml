@@ -156,9 +156,7 @@
     <string name="watch_batch_rejected">L\'orologio ha mandato punti che non sono entrati in questa partita.</string>
     <string name="label_match_history">Storico</string>
     <string name="label_end_match">Fine partita</string>
-    <string name="label_team_rosters">Rose</string>
     <string name="label_match_log">Registro</string>
-    <string name="label_pairs">Coppie</string>
     <string name="label_pair_swap">Scambia</string>
     <string name="pair_slot_empty">libero</string>
     <string name="pair_slot_description">%1$s, posto %2$d: %3$s</string>
@@ -401,7 +399,6 @@
         <item quantity="many">%d partite</item>
         <item quantity="other">%d partite</item>
     </plurals>
-    <string name="player_value_with_goals">%1$s · %2$s</string>
     <plurals name="stats_goals">
         <item quantity="one">%d gol</item>
         <item quantity="many">%d gol</item>

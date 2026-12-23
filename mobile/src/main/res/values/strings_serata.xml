@@ -46,7 +46,6 @@
     <string name="serata_close_message">The matches already played stay in the history.</string>
 
     <!-- Foglio PARTITA e dialogo di fine partita. -->
-    <string name="serata_sheet_title">Evening</string>
     <string name="serata_sheet_none">No evening. Pairs that change every match.</string>
     <plurals name="serata_sheet_summary">
         <item quantity="one">%1$d person here, %2$d played</item>

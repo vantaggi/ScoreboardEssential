@@ -261,7 +261,7 @@ class CaratteriDelTelefonoTest {
      * non entrava (133dp a 411). Le misure minime qui sotto sono quelle viste: se il foglio perde spazio si vede.
      */
     @Test
-    fun `le cifre giganti sono in Anton e 88 e AV entrano nel foglio, a 411 e a 360dp`() {
+    fun `le cifre giganti sono in Anton e 88, AV e 40 entrano nel foglio, a 411 e a 360dp`() {
         listOf(411 to 150f, 360 to 130f).forEach { (schermo, minimoDp) ->
             val radice = misuraLaColonna(schermo)
             val densita = radice.resources.displayMetrics.density
@@ -271,7 +271,7 @@ class CaratteriDelTelefonoTest {
                 R.id.team2_score_textview,
             ).forEach { assertInAnton(radice.findViewById(it), SharedR.font.anton_cifre) }
             val foglio = radice.findViewById<View>(R.id.team1_foglio).width
-            listOf("88", "AV").forEach { token ->
+            listOf("88", "AV", "40").forEach { token ->
                 val dimensione = dimensioneDelNumero(radice, token)
                 // La regola lascia 8dp per parte; gli arrotondamenti delle larghezze ne mangiano al massimo uno.
                 val largo = Paint(punti.paint).apply { textSize = dimensione }.measureText(token)

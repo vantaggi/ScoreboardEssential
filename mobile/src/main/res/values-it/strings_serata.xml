@@ -49,7 +49,6 @@
     <string name="serata_close_message">Le partite già giocate restano nello storico.</string>
 
     <!-- Foglio PARTITA e dialogo di fine partita. -->
-    <string name="serata_sheet_title">Serata</string>
     <string name="serata_sheet_none">Nessuna serata. Coppie che cambiano a ogni partita.</string>
     <plurals name="serata_sheet_summary">
         <item quantity="one">%1$d presente, %2$d giocate</item>

@@ -181,7 +181,6 @@ class GiocoG6Test {
         listOf(
             R.string.label_match_history,
             R.string.label_end_match,
-            R.string.label_team_rosters,
             R.string.label_match_log,
             R.string.label_formations,
             R.string.label_match_sheet,

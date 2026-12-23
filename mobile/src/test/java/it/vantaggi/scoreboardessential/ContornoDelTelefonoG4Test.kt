@@ -175,7 +175,7 @@ class ContornoDelTelefonoG4Test {
     fun `gli stili di testo del contorno non sono in maiuscolo`() {
         val themes = File("src/main/res/values/themes.xml").readText()
         for (stile in listOf(
-            "TextAppearance.App.SectionHeading",
+            "TextAppearance.App.TitoloDelGruppo",
             "TextAppearance.App.RowTitle",
             "TextAppearance.App.Caption",
             "TextAppearance.App.HeadlineMedium",

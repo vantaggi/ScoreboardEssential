@@ -12,6 +12,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import it.vantaggi.scoreboardessential.core.SportRegistry
@@ -26,6 +27,8 @@ import it.vantaggi.scoreboardessential.ui.scegliDaElenco
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -336,5 +339,40 @@ class PartitaASchermoTest {
         assertEquals("il nome non e' un punto", 1 to 2, uno.giriPartiti to due.giriPartiti)
         assertEquals("2", activity.findViewById<TextView>(R.id.team1_score_textview).text.toString())
         assertEquals("0", activity.findViewById<TextView>(R.id.team2_score_textview).text.toString())
+    }
+
+    /** Rosso se un punto riscrive anche la cifra dell'altro lato: TalkBack leggerebbe tutti e due i punteggi. */
+    @Test
+    fun `un punto riscrive solo la cifra del suo lato`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        var riscritte = 0
+        activity.findViewById<TextView>(R.id.team2_score_textview).doAfterTextChanged { riscritte++ }
+        viewModel.addScore(1)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("1", activity.findViewById<TextView>(R.id.team1_score_textview).text.toString())
+        assertEquals(0, riscritte)
+    }
+
+    /** Rosso se "Vince ..." tiene il nome vecchio, o se il doppio tocco sull'ultimo punto apre il dialogo di fine. */
+    @Test
+    fun `a partita finita il nome nuovo arriva anche a chi ha vinto, e il bottone aspetta`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        assertTrue(viewModel.selectSport(SportRegistry.PADEL))
+        val looper = shadowOf(Looper.getMainLooper())
+        looper.idleFor(Duration.ofSeconds(1))
+        repeat(24) { viewModel.addScore(1) }
+        val titolo = activity.findViewById<TextView>(R.id.esito_titolo)
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.esito).visibility)
+        viewModel.setTeam1Name("Leoni")
+        looper.idle()
+        assertEquals("Vince Leoni", titolo.text.toString())
+
+        val nuova = activity.findViewById<View>(R.id.new_match_button)
+        ShadowDialog.reset()
+        nuova.performClick()
+        assertNull("il doppio tocco ha aperto il dialogo", ShadowDialog.getLatestDialog())
+        looper.idleFor(Duration.ofSeconds(1))
+        nuova.performClick()
+        assertNotNull(ShadowDialog.getLatestDialog())
     }
 }
