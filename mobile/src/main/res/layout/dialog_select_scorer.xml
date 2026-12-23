@@ -1,22 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Chi ha segnato? In cima la striscia della squadra, come la testata di un foglio; sotto, la rosa col numero dei
+    gol di questa partita. Salta chiude senza attribuire: il gol resta e si attribuisce dopo dal registro.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
+
+    <View
+        android:id="@+id/scorer_team_band"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/foglio_testata_appeso"
+        android:importantForAccessibility="no" />
 
     <TextView
         android:id="@+id/select_scorer_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:accessibilityHeading="true"
-        android:padding="@dimen/space_16"
+        android:paddingHorizontal="@dimen/space_24"
+        android:paddingTop="@dimen/space_16"
+        android:paddingBottom="@dimen/space_8"
         android:text="@string/select_scorer_title"
-        android:textAppearance="@style/TextAppearance.App.SectionHeading" />
+        android:textAppearance="@style/TextAppearance.App.Titolo.Medio" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/scorers_recyclerview"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingBottom="@dimen/space_8" />
+        android:layout_height="0dp"
+        android:layout_weight="1" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/scorer_skip"
+        style="@style/Widget.App.Button.Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/space_12"
+        android:layout_marginVertical="@dimen/space_8"
+        android:text="@string/scorer_skip" />
 </LinearLayout>

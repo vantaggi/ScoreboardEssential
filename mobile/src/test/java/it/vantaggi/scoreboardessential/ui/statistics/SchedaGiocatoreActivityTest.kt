@@ -3,6 +3,7 @@ package it.vantaggi.scoreboardessential.ui.statistics
 import android.content.Intent
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.room.Room
@@ -97,17 +98,22 @@ class SchedaGiocatoreActivityTest {
             ).setup()
             .get()
 
+    private fun mattonelle(vista: View): List<View> =
+        when {
+            vista !is ViewGroup -> emptyList()
+            (0 until vista.childCount).any { vista.getChildAt(it).id == R.id.tile_number } -> listOf(vista)
+            else -> (0 until vista.childCount).flatMap { mattonelle(vista.getChildAt(it)) }
+        }
+
     /** Per ogni blocco: «Titolo: Nome valore, Nome valore». */
     private fun testi(scheda: SchedaGiocatoreActivity): List<String> {
         val contenuto = scheda.findViewById<LinearLayout>(R.id.sheet_content)
         return (0 until contenuto.childCount).map { i ->
             val blocco = contenuto.getChildAt(i)
-            val righe = blocco.findViewById<LinearLayout>(R.id.block_rows)
             val valori =
-                (0 until righe.childCount)
-                    .map { righe.getChildAt(it) }
-                    .filter { it.id == R.id.card_player_stat }
-                    .map { "${it.findViewById<TextView>(R.id.text_player_name).text} ${it.findViewById<TextView>(R.id.text_goals).text}" }
+                mattonelle(blocco.findViewById(R.id.block_rows)).map {
+                    "${it.findViewById<TextView>(R.id.tile_label).text} ${it.findViewById<TextView>(R.id.tile_number).text}"
+                }
             "${blocco.findViewById<TextView>(R.id.block_title).text}: ${valori.joinToString(", ")}"
         }
     }
@@ -123,7 +129,7 @@ class SchedaGiocatoreActivityTest {
             listOf("Calcio: Partite 2, Vinte 2, Gol 3", "Padel: Partite 3, Vinte 3"),
             testi(scheda),
         )
-        assertEquals("Marco", scheda.supportActionBar?.title?.toString())
+        assertEquals("Marco", scheda.title.toString())
         assertEquals(View.GONE, scheda.findViewById<View>(R.id.empty_state).visibility)
     }
 
@@ -133,6 +139,6 @@ class SchedaGiocatoreActivityTest {
         attendi("lo stato vuoto non e' arrivato") { scheda.findViewById<View>(R.id.empty_state).visibility == View.VISIBLE }
 
         assertEquals(View.GONE, scheda.findViewById<View>(R.id.sheet_scroll).visibility)
-        assertEquals("Sara", scheda.supportActionBar?.title?.toString())
+        assertEquals("Sara", scheda.title.toString())
     }
 }

@@ -1,214 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Il colore della squadra: gli otto colori user_1..8 della UI Constitution (PR 6, bozza B), provati
-    sul nero del tabellone e sulle superfici, in cerchi da 48dp come il colore nelle
-    Impostazioni. Quello scelto ha l'anello chiaro e la spunta, e TalkBack lo sente selezionato: il
-    colore non e' l'unico segno. La ruota resta dietro "Altro colore", un bottone di testo; il primario
-    del dialogo e' "Usa questo colore" (MatchSettingsActivity).
--->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!-- Il colore della squadra dalle Impostazioni: il foglio come sara' in partita, gli otto colori e, dietro «Altro colore», la ruota. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:paddingHorizontal="@dimen/space_16"
-    android:paddingTop="@dimen/space_8">
+    android:layout_height="wrap_content">
 
-    <!-- Due righe da quattro: ogni cerchio sta in una cella di pari larghezza (la griglia a pesi ne mostrava due su otto). -->
     <LinearLayout
-        android:id="@+id/team_palette_grid"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:paddingTop="@dimen/space_8">
 
-        <LinearLayout
+        <include layout="@layout/view_foglio_squadra" />
+
+        <it.vantaggi.scoreboardessential.ui.TavolozzaDiSquadra
+            android:id="@+id/tavolozza"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:layout_marginHorizontal="@dimen/space_16"
+            android:layout_marginTop="@dimen/space_16" />
 
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1">
-
-    <com.google.android.material.button.MaterialButton
-                android:id="@+id/user_1"
-                style="@style/Widget.App.Button.Secondary"
-                android:layout_width="@dimen/control_touch"
-                android:layout_height="@dimen/control_touch"
-                android:layout_gravity="center"
-                android:layout_marginVertical="@dimen/space_8"
-                android:contentDescription="@string/team_palette_name_1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingHorizontal="0dp"
-                app:iconGravity="textStart"
-                app:iconPadding="0dp"
-                app:shapeAppearance="@style/ShapeAppearance.App.Swatch" />
-            </FrameLayout>
-
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1">
-
-    <com.google.android.material.button.MaterialButton
-                android:id="@+id/user_2"
-                style="@style/Widget.App.Button.Secondary"
-                android:layout_width="@dimen/control_touch"
-                android:layout_height="@dimen/control_touch"
-                android:layout_gravity="center"
-                android:layout_marginVertical="@dimen/space_8"
-                android:contentDescription="@string/team_palette_name_2"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingHorizontal="0dp"
-                app:iconGravity="textStart"
-                app:iconPadding="0dp"
-                app:shapeAppearance="@style/ShapeAppearance.App.Swatch" />
-            </FrameLayout>
-
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1">
-
-    <com.google.android.material.button.MaterialButton
-                android:id="@+id/user_3"
-                style="@style/Widget.App.Button.Secondary"
-                android:layout_width="@dimen/control_touch"
-                android:layout_height="@dimen/control_touch"
-                android:layout_gravity="center"
-                android:layout_marginVertical="@dimen/space_8"
-                android:contentDescription="@string/team_palette_name_3"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingHorizontal="0dp"
-                app:iconGravity="textStart"
-                app:iconPadding="0dp"
-                app:shapeAppearance="@style/ShapeAppearance.App.Swatch" />
-            </FrameLayout>
-
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1">
-
-    <com.google.android.material.button.MaterialButton
-                android:id="@+id/user_4"
-                style="@style/Widget.App.Button.Secondary"
-                android:layout_width="@dimen/control_touch"
-                android:layout_height="@dimen/control_touch"
-                android:layout_gravity="center"
-                android:layout_marginVertical="@dimen/space_8"
-                android:contentDescription="@string/team_palette_name_4"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingHorizontal="0dp"
-                app:iconGravity="textStart"
-                app:iconPadding="0dp"
-                app:shapeAppearance="@style/ShapeAppearance.App.Swatch" />
-            </FrameLayout>
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/team_color_other_button"
+            style="@style/Widget.App.Button.Text"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1">
-
-    <com.google.android.material.button.MaterialButton
-                android:id="@+id/user_5"
-                style="@style/Widget.App.Button.Secondary"
-                android:layout_width="@dimen/control_touch"
-                android:layout_height="@dimen/control_touch"
-                android:layout_gravity="center"
-                android:layout_marginVertical="@dimen/space_8"
-                android:contentDescription="@string/team_palette_name_5"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingHorizontal="0dp"
-                app:iconGravity="textStart"
-                app:iconPadding="0dp"
-                app:shapeAppearance="@style/ShapeAppearance.App.Swatch" />
-            </FrameLayout>
-
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1">
-
-    <com.google.android.material.button.MaterialButton
-                android:id="@+id/user_6"
-                style="@style/Widget.App.Button.Secondary"
-                android:layout_width="@dimen/control_touch"
-                android:layout_height="@dimen/control_touch"
-                android:layout_gravity="center"
-                android:layout_marginVertical="@dimen/space_8"
-                android:contentDescription="@string/team_palette_name_6"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingHorizontal="0dp"
-                app:iconGravity="textStart"
-                app:iconPadding="0dp"
-                app:shapeAppearance="@style/ShapeAppearance.App.Swatch" />
-            </FrameLayout>
-
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1">
-
-    <com.google.android.material.button.MaterialButton
-                android:id="@+id/user_7"
-                style="@style/Widget.App.Button.Secondary"
-                android:layout_width="@dimen/control_touch"
-                android:layout_height="@dimen/control_touch"
-                android:layout_gravity="center"
-                android:layout_marginVertical="@dimen/space_8"
-                android:contentDescription="@string/team_palette_name_7"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingHorizontal="0dp"
-                app:iconGravity="textStart"
-                app:iconPadding="0dp"
-                app:shapeAppearance="@style/ShapeAppearance.App.Swatch" />
-            </FrameLayout>
-
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1">
-
-    <com.google.android.material.button.MaterialButton
-                android:id="@+id/user_8"
-                style="@style/Widget.App.Button.Secondary"
-                android:layout_width="@dimen/control_touch"
-                android:layout_height="@dimen/control_touch"
-                android:layout_gravity="center"
-                android:layout_marginVertical="@dimen/space_8"
-                android:contentDescription="@string/team_palette_name_8"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingHorizontal="0dp"
-                app:iconGravity="textStart"
-                app:iconPadding="0dp"
-                app:shapeAppearance="@style/ShapeAppearance.App.Swatch" />
-            </FrameLayout>
-        </LinearLayout>
+            android:layout_marginStart="@dimen/space_12"
+            android:text="@string/team_color_other" />
     </LinearLayout>
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/team_color_other_button"
-        style="@style/Widget.App.Button.Text"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="@dimen/space_8"
-        android:text="@string/team_color_other" />
-
-</LinearLayout>
+</ScrollView>

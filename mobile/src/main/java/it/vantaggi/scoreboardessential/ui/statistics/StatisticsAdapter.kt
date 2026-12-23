@@ -30,39 +30,32 @@ class StatisticsAdapter(
         position: Int,
     ) {
         val item = getItem(position)
-        holder.bind(item, position, leader = position == 0 && Classifica.haUnPrimo(currentList.map { it.goals }))
+        holder.bind(item, position)
         holder.itemView.setOnClickListener { onPlayerClick(item.playerId) }
     }
 
     /**
-     * Una riga e' il nome e i gol. Il primo in classifica ha i gol in lime (accento: l'enfasi che
-     * significa qualcosa, e il secondo segno e' la posizione in cima alla lista), ma solo se e' davvero
-     * primo ([Classifica.haUnPrimo]). Rango e presenze non sono a vista ma TalkBack le sente nella
-     * descrizione della riga.
+     * Una riga e' i gol, grandi in testa, il nome e le presenze. Il primo si riconosce dal posto e dal numero:
+     * nessun colore. Il rango non e' a vista ma TalkBack lo sente nella descrizione della riga.
      */
     class ViewHolder(
         itemView: View,
     ) : RecyclerView.ViewHolder(itemView) {
         private val nameTextView: TextView = itemView.findViewById(R.id.text_player_name)
+        private val suQuanteTextView: TextView = itemView.findViewById(R.id.text_su_quante)
         private val goalsTextView: TextView = itemView.findViewById(R.id.text_goals)
-
-        init {
-            itemView.findViewById<View>(R.id.stat_chevron).visibility = View.VISIBLE
-        }
 
         fun bind(
             item: PlayerStatsDTO,
             position: Int,
-            leader: Boolean = position == 0,
         ) {
             val rank = position + 1
             val resources = itemView.resources
-            val context = itemView.context
             nameTextView.text = item.playerName
             val gol = resources.getQuantityString(R.plurals.stats_goals, item.goals, item.goals)
-            goalsTextView.text = gol
-            goalsTextView.setTextColor(context.getColor(if (leader) R.color.accent_default else R.color.text_primary))
+            goalsTextView.text = item.goals.toString()
             val presenze = resources.getQuantityString(R.plurals.stats_appearances, item.appearances, item.appearances)
+            suQuanteTextView.text = presenze
             itemView.contentDescription = resources.getString(R.string.stats_row_description, rank, item.playerName, gol, presenze)
         }
     }

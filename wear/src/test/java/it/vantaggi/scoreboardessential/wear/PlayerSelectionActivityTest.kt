@@ -1,7 +1,6 @@
 package it.vantaggi.scoreboardessential.wear
 
 import android.content.Context
-import android.graphics.drawable.ColorDrawable
 import android.os.Looper
 import android.os.SystemClock
 import android.os.Vibrator
@@ -209,7 +208,7 @@ class PlayerSelectionActivityTest {
         val activity = apri()
 
         val radice = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
-        assertEquals(activity.getColor(R.color.background_watch), (radice.background as ColorDrawable).color)
+        assertEquals(activity.getColor(R.color.background_watch), (radice.background as android.graphics.drawable.ColorDrawable).color)
         assertTrue("senza focus la corona non scorre niente", activity.findViewById<View>(R.id.player_list).hasFocus())
     }
 
@@ -221,12 +220,12 @@ class PlayerSelectionActivityTest {
             activity.getString(R.string.wear_goal_header, "3–2"),
             activity.findViewById<TextView>(R.id.goal_header).text.toString(),
         )
-        assertEquals(0xFFFFD600.toInt(), (activity.findViewById<View>(R.id.goal_bar).background as ColorDrawable).color)
+        assertEquals(0xFFFFD600.toInt(), (activity.findViewById<View>(R.id.goal_bar).background as BarraDiSquadra).colore)
         // Anche la riga di un giocatore porta la barra, nello stesso colore; SALTA no.
         assertEquals(View.INVISIBLE, riga(activity, 0).findViewById<View>(R.id.player_bar).visibility)
         assertEquals(
             0xFFFFD600.toInt(),
-            (riga(activity, 1).findViewById<View>(R.id.player_bar).background as ColorDrawable).color,
+            (riga(activity, 1).findViewById<View>(R.id.player_bar).background as BarraDiSquadra).colore,
         )
     }
 
@@ -236,7 +235,7 @@ class PlayerSelectionActivityTest {
         val scuro = 0xFF1A237E.toInt()
         val activity = apri(colore = scuro)
 
-        val barra = (activity.findViewById<View>(R.id.goal_bar).background as ColorDrawable).color
+        val barra = (activity.findViewById<View>(R.id.goal_bar).background as BarraDiSquadra).colore
         assertEquals(TeamInk.graphicOnBlack(scuro) or TeamInk.NERO, barra)
         assertTrue("contrasto ${TeamInk.contrast(barra, TeamInk.NERO)}", TeamInk.contrast(barra, TeamInk.NERO) >= 3.0)
     }

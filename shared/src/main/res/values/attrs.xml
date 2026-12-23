@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Il foglio che gira (cartelli/FoglioCheGira.kt), uguale su telefono e orologio; le misure le da' il layout. -->
+    <declare-styleable name="FoglioCheGira">
+        <!-- Quanto dura il giro intero, in millisecondi. -->
+        <attr name="durataDelGiro" format="integer" />
+        <attr name="curvaDelGiro" format="reference" />
+        <!-- Lo spessore del bordo in basso del foglio in volo e il suo colore. -->
+        <attr name="spessoreDelBordo" format="dimension" />
+        <attr name="coloreDelBordo" format="color" />
+        <!-- Quanto si scurisce il foglio quando e' di taglio, da 0 a 1. -->
+        <attr name="ombraDelGiro" format="float" />
+    </declare-styleable>
+</resources>

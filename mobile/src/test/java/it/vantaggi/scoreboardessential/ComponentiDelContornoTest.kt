@@ -155,7 +155,7 @@ class ComponentiDelContornoTest {
     }
 
     @Test
-    fun `un bottone disattivo perde il lime e prende text-disabled`() {
+    fun `un bottone disattivo perde il pieno e prende text-disabled`() {
         val bottone =
             MaterialButton(contesto).apply {
                 text = "Salva"
@@ -163,7 +163,7 @@ class ComponentiDelContornoTest {
             }
         val fondo = bottone.backgroundTintList!!.getColorForState(intArrayOf(-android.R.attr.state_enabled), 0)
 
-        assertEquals(token(R.color.background_elevated), fondo)
+        assertEquals("l'inchiostro resta al 12%", 0x1F, fondo ushr 24)
         assertEquals(token(R.color.text_disabled), bottone.currentTextColor)
     }
 
@@ -204,8 +204,6 @@ class ComponentiDelContornoTest {
         for (layout in listOf(
             R.layout.activity_match_settings,
             R.layout.content_scoreboard_details,
-            R.layout.activity_statistics,
-            R.layout.activity_players_management,
         )) {
             val radice = LayoutInflater.from(contesto).inflate(layout, null)
             val gruppi = tutti(radice, MaterialCardView::class.java).map { it as MaterialCardView }
@@ -222,7 +220,7 @@ class ComponentiDelContornoTest {
     }
 
     @Test
-    fun `la card ha raggio 14, bordo, nessuna ombra e prende il lime quando e' selezionata`() {
+    fun `la card ha raggio 14, bordo, nessuna ombra e prende il bordo d'inchiostro quando e' selezionata`() {
         val card = MaterialCardView(contesto).apply { isCheckable = true }
 
         assertEquals(0f, card.cardElevation, 0f)
@@ -273,7 +271,7 @@ class ComponentiDelContornoTest {
     // --- Chip e badge ---
 
     @Test
-    fun `il chip e' solo bordo e testo, e selezionato prende il lime con la spunta`() {
+    fun `il chip e' solo bordo e testo, e selezionato si riempie d'inchiostro con la spunta`() {
         val chip = LayoutInflater.from(contesto).inflate(R.layout.item_chip_filter, null) as Chip
         chip.text = "ATTACCO"
 
@@ -282,7 +280,8 @@ class ComponentiDelContornoTest {
         assertEquals(dp(R.dimen.border_width), chip.chipStrokeWidth, 0.5f)
         val selezionato = intArrayOf(android.R.attr.state_checked, android.R.attr.state_enabled)
         assertEquals(token(R.color.accent_default_standard), chip.chipStrokeColor!!.getColorForState(selezionato, 0))
-        assertEquals(token(R.color.accent_default_standard), chip.textColors.getColorForState(selezionato, 0))
+        assertEquals(token(R.color.accent_default), chip.chipBackgroundColor!!.getColorForState(selezionato, 0))
+        assertEquals(token(R.color.on_accent), chip.textColors.getColorForState(selezionato, 0))
         assertEquals(token(R.color.text_primary), chip.textColors.defaultColor)
 
         chip.isCheckable = true

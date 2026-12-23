@@ -89,13 +89,17 @@ class TokenDelPolsoTest {
             "team_side_2",
         ).forEach { assertTrue("manca $it sull'orologio", it in polso) }
         assertEquals("#000000", polso.getValue("background_watch"))
-        assertEquals("#C8F135", polso.getValue("accent_default"))
-        assertEquals("#C8F135", polso.getValue("team_side_1"))
-        assertEquals("#00E5FF", polso.getValue("team_side_2"))
+        // I cartelli: l'accento e' l'inchiostro, il colore e' delle squadre.
+        assertEquals("#FFFFFF", polso.getValue("accent_default"))
+        assertEquals("#FF8A1F", polso.getValue("team_side_1"))
+        assertEquals("#86CDF2", polso.getValue("team_side_2"))
 
         val durataPolso = interi(File(res, "values/integers.xml"))
         val durataTelefono = interi(File(telefono, "values/integers.xml"))
-        durataPolso.forEach { (nome, valore) -> assertEquals(nome, durataTelefono.getValue(nome), valore) }
+        // Il foglio che gira e' l'unica durata diversa: al polso e' la sola cifra, e si guarda mezzo secondo.
+        assertEquals("270", durataPolso["duration_flip"])
+        assertEquals("400", durataTelefono["duration_flip"])
+        (durataPolso - "duration_flip").forEach { (nome, valore) -> assertEquals(nome, durataTelefono.getValue(nome), valore) }
     }
 
     @Test
@@ -201,7 +205,7 @@ class TokenDelPolsoTest {
             }.toList()
 
     @Test
-    fun `i predefiniti delle strisce sono lime e ciano e il marcatore parte dagli stessi`() {
+    fun `i predefiniti delle strisce sono arancio e celeste e il marcatore parte dagli stessi`() {
         val quadrante = File(res, "layout/activity_main.xml").readText()
         assertTrue(quadrante.contains("android:background=\"@color/team_side_1\""))
         assertTrue(quadrante.contains("android:background=\"@color/team_side_2\""))

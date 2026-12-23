@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Una riga dei giocatori (G-4, passo 6b della revisione dei menu): il nome e sotto il valore che
-    conta, le partite giocate (e i gol solo negli sport che li contano); i ruoli solo nel calcio. Si
+    Una riga dei giocatori (G-4, passo 6b della revisione dei menu): le partite giocate grandi in
+    testa, il nome e sotto i gol (solo negli sport che li contano); i ruoli solo nel calcio. Si
     tocca per modificare, e la freccia lo dice: prima c'era un'icona a barre muta, uguale su ogni riga.
-    Sta dentro un gruppo, non e' una card.
+    E' una riga piatta, non una card.
 -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -20,6 +20,17 @@
     android:paddingEnd="@dimen/space_12"
     android:paddingVertical="@dimen/space_8">
 
+    <!-- Le partite giocate, grandi: il titolo sopra l'elenco dice cosa contano. -->
+    <TextView
+        android:id="@+id/player_matches"
+        style="@style/Widget.App.NumeroDiRiga"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="18" />
+
     <LinearLayout
         android:id="@+id/info_container"
         android:layout_width="0dp"
@@ -27,7 +38,7 @@
         android:orientation="vertical"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@id/player_chevron"
-        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintStart_toEndOf="@id/player_matches"
         app:layout_constraintTop_toTopOf="parent">
 
         <TextView
@@ -39,13 +50,13 @@
             android:textAppearance="@style/TextAppearance.App.RowTitle"
             tools:text="Johnathan Doe" />
 
-        <!-- «3 partite», nel calcio «3 partite · 5 gol». -->
+        <!-- I gol, solo nel calcio e solo per chi ha segnato. -->
         <TextView
             android:id="@+id/player_value"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.App.Caption"
-            tools:text="3 partite · 5 gol" />
+            tools:text="5 gol" />
 
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/player_roles_group"

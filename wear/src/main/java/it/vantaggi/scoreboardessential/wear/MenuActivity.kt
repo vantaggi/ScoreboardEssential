@@ -19,7 +19,6 @@ import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.isNotEmpty
 import com.google.android.material.card.MaterialCardView
-import it.vantaggi.scoreboardessential.core.TeamInk
 
 /** Una squadra a tabellone, per il gruppo "In campo" del menu: il nome mostrato, la rosa, il colore (ARGB). */
 data class SquadraInCampo(
@@ -46,6 +45,12 @@ data class SquadraInCampo(
  */
 class MenuActivity : ComponentActivity() {
     companion object {
+        /**
+         * La voce piena d'inchiostro e' la prima accesa di queste: il rimedio se l'app manca, poi la prossima
+         * partita della serata, poi la fine di quella in corso.
+         */
+        private val PRIMARIE = listOf(IdVoce.APP_TELEFONO, IdVoce.PROSSIMA_PARTITA, IdVoce.FINE_PARTITA)
+
         const val EXTRA_AZIONE = "menu_azione"
         const val AZIONE_SPORT = "sport"
         const val AZIONE_FINE = "fine"
@@ -347,7 +352,7 @@ class MenuActivity : ComponentActivity() {
                 riga.findViewById<TextView>(R.id.squadra_nome).text = nomi[i]
                 riga.findViewById<TextView>(R.id.squadra_giocatori).text = chi
                 colori.getOrNull(i)?.let {
-                    riga.findViewById<View>(R.id.squadra_barra).setBackgroundColor(TeamInk.graphicOnBlack(it) or TeamInk.NERO)
+                    riga.findViewById<View>(R.id.squadra_barra).mostraLaBarra(i + 1, it)
                 }
                 riga.contentDescription = getString(R.string.cd_squadra, nomi[i], chi)
                 gruppo.addView(riga)
@@ -365,18 +370,21 @@ class MenuActivity : ComponentActivity() {
     private fun colore(id: Int) = ContextCompat.getColor(this, id)
 
     /**
-     * Le voci sono righe di un gruppo tonale: sullo stesso tono del gruppo (background_surface), e solo
-     * la voce armata si riempie, di status-error. Una voce spenta cambia il titolo in text-disabled
+     * Le voci sono righe sul loro tono (background_surface). Una sola e' piena d'inchiostro, quella da fare
+     * adesso ([PRIMARIE]); la voce armata si riempie di status-error. Una voce spenta cambia il titolo in text-disabled
      * (la Constitution lo ammette per le etichette spente); il perche' sta nel sottotitolo, che
      * resta text-secondary e si legge a 4,5:1.
      */
     private fun disegna() {
+        val primaria = PRIMARIE.firstOrNull { id -> righe.any { it.voce.id == id && it.voce.attiva } }
         righe.forEach { riga ->
             val voce = riga.voce
             val armata = conferma.armata && armataId == voce.id
+            val inchiostrata = voce.id == primaria
             val fondo =
                 when {
                     armata -> colore(R.color.status_error)
+                    inchiostrata -> colore(R.color.accent_default)
                     else -> colore(R.color.background_surface)
                 }
             riga.card.setCardBackgroundColor(fondo)
@@ -388,6 +396,7 @@ class MenuActivity : ComponentActivity() {
                     when {
                         armata -> R.color.background_watch
                         !voce.attiva -> R.color.text_disabled
+                        inchiostrata -> R.color.on_accent
                         voce.id == IdVoce.FINE_PARTITA || voce.id == IdVoce.SCARTA_CODA -> R.color.status_error
                         else -> R.color.text_primary
                     },
@@ -405,6 +414,7 @@ class MenuActivity : ComponentActivity() {
                 colore(
                     when {
                         armata -> R.color.background_watch
+                        inchiostrata -> R.color.on_accent
                         voce.sottotitolo.eDaConsegnare() -> R.color.status_warning
                         else -> R.color.text_secondary
                     },

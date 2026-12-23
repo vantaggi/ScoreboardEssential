@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Il nome e' uno solo in tutte le lingue. Quale cartella entra nell'app lo decide -Pplay (build.gradle). -->
+<resources>
+    <string name="app_name" translatable="false">Scoreboard Essential</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    L'icona a tema: Android ne prende solo la sagoma, quindi il foglio e' pieno e la M e' un buco. Tutto sta
+    nel cerchio sicuro di raggio 33, perche' qui i bordi dei fogli fanno parte del segno.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M29.8 33.32H78.2V36.84H29.8z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:fillType="evenOdd"
+        android:pathData="M32 39.48H76V71.38a3.3 3.3 0 0 1 -3.3 3.3H35.3a3.3 3.3 0 0 1 -3.3 -3.3zM43.31 69.4V41.99H51.66L53.97 58.7L56.26 41.99H64.69V69.4H59.67V49.65L56.52 69.4H51.6L48.27 49.65V69.4Z" />
+</vector>

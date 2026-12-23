@@ -7,8 +7,8 @@
 
         A  24-56    contesto: cronometro a sinistra, portiere a destra (nel calcio), game del set
                     (testi; i bersagli restano 0-46)
-        B  50-124   le due cifre, bianche, a dimensione fissa (il rotolo le muove solo dentro la loro scatola)
-        C  126-130  le strisce di squadra
+        B  50-124   le due cifre, bianche, a dimensione fissa (girano come fogli, solo dentro la loro scatola)
+        C  126-130  le strisce di squadra, quella del lato 2 in due tratti
         D  132-148  dettaglio: periodo e set chiusi
         E  150-166  riga di stato (StatoFiducia); nel calcio sta in D, che li' e' vuota e larga
                     abbastanza da restare dentro l'anello del portiere
@@ -240,7 +240,7 @@
         <!--
             Fascia A, testi. Il cronometro (nel calcio) sta a destra, fermo su x=91; il portiere a
             sinistra, fermo da x=101: le due posizioni non cambiano quando cambia il testo. Misura
-            fissa in dp (18 e 14): col carattere di sistema grande il gruppo cresceva fino all'anello. Nella
+            fissa in dp (16 e 13): col carattere di sistema grande il gruppo cresceva fino all'anello. Nella
             racchetta il K non c'e' e i game del set in corso stanno al centro dello schermo:
             MainActivity (posizionaContesto) allarga allora la vista a tutta la fascia e la centra.
         -->
@@ -282,6 +282,7 @@
         -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/team1Container"
+            android:clipChildren="false"
             android:layout_width="0dp"
             android:layout_height="0dp"
             app:layout_constraintTop_toBottomOf="@id/guide_50"
@@ -289,22 +290,36 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toStartOf="@id/guide_center">
 
-            <TextView
-                android:id="@+id/team1Score"
-                android:textAppearance="@style/TextAppearance.Face.Score"
+            <!-- Il foglio della cifra: gira solo lui, nella sua scatola. Il nero della vista e' il foglio: in volo
+                 deve coprire la cifra nuova che ha sotto. -->
+            <it.vantaggi.scoreboardessential.shared.cartelli.FoglioCheGira
+                android:id="@+id/team1Foglio"
                 android:layout_width="0dp"
                 android:layout_height="0dp"
-                android:gravity="center"
-                android:text="0"
-                android:maxLines="1"
-                android:includeFontPadding="false"
-                android:accessibilityLiveRegion="polite"
+                app:coloreDelBordo="@color/ferro"
+                app:curvaDelGiro="@interpolator/ease_standard"
+                app:durataDelGiro="@integer/duration_flip"
+                app:spessoreDelBordo="@dimen/foglio_in_volo_bordo"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
+                android:layout_marginTop="@dimen/face_foglio_alto_cronometro"
                 android:layout_marginStart="@dimen/face_digits_outer"
-                android:layout_marginEnd="@dimen/face_digits_gutter" />
+                android:layout_marginEnd="@dimen/face_digits_gutter">
+
+                <TextView
+                    android:id="@+id/team1Score"
+                    android:textAppearance="@style/TextAppearance.Face.Score"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@color/background_watch"
+                    android:gravity="center"
+                    android:text="0"
+                    android:maxLines="1"
+                    android:includeFontPadding="false"
+                    android:accessibilityLiveRegion="polite" />
+            </it.vantaggi.scoreboardessential.shared.cartelli.FoglioCheGira>
 
             <View
                 android:id="@+id/team1ServeDot"
@@ -335,7 +350,7 @@
             <!-- Le sigle della coppia, sempre, al posto dei pallini (bozza A di chi batte, 3 novembre
                  2026): centrate sulla colonna delle cifre, con la base delle lettere sul fondo dei
                  pallini, cosi' le maiuscole stanno nella loro fascia e non scendono sulle cifre. Chi
-                 batte e' in lime e 600, gli altri in grigio e 400 (SigleDelleCoppie). Il primo pallino
+                 batte e' bianco e 600, gli altri in grigio e 400 (SigleDelleCoppie). Il primo pallino
                  resta INVISIBLE e non GONE mentre le sigle ci sono: e' la loro ancora. TalkBack le
                  legge nella descrizione del lato. -->
             <TextView
@@ -349,14 +364,15 @@
                 android:maxLines="1"
                 android:visibility="gone"
                 app:layout_constraintBaseline_toBottomOf="@id/team1ServeDot"
-                app:layout_constraintStart_toStartOf="@id/team1Score"
-                app:layout_constraintEnd_toEndOf="@id/team1Score"
+                app:layout_constraintStart_toStartOf="@id/team1Foglio"
+                app:layout_constraintEnd_toEndOf="@id/team1Foglio"
                 tools:text="VAN GLO"
                 tools:visibility="visible" />
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/team2Container"
+            android:clipChildren="false"
             android:layout_width="0dp"
             android:layout_height="0dp"
             app:layout_constraintTop_toBottomOf="@id/guide_50"
@@ -364,22 +380,36 @@
             app:layout_constraintStart_toEndOf="@id/guide_center"
             app:layout_constraintEnd_toEndOf="parent">
 
-            <TextView
-                android:id="@+id/team2Score"
-                android:textAppearance="@style/TextAppearance.Face.Score"
+            <!-- Il foglio della cifra: gira solo lui, nella sua scatola. Il nero della vista e' il foglio: in volo
+                 deve coprire la cifra nuova che ha sotto. -->
+            <it.vantaggi.scoreboardessential.shared.cartelli.FoglioCheGira
+                android:id="@+id/team2Foglio"
                 android:layout_width="0dp"
                 android:layout_height="0dp"
-                android:gravity="center"
-                android:text="0"
-                android:maxLines="1"
-                android:includeFontPadding="false"
-                android:accessibilityLiveRegion="polite"
+                app:coloreDelBordo="@color/ferro"
+                app:curvaDelGiro="@interpolator/ease_standard"
+                app:durataDelGiro="@integer/duration_flip"
+                app:spessoreDelBordo="@dimen/foglio_in_volo_bordo"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
+                android:layout_marginTop="@dimen/face_foglio_alto_cronometro"
                 android:layout_marginStart="@dimen/face_digits_gutter"
-                android:layout_marginEnd="@dimen/face_digits_outer" />
+                android:layout_marginEnd="@dimen/face_digits_outer">
+
+                <TextView
+                    android:id="@+id/team2Score"
+                    android:textAppearance="@style/TextAppearance.Face.Score"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@color/background_watch"
+                    android:gravity="center"
+                    android:text="0"
+                    android:maxLines="1"
+                    android:includeFontPadding="false"
+                    android:accessibilityLiveRegion="polite" />
+            </it.vantaggi.scoreboardessential.shared.cartelli.FoglioCheGira>
 
             <View
                 android:id="@+id/team2ServeDot"
@@ -415,16 +445,16 @@
                 android:maxLines="1"
                 android:visibility="gone"
                 app:layout_constraintBaseline_toBottomOf="@id/team2ServeDot"
-                app:layout_constraintStart_toStartOf="@id/team2Score"
-                app:layout_constraintEnd_toEndOf="@id/team2Score"
+                app:layout_constraintStart_toStartOf="@id/team2Foglio"
+                app:layout_constraintEnd_toEndOf="@id/team2Foglio"
                 tools:text="ROS BIA" />
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <!--
             Fascia C: il colore della squadra, solo come grafica. Mai testo sopra e mai il colore
             come colore delle cifre: la tinta la sceglie l'utente e puo' sparire sul nero. Il colore
-            vero lo scrive MainActivity (TeamInk.graphicOnBlack); qui i predefiniti, lime e ciano
-            come sul telefono.
+            vero e i due tratti del lato 2 li scrive MainActivity (BarraDiSquadra); qui i predefiniti,
+            arancio e celeste come sul telefono.
         -->
         <View
             android:id="@+id/team1Stripe"

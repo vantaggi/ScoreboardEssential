@@ -484,7 +484,7 @@ class MatchTimerService : Service() {
             .Builder(this, ScoreboardEssentialApplication.CHANNEL_ID_TIMER)
             .setContentTitle(getString(R.string.match_timer))
             .setContentText(formattedTime)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.notifica_partita)
             .setContentIntent(pendingIntent)
             .addAction(android.R.drawable.ic_media_pause, getString(R.string.pause), pausePendingIntent)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.stop), stopPendingIntent)
@@ -524,7 +524,7 @@ class MatchTimerService : Service() {
                 .Builder(this, ScoreboardEssentialApplication.CHANNEL_ID_ALARM)
                 .setContentTitle(getString(R.string.keeper_timer_expired_title))
                 .setContentText(getString(R.string.keeper_timer_expired_text))
-                .setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setSmallIcon(R.drawable.notifica_partita)
                 .setContentIntent(pendingIntent)
                 .setDeleteIntent(dismissalPendingIntent) // Stop vibration on swipe away
                 .addAction(

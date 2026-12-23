@@ -125,11 +125,11 @@ class AltoContrastoTest {
     }
 
     @Test
-    fun `lime, avviso, errore e informazione reggono 7 a 1 come testo e come icona su ogni superficie`() {
+    fun `accento, avviso, errore e informazione reggono 7 a 1 come testo e come icona su ogni superficie`() {
         val ac = altoContrasto()
         val colori = listOf(R.color.accent_default_standard, R.color.status_warning, R.color.status_error, R.color.status_info)
         assertEquals(emptyList<String>(), sotto(ac, 7.0, colori, superfici))
-        // Il testo sopra il lime e' scuro e ha 7:1 sul lime, anche premuto (opacita' 0,85 sul fondo).
+        // Il testo sopra l'accento e' scuro e ha 7:1, anche premuto (opacita' 0,85 sul fondo).
         assertTrue(contrasto(ac, R.color.on_accent, R.color.accent_default_standard) >= 7.0)
     }
 
@@ -150,7 +150,7 @@ class AltoContrastoTest {
     }
 
     @Test
-    fun `lime e ciano dei grafici e dei lati reggono 3 a 1 e il lime pure come testo su ogni superficie`() {
+    fun `i colori dei grafici e dei lati reggono 3 a 1 e l'accento pure come testo su ogni superficie`() {
         val ac = altoContrasto()
         val grafici =
             listOf(
@@ -182,13 +182,13 @@ class AltoContrastoTest {
     @Test
     fun `senza l'overlay i token hanno i valori standard di sempre`() {
         val s = standard()
-        assertEquals(0xFF0D0D0F.toInt(), colore(s, R.color.background_canvas))
-        assertEquals(0xFFD1D1D8.toInt(), colore(s, R.color.text_primary))
-        assertEquals(0xFF8A8A9A.toInt(), colore(s, R.color.text_secondary))
-        assertEquals(0xFF6E6E7E.toInt(), colore(s, R.color.border_strong))
-        assertEquals(0xFFC8F135.toInt(), colore(s, R.color.focus_ring))
+        assertEquals(0xFF0F0D0C.toInt(), colore(s, R.color.background_canvas))
+        assertEquals(0xFFFFFFFF.toInt(), colore(s, R.color.text_primary))
+        assertEquals(0xFFABA39C.toInt(), colore(s, R.color.text_secondary))
+        assertEquals(0xFF8D857E.toInt(), colore(s, R.color.border_strong))
+        assertEquals(0xFFFFFFFF.toInt(), colore(s, R.color.focus_ring))
         // E il contesto dell'applicazione, senza activity, risolve gli stessi valori (niente magenta).
-        assertEquals(0xFFD1D1D8.toInt(), app.getColor(R.color.text_primary))
+        assertEquals(0xFFFFFFFF.toInt(), app.getColor(R.color.text_primary))
     }
 
     @Test
@@ -198,14 +198,14 @@ class AltoContrastoTest {
             mapOf(
                 R.color.background_canvas to 0xFF000000,
                 R.color.background_surface to 0xFF000000,
-                R.color.background_elevated to 0xFF0D0D0F,
+                R.color.background_elevated to 0xFF0F0D0C,
                 R.color.text_primary to 0xFFFFFFFF,
-                R.color.text_secondary to 0xFFC9C9D2,
-                R.color.text_disabled to 0xFF8A8A9A,
-                R.color.border_subtle to 0xFF6E6E7E,
-                R.color.border_group to 0xFF8A8A9A,
-                R.color.border_strong to 0xFFB4B4C0,
-                R.color.accent_default_standard to 0xFFC8F135,
+                R.color.text_secondary to 0xFFDAD5D0,
+                R.color.text_disabled to 0xFF8D857E,
+                R.color.border_subtle to 0xFF8D857E,
+                R.color.border_group to 0xFFABA39C,
+                R.color.border_strong to 0xFFC9C2BB,
+                R.color.accent_default_standard to 0xFFFFFFFF,
                 R.color.focus_ring to 0xFFFFFFFF,
                 R.color.on_accent to 0xFF000000,
                 R.color.status_warning to 0xFFF0B35A,
@@ -232,6 +232,7 @@ class AltoContrastoTest {
             .findAll(corpo)
             .mapNotNull {
                 val (nome, valore) = it.destructured
+                if (nome in SOLO_DEI_CARTELLI) return@mapNotNull null
                 if (Regex("""color[A-Z]\w*""").matches(nome) && Regex("""@color/[a-z_]+_alto_contrasto""").matches(valore)) null else nome
             }.toList()
 
@@ -317,12 +318,12 @@ class AltoContrastoTest {
         assertEquals(0xFF000000.toInt(), sfondoDi(radice))
         val titolo = radice.findViewById<TextView>(R.id.sportRulesText)
         assertEquals(colore(ac, R.color.text_secondary), titolo.currentTextColor)
-        assertEquals(0xFFC9C9D2.toInt(), titolo.currentTextColor)
+        assertEquals(0xFFDAD5D0.toInt(), titolo.currentTextColor)
         // Nello standard le stesse viste hanno i valori di prima.
         val s = standard()
         val radiceStandard = inflare(s, R.layout.activity_match_settings)
-        assertEquals(0xFF0D0D0F.toInt(), sfondoDi(radiceStandard))
-        assertEquals(0xFF8A8A9A.toInt(), radiceStandard.findViewById<TextView>(R.id.sportRulesText).currentTextColor)
+        assertEquals(0xFF0F0D0C.toInt(), sfondoDi(radiceStandard))
+        assertEquals(0xFFABA39C.toInt(), radiceStandard.findViewById<TextView>(R.id.sportRulesText).currentTextColor)
     }
 
     @Test
@@ -331,9 +332,9 @@ class AltoContrastoTest {
         val secondario = MaterialButton(ac, null, M3.attr.materialButtonOutlinedStyle)
         assertEquals(colore(ac, R.color.text_primary), secondario.textColors.defaultColor)
         assertEquals(0xFFFFFFFF.toInt(), secondario.textColors.defaultColor)
-        assertEquals(0xFFB4B4C0.toInt(), secondario.strokeColor.defaultColor)
+        assertEquals(0xFFC9C2BB.toInt(), secondario.strokeColor.defaultColor)
         val primario = MaterialButton(ac)
-        assertEquals(0xFFC8F135.toInt(), primario.backgroundTintList!!.defaultColor)
+        assertEquals(0xFFFFFFFF.toInt(), primario.backgroundTintList!!.defaultColor)
         assertEquals(0xFF000000.toInt(), primario.textColors.defaultColor)
     }
 
@@ -341,13 +342,20 @@ class AltoContrastoTest {
     fun `i dialoghi costruiti dall'activity ad alto contrasto prendono fondo e testo dall'overlay`() {
         val ac = altoContrasto()
         val dialogo = MaterialAlertDialogBuilder(ac).setTitle("x").create()
-        assertEquals(0xFF0D0D0F.toInt(), MaterialColors.getColor(dialogo.context, M3.attr.colorSurface, "manca"))
+        assertEquals(0xFF0F0D0C.toInt(), MaterialColors.getColor(dialogo.context, M3.attr.colorSurface, "manca"))
         assertEquals(0xFFFFFFFF.toInt(), MaterialColors.getColor(dialogo.context, M3.attr.colorOnSurface, "manca"))
     }
 
     // La schermata di gioco e' gia' bianco su nero: l'alto contrasto non puo' peggiorarla.
+
+    /** Il fondo su cui sta un testo: quello pieno del suo bottone, se ce l'ha, o il nero del gioco. */
+    private fun fondoDi(
+        vista: TextView,
+        nero: Int,
+    ): Int = (vista as? MaterialButton)?.backgroundTintList?.defaultColor?.takeIf { it ushr 24 == 0xFF } ?: nero
+
     @Test
-    fun `il tabellone col tema ad alto contrasto ha testi a 7 a 1 sul nero e mai meno che nello standard`() {
+    fun `il tabellone col tema ad alto contrasto ha testi a 7 a 1 sul loro fondo e mai meno che nello standard`() {
         val s = standard()
         val ac = altoContrasto()
         val nero = 0xFF000000.toInt()
@@ -356,13 +364,13 @@ class AltoContrastoTest {
         assertEquals(inStandard.size, inAlto.size)
         assertTrue("il tabellone non ha testi", inAlto.isNotEmpty())
         inStandard.zip(inAlto).forEach { (prima, dopo) ->
-            val prima1 = TeamInk.contrast(prima.currentTextColor, nero)
-            val dopo1 = TeamInk.contrast(dopo.currentTextColor, nero)
+            val prima1 = TeamInk.contrast(prima.currentTextColor, fondoDi(prima, nero))
+            val dopo1 = TeamInk.contrast(dopo.currentTextColor, fondoDi(dopo, nero))
             val nome = if (dopo.id != View.NO_ID) app.resources.getResourceEntryName(dopo.id) else dopo.javaClass.simpleName
             assertTrue("$nome peggiora: %.2f contro %.2f".format(dopo1, prima1), dopo1 >= prima1 - 0.001)
             assertTrue("$nome ha %.2f sul nero".format(dopo1), dopo1 >= 7.0)
         }
-        // Le cifre e il pallino restano bianco e lime su nero, uguali nei due temi.
+        // Le cifre e il pallino restano bianchi su nero, uguali nei due temi.
         assertEquals(colore(s, R.color.text_on_watch_standard), colore(ac, R.color.text_on_watch_standard))
         assertEquals(colore(s, R.color.accent_default_standard), colore(ac, R.color.accent_default_standard))
     }
@@ -373,10 +381,13 @@ class AltoContrastoTest {
 
     private fun testoPrimarioDi(activity: android.app.Activity) = activity.getColor(R.color.text_primary)
 
+    /** Il testo primario del tema con cui parte l'app, il chiaro. */
+    private val inchiostroDiPartenza get() = app.getColor(R.color.text_primary_chiaro)
+
     @Test
     fun `senza scelta e senza contrasto di sistema l'activity e' standard e l'interruttore e' spento`() {
         val activity = impostazioni()
-        assertEquals(0xFFD1D1D8.toInt(), testoPrimarioDi(activity))
+        assertEquals(inchiostroDiPartenza, testoPrimarioDi(activity))
         assertFalse(activity.findViewById<MaterialSwitch>(R.id.highContrastSwitch).isChecked)
         assertNull(AltoContrasto.sceltaDellUtente(app))
     }
@@ -394,7 +405,7 @@ class AltoContrastoTest {
         // Lo si spegne: la scelta "spento" e' salvata e vale.
         nuova.findViewById<MaterialSwitch>(R.id.highContrastSwitch).isChecked = false
         assertEquals(false, AltoContrasto.sceltaDellUtente(app))
-        assertEquals(0xFFD1D1D8.toInt(), testoPrimarioDi(impostazioni()))
+        assertEquals(inchiostroDiPartenza, testoPrimarioDi(impostazioni()))
     }
 
     @Test
@@ -404,7 +415,7 @@ class AltoContrastoTest {
         AltoContrasto.contrastoDiSistema = { AltoContrasto.SOGLIA_DI_SISTEMA }
         assertEquals(0xFFFFFFFF.toInt(), testoPrimarioDi(impostazioni()))
         AltoContrasto.contrastoDiSistema = { AltoContrasto.SOGLIA_DI_SISTEMA - 0.01f }
-        assertEquals(0xFFD1D1D8.toInt(), testoPrimarioDi(impostazioni()))
+        assertEquals(inchiostroDiPartenza, testoPrimarioDi(impostazioni()))
         // L'interruttore mostra lo stato in vigore, anche se viene dal sistema.
         AltoContrasto.contrastoDiSistema = { 1f }
         assertTrue(impostazioni().findViewById<MaterialSwitch>(R.id.highContrastSwitch).isChecked)
@@ -414,7 +425,7 @@ class AltoContrastoTest {
     fun `la scelta dell'utente vince sul contrasto di sistema, nei due sensi`() {
         AltoContrasto.contrastoDiSistema = { 1f }
         AltoContrasto.scegli(app, false)
-        assertEquals(0xFFD1D1D8.toInt(), testoPrimarioDi(impostazioni()))
+        assertEquals(inchiostroDiPartenza, testoPrimarioDi(impostazioni()))
         assertFalse(impostazioni().findViewById<MaterialSwitch>(R.id.highContrastSwitch).isChecked)
 
         AltoContrasto.contrastoDiSistema = { 0f }
@@ -435,7 +446,7 @@ class AltoContrastoTest {
     @Test
     fun `senza l'overlay applicato lo stesso contesto resta standard`() {
         AltoContrasto.scegli(app, true)
-        assertNotEquals(colore(standard(), R.color.text_primary), colore(altoContrasto(), R.color.text_primary))
+        assertNotEquals(colore(standard(), R.color.text_secondary), colore(altoContrasto(), R.color.text_secondary))
         assertTrue(AltoContrasto.attivo(app))
     }
 
@@ -454,5 +465,10 @@ class AltoContrastoTest {
         assertFalse(AltoContrasto.attivo(app))
         AltoContrasto.scegli(app, true)
         assertTrue(AltoContrasto.attivo(app))
+    }
+
+    private companion object {
+        /** Il bordo bianco dei fogli e il tema del gioco: l'alto contrasto cambia anche quelli, e solo quelli. */
+        val SOLO_DEI_CARTELLI = setOf("bordoDelFoglio", "temaDelGioco")
     }
 }

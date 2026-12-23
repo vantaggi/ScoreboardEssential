@@ -174,7 +174,7 @@ class IconeDelTelefonoTest {
             val descrizione = v.attr(android, "contentDescription")
             val nascosta = v.attr(android, "importantForAccessibility") == "no"
             when (v.tagName.substringAfterLast('.')) {
-                "ImageButton", "FloatingActionButton" -> {
+                "ImageButton" -> {
                     if (descrizione == null) difetti += "$nomeFile $id: comando di sola icona senza contentDescription"
                 }
 

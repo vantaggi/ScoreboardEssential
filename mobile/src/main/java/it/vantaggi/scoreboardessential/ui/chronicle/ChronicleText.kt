@@ -3,7 +3,6 @@ package it.vantaggi.scoreboardessential.ui.chronicle
 import android.content.res.Resources
 import it.vantaggi.scoreboardessential.R
 import it.vantaggi.scoreboardessential.core.KeyMoment
-import it.vantaggi.scoreboardessential.core.TeamInk
 
 /**
  * Le parole della Cronaca. `:core` consegna i momenti chiave come dati tipizzati e qui diventano
@@ -17,7 +16,6 @@ object ChronicleText {
     private const val MS_PER_SECOND = 1000.0
     private const val SECONDS_PER_MINUTE = 60.0
     private const val MINUTES_PER_HOUR = 60L
-    private const val GRAPHIC_MIN = 3.0
 
     /** [teams] sono i nomi dei due lati, lato 1 per primo. */
     fun moment(
@@ -108,14 +106,13 @@ object ChronicleText {
         return res.getString(R.string.chronicle_duration_hours, (min / MINUTES_PER_HOUR).toInt(), (min % MINUTES_PER_HOUR).toInt())
     }
 
-    /**
-     * Il colore di squadra come GRAFICA sul fondo del gruppo [background], con almeno 3:1 (WCAG
-     * 1.4.11): resta quello scelto se gia' regge, altrimenti si schiarisce verso il bianco. I
-     * predefiniti lime e ciano (chart-1 e chart-2) reggono da soli e non cambiano; un blu notte
-     * scelto dall'utente sul gruppo #161618 diventa un blu piu' chiaro, della stessa tinta.
-     */
-    fun graphicOn(
-        paint: Int,
-        background: Int,
-    ): Int = TeamInk.graphicOnSurface(paint, background, GRAPHIC_MIN)
+    /** La durata in una mattonella: «1 h 24», senza ripetere i minuti; sotto l'ora come [duration]. */
+    fun shortDuration(
+        res: Resources,
+        ms: Long?,
+    ): String {
+        val min = Math.round(Math.round((ms ?: 0) / MS_PER_SECOND) / SECONDS_PER_MINUTE)
+        if (min < MINUTES_PER_HOUR) return duration(res, ms)
+        return res.getString(R.string.chronicle_duration_hours_short, (min / MINUTES_PER_HOUR).toInt(), (min % MINUTES_PER_HOUR).toInt())
+    }
 }

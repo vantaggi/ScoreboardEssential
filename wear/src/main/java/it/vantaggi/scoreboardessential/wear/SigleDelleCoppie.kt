@@ -18,9 +18,8 @@ private const val LETTERE_DELLA_SIGLA_CORTA = 3
 /**
  * Le sigle delle due coppie sopra le cifre, sempre, al posto dei pallini (bozza A di chi batte, scelta
  * da Cioti il 3 novembre 2026, dopo la prima partita dal vivo): "VAN GLO" sopra il punteggio della
- * coppia 1, "ROS BIA" sopra l'altro. Chi batte e' in lime e 600, gli altri in text-secondary e 400:
- * il lime non e' l'unico segno (anche il peso e la luminosita' cambiano). In ambient niente colore:
- * chi batte e' bianco e 600. Niente movimento: le sigle cambiano colore solo quando cambia chi batte,
+ * coppia 1, "ROS BIA" sopra l'altro. Chi batte e' bianco e 600, gli altri in text-secondary e 400:
+ * il colore resta alle squadre. In ambient gli altri sono nel grigio senza tinta. Niente movimento: le sigle cambiano colore solo quando cambia chi batte,
  * cioe' a fine game.
  *
  * Con le sigle i pallini si spengono, ma restano INVISIBLE e non GONE: il primo pallino di ogni lato
@@ -47,8 +46,8 @@ internal fun mostraLeCoppie(
     val contesto = radice.context
     val lunghe = (coppie.first + coppie.second).any { it.length > LETTERE_DELLA_SIGLA_CORTA }
     val misura = radice.resources.getDimension(if (lunghe) R.dimen.face_coppie_text_size_lunghe else R.dimen.face_coppie_text_size)
-    val coloreChiBatte = ContextCompat.getColor(contesto, if (ambient) R.color.text_on_watch else R.color.accent_default)
-    val coloreAltri = ContextCompat.getColor(contesto, R.color.text_secondary)
+    val coloreChiBatte = ContextCompat.getColor(contesto, R.color.text_on_watch)
+    val coloreAltri = ContextCompat.getColor(contesto, if (ambient) R.color.text_ambient else R.color.text_secondary)
     val forte = ResourcesCompat.getFont(contesto, SharedR.font.inter_semibold)
     val normale = ResourcesCompat.getFont(contesto, SharedR.font.inter_regular)
     listOf(coppie.first, coppie.second).forEachIndexed { i, sigle ->

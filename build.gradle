@@ -17,3 +17,24 @@ subprojects {
         version = libs.versions.ktlintEngine.get()
     }
 }
+
+// Il marchio (nome, icona, segno nelle notifiche) segue la versione come l'id: quella di Google Play e'
+// "Scoreboard Essential" con i fogli "2 | 1", quella personale "Martedi'" con la M. Un posto solo per i due moduli.
+ext.marchio = ["marchio/comune/res", project.hasProperty("play") ? "marchio/pubblica/res" : "marchio/personale/res"]
+        .collect { file(it) }
+
+// Rilegge il pacchetto finito (apk o aab) e ferma la build se dentro c'e' il nome della versione personale.
+ext.controllaMarchio = { File pacchetto ->
+    new java.util.zip.ZipFile(pacchetto).withCloseable { zip ->
+        def risorse = zip.entries().findAll { it.name.endsWith("resources.arsc") || it.name.endsWith("resources.pb") }
+        if (risorse.empty) throw new GradleException("Nessuna risorsa da controllare in ${pacchetto.name}")
+        risorse.each {
+            // ISO-8859-1 tiene ogni byte al suo posto: si confrontano i byte, non le lettere.
+            def dentro = new String(zip.getInputStream(it).bytes, "ISO-8859-1")
+            def cerca = { String nome -> dentro.contains(new String(nome.getBytes("UTF-8"), "ISO-8859-1")) }
+            if (cerca("Marted\u00ec")) throw new GradleException("${pacchetto.name} porta il nome della versione personale")
+            if (!cerca("Scoreboard Essential")) throw new GradleException("${pacchetto.name} non ha il nome di Google Play")
+        }
+    }
+    println "controllaMarchio: ${pacchetto.name} ha il nome pubblico"
+}

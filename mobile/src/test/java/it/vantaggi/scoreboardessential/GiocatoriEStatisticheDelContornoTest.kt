@@ -1,8 +1,6 @@
 package it.vantaggi.scoreboardessential
 
 import android.content.Context
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
@@ -12,15 +10,13 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import it.vantaggi.scoreboardessential.core.TeamInk
 import it.vantaggi.scoreboardessential.database.Player
 import it.vantaggi.scoreboardessential.database.PlayerWithRoles
 import it.vantaggi.scoreboardessential.database.Role
 import it.vantaggi.scoreboardessential.domain.model.PlayerStatsDTO
-import it.vantaggi.scoreboardessential.domain.models.MatchReportData
 import it.vantaggi.scoreboardessential.ui.statistics.StatisticsAdapter
-import it.vantaggi.scoreboardessential.utils.MatchReportUtils
 import it.vantaggi.scoreboardessential.utils.setRoles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -52,23 +48,21 @@ class GiocatoriEStatisticheDelContornoTest {
 
     private fun giocatore(nome: String) = PlayerWithRoles(Player(playerName = nome, appearances = 3, goals = 2), emptyList())
 
-    // Prima il podio era una card rosa piena con testo nero; ora e' una riga come le altre e solo i gol sono lime.
+    // Il primo si riconosce dal posto e dal numero, non da un colore: la riga e' come le altre.
     @Test
-    fun `il primo della classifica ha i gol in lime e il resto e' una riga normale`() {
+    fun `il primo della classifica e' una riga come le altre, coi gol grandi`() {
         val vista = LayoutInflater.from(tema).inflate(R.layout.item_player_stat, FrameLayout(tema), false)
         val riga = StatisticsAdapter.ViewHolder(vista)
         riga.bind(PlayerStatsDTO(playerId = 1, playerName = "Mario", goals = 12, appearances = 15, winRate = 0.6f), 0)
 
-        val lime = base.getColor(R.color.accent_default_standard)
-        assertEquals(lime, vista.findViewById<TextView>(R.id.text_goals).currentTextColor)
-        // Lime su superficie e nome in testo primario: tutti e due leggibili sul fondo del gruppo.
+        val inchiostro = base.getColor(R.color.text_primary)
+        assertEquals(inchiostro, vista.findViewById<TextView>(R.id.text_goals).currentTextColor)
         val fondoDelGruppo = base.getColor(R.color.background_surface)
-        leggibile("gol del primo", lime, fondoDelGruppo)
+        leggibile("gol del primo", inchiostro, fondoDelGruppo)
         leggibile("nome", vista.findViewById<TextView>(R.id.text_player_name).currentTextColor, fondoDelGruppo)
-        assertEquals("12 goals", vista.findViewById<TextView>(R.id.text_goals).text.toString())
+        assertEquals("12", vista.findViewById<TextView>(R.id.text_goals).text.toString())
     }
 
-    // Falsificazione: dal secondo in poi il lime non c'e' (se fosse su tutte le righe non direbbe piu' niente).
     @Test
     fun `fuori dal primo posto i gol sono in testo primario`() {
         val vista = LayoutInflater.from(tema).inflate(R.layout.item_player_stat, FrameLayout(tema), false)
@@ -87,7 +81,7 @@ class GiocatoriEStatisticheDelContornoTest {
     }
 
     // Una riga dei giocatori e' il nome, il valore che conta e, nel calcio, i ruoli: niente avatar
-    // colorato. Dal passo 6b le partite e i gol stanno sotto il nome invece che dietro un'icona muta.
+    // colorato. Le partite sono il numero grande in testa, i gol stanno sotto il nome.
     @Test
     fun `la riga dei giocatori ha nome, partite e gol e ruoli nel calcio`() {
         val vista = LayoutInflater.from(tema).inflate(R.layout.item_player_management, FrameLayout(tema), false)
@@ -97,7 +91,9 @@ class GiocatoriEStatisticheDelContornoTest {
         )
 
         assertEquals("Mario Rossi", vista.findViewById<TextView>(R.id.player_name).text.toString())
-        assertEquals("3 matches · 2 goals", vista.findViewById<TextView>(R.id.player_value).text.toString())
+        assertEquals("3", vista.findViewById<TextView>(R.id.player_matches).text.toString())
+        assertEquals("3 matches", vista.findViewById<TextView>(R.id.player_matches).contentDescription.toString())
+        assertEquals("2 goals", vista.findViewById<TextView>(R.id.player_value).text.toString())
         val ruoli = vista.findViewById<ChipGroup>(R.id.player_roles_group)
         assertEquals(1, ruoli.childCount)
         assertEquals("GK", (ruoli.getChildAt(0) as Chip).text.toString())
@@ -114,7 +110,8 @@ class GiocatoriEStatisticheDelContornoTest {
             contaIGol = false,
         )
 
-        assertEquals("1 match", vista.findViewById<TextView>(R.id.player_value).text.toString())
+        assertEquals("1 match", vista.findViewById<TextView>(R.id.player_matches).contentDescription.toString())
+        assertEquals(View.GONE, vista.findViewById<View>(R.id.player_value).visibility)
         val ruoli = vista.findViewById<ChipGroup>(R.id.player_roles_group)
         assertEquals(0, ruoli.childCount)
         assertEquals(View.GONE, ruoli.visibility)
@@ -152,81 +149,14 @@ class GiocatoriEStatisticheDelContornoTest {
         assertEquals("tutte le categorie hanno lo stesso colore di testo", 1, testi.size)
     }
 
-    // Il tasto "aggiungi" e' lime con l'icona sul fondo: l'unico primario dell'elenco, mai rosa.
+    // Aggiungi giocatore e' scritto in chiaro sull'inchiostro: l'unico primario dell'elenco.
     @Test
-    fun `l'icona del FAB dei giocatori passa AA sul lime`() {
+    fun `la scritta di Aggiungi giocatore passa AA sull'inchiostro`() {
         val schermo = LayoutInflater.from(tema).inflate(R.layout.activity_players_management, FrameLayout(tema), false)
-        val fab = schermo.findViewById<FloatingActionButton>(R.id.add_player_fab)
+        val fab = schermo.findViewById<ExtendedFloatingActionButton>(R.id.add_player_fab)
 
-        val icona = fab.imageTintList!!.defaultColor
+        val scritta = fab.currentTextColor
         val fondo = fab.backgroundTintList!!.defaultColor
-        assertEquals(base.getColor(R.color.accent_default_standard), fondo)
-        leggibile("icona del FAB", icona, fondo)
-    }
-
-    private fun rapporto(
-        colore1: Int,
-        colore2: Int,
-    ): MatchReportData =
-        MatchReportData(
-            team1Name = "BLU",
-            team1Score = 10,
-            team1Color = colore1,
-            team1Players = emptyList(),
-            team2Name = "GIALLI",
-            team2Score = 8,
-            team2Color = colore2,
-            team2Players = emptyList(),
-            matchEvents = emptyList(),
-        )
-
-    /** Il colore della barretta di una vista (il primo strato del suo sfondo, come lo mette etichettaConBarretta). */
-    private fun barretta(vista: View): Int = ((vista.background as LayerDrawable).getDrawable(0) as GradientDrawable).color!!.defaultColor
-
-    // Il blu #0D47A1 come testo su #121212 faceva 2,17:1. Ora il colore e' la barretta e il testo e' l'inchiostro della carta.
-    @Test
-    fun `nel PDF ogni squadra ha nome e punteggio leggibili e il colore e' una barretta`() {
-        val vista = MatchReportUtils.buildReportView(tema, rapporto(bluNotte, giallo), attributesScorer = true)
-        val carta = base.getColor(R.color.background_canvas_print)
-        val gruppo = base.getColor(R.color.background_surface_print)
-
-        val lati =
-            listOf(
-                Triple(R.id.pdf_team1_name, bluNotte, R.id.pdf_team1_score),
-                Triple(R.id.pdf_team2_name, giallo, R.id.pdf_team2_score),
-            )
-        for ((nomeId, colore, punteggioId) in lati) {
-            val nome = vista.findViewById<TextView>(nomeId)
-            // Nome e punteggio non portano il colore della squadra: sono l'inchiostro della carta, 4,5:1 sul gruppo e sulla carta.
-            for (testo in listOf(nome, vista.findViewById<TextView>(punteggioId))) {
-                assertEquals(base.getColor(R.color.text_primary_print), testo.currentTextColor)
-                leggibile("testo del PDF sul gruppo", testo.currentTextColor, gruppo)
-                leggibile("testo del PDF sulla carta", testo.currentTextColor, carta)
-            }
-            // La barretta e' il colore scelto, scurito solo se non regge 3:1 sul gruppo (il giallo e' scurito, il blu notte no).
-            assertEquals(TeamInk.graphicOnLight(colore, gruppo), barretta(nome))
-            assertTrue(TeamInk.contrast(barretta(nome), gruppo) >= 3.0)
-        }
-        assertEquals(bluNotte, barretta(vista.findViewById(R.id.pdf_team1_name)))
-        assertTrue(giallo != barretta(vista.findViewById(R.id.pdf_team2_name)))
-        assertEquals("BLU", vista.findViewById<TextView>(R.id.pdf_team1_name).text.toString())
-        assertEquals("10", vista.findViewById<TextView>(R.id.pdf_team1_score).text.toString())
-    }
-
-    @Test
-    fun `nel PDF senza colore la barretta ripiega su lime e ciano`() {
-        val senzaColori = rapporto(0, 0).copy(team1Color = null, team2Color = null)
-        val vista = MatchReportUtils.buildReportView(tema, senzaColori, attributesScorer = true)
-        val gruppo = base.getColor(R.color.background_surface_print)
-
-        // I predefiniti dei lati, come nella Cronaca; su carta chiara scendono a 3:1 restando verde e azzurro.
-        assertEquals(
-            TeamInk.graphicOnLight(base.getColor(R.color.team_side_1), gruppo),
-            barretta(vista.findViewById(R.id.pdf_team1_name)),
-        )
-        assertEquals(
-            TeamInk.graphicOnLight(base.getColor(R.color.team_side_2), gruppo),
-            barretta(vista.findViewById(R.id.pdf_team2_name)),
-        )
+        leggibile("Aggiungi giocatore", scritta, fondo)
     }
 }

@@ -16,6 +16,7 @@ import it.vantaggi.scoreboardessential.shared.HapticFeedbackManager
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -247,19 +248,12 @@ class PartitaARacchettaTest {
     }
 
     @Test
-    fun `lo sconfitto passa al grigio, il vincitore e chi gioca ancora restano bianchi`() {
-        val bianco = context.getColor(R.color.text_on_watch_standard)
-        val grigio = context.getColor(R.color.text_secondary)
+    fun `a partita finita gira solo il foglio di chi ha perso, oltre a chi cambia numero`() {
         val finita = padel.display(padelFinito(1))
-        assertEquals(bianco, coloreDelNumero(1, finita, bianco, grigio))
-        assertEquals(grigio, coloreDelNumero(2, finita, bianco, grigio))
-        val vintaDaBianchi = padel.display(padelFinito(2))
-        assertEquals(grigio, coloreDelNumero(1, vintaDaBianchi, bianco, grigio))
-        assertEquals(bianco, coloreDelNumero(2, vintaDaBianchi, bianco, grigio))
-        val inCorso = padel.display(padelCinqueATre())
-        assertEquals(bianco, coloreDelNumero(1, inCorso, bianco, grigio))
-        assertEquals(bianco, coloreDelNumero(2, inCorso, bianco, grigio))
-        assertEquals(bianco, coloreDelNumero(2, null, bianco, grigio))
+        assertEquals(1, vincitoreDellaPartita(finita))
+        val aperta = finita.copy(matchOver = false)
+        assertEquals("il foglio di chi ha vinto resta lo stesso", facciaDelFoglio(1, aperta), facciaDelFoglio(1, finita))
+        assertNotEquals("quello di chi ha perso si spegne", facciaDelFoglio(2, aperta), facciaDelFoglio(2, finita))
     }
 
     @Test

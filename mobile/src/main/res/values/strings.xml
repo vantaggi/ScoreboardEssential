@@ -1,7 +1,6 @@
 <resources>
-    <string name="app_name">Scoreboard Essential</string>
     <string name="channel_name">Scoreboard</string>
-    <string name="channel_description">Notifications from Scoreboard Essential</string>
+    <string name="channel_description">Notifications from the scoreboard</string>
     <string name="appbar_scrolling_view_behavior" translatable="false">com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior</string>
     <string name="delete_match">Delete match</string>
     <string name="match_timer">Match timer</string>
@@ -47,22 +46,24 @@
     <string name="cd_score_of_team" translatable="false">%1$s, %2$s</string>
     <string name="caption_game">Game</string>
     <string name="caption_set">Set</string>
-    <string name="caption_set_game">Set · game</string>
     <string name="timer_state_running">Running</string>
     <string name="timer_state_stopped">Stopped</string>
     <string name="label_correct_minus_one" translatable="false">−1</string>
 
     <!-- Settings -->
     <string name="choose_team_color">Team %d color</string>
-    <string name="team_palette_name_1">Lime</string>
-    <string name="team_palette_name_2">Cyan</string>
-    <string name="team_palette_name_3">Blue</string>
-    <string name="team_palette_name_4">Orange</string>
-    <string name="team_palette_name_5">Pink</string>
-    <string name="team_palette_name_6">Amber</string>
-    <string name="team_palette_name_7">Violet</string>
+    <string name="team_palette_name_1">Orange</string>
+    <string name="team_palette_name_2">Sky blue</string>
+    <string name="team_palette_name_3">Red</string>
+    <string name="team_palette_name_4">Yellow</string>
+    <string name="team_palette_name_5">Green</string>
+    <string name="team_palette_name_6">Blue</string>
+    <string name="team_palette_name_7">Pink</string>
     <string name="team_palette_name_8">White</string>
     <string name="team_color_other">Other color…</string>
+    <string name="team_color_title">Color</string>
+    <string name="team_color_used">%1$s, team %2$d color</string>
+    <string name="choice_in_use">In use</string>
     <string name="team_color_use">Use</string>
     <string name="cancel">Cancel</string>
     <string name="language">Language</string>
@@ -70,6 +71,8 @@
     <string name="keeper_timer_minutes">Keeper duration (minutes)</string>
     <string name="settings_keeper_title">Timed keeper change</string>
     <string name="settings_keeper_summary">Off: no countdown and no bar, the change is made by hand</string>
+    <string name="side_number_1" translatable="false">1</string>
+    <string name="side_number_2" translatable="false">2</string>
     <string name="btn_team_1_color">Team 1 color</string>
     <string name="btn_team_2_color">Team 2 color</string>
 
@@ -135,6 +138,8 @@
     <string name="end_part_point">point %1$s</string>
     <string name="btn_save_match">Save</string>
     <string name="bar_winner">%1$s wins · %2$s</string>
+    <string name="match_winner">%1$s wins</string>
+    <string name="new_match">New match</string>
     <string name="btn_end_match">End match</string>
     <string name="continue_action">Continue</string>
     <string name="match_saved">Match saved!</string>
@@ -155,9 +160,7 @@
     <string name="watch_batch_rejected">The watch sent points that did not go into this match.</string>
     <string name="label_match_history">History</string>
     <string name="label_end_match">End match</string>
-    <string name="label_team_rosters">Team rosters</string>
     <string name="label_match_log">Match log</string>
-    <string name="label_pairs">Pairs</string>
     <string name="label_pair_swap">Swap</string>
     <string name="pair_place_1" translatable="false">1</string>
     <string name="pair_place_2" translatable="false">2</string>
@@ -179,17 +182,23 @@
     <string name="formation_label">%1$s: %2$s</string>
     <string name="formation_none">%1$s: no formation</string>
     <string name="select_scorer_title">Who scored?</string>
+    <string name="scorer_skip">Skip</string>
+    <plurals name="scorer_goals_description">
+        <item quantity="one">%1$d goal in this match</item>
+        <item quantity="other">%1$d goals in this match</item>
+    </plurals>
+    <string name="report_pdf_teams">%1$s, %2$s</string>
     <string name="label_add_player">Add player</string>
     <string name="label_team_1">Team 1</string>
     <string name="label_team_2">Team 2</string>
-    <string name="team_name_dialog_title">Rename team %1$d</string>
+    <string name="team_name_dialog_title">Team %1$d</string>
     <string name="save">Save</string>
     <string name="cd_match_over">Match over</string>
     <string name="btn_discard_match">Discard</string>
     <string name="match_discarded">Match discarded</string>
     <string name="log_goal_unattributed">Goal! %1$s\u00A0· who scored?</string>
     <string name="log_point">Point - %1$s</string>
-    <string name="log_game">Game %1$s · %2$s</string>
+    <string name="log_game">Game %1$s</string>
     <string name="log_game_held">Held</string>
     <string name="log_game_break">Break</string>
     <string name="log_game_tiebreak">Tie-break %1$s</string>
@@ -219,7 +228,6 @@
     <string name="report_best_run">Longest run</string>
     <string name="report_wins">Winner</string>
     <string name="report_scorers">Scorers</string>
-    <string name="report_pdf_title">Match report</string>
     <string name="report_pdf_scorers_title">Scorers</string>
     <string name="report_pdf_no_scorers">No scorers</string>
     <string name="report_pdf_no_players">No players</string>
@@ -249,7 +257,6 @@
     <string name="rules_stopwatch">Stopwatch</string>
     <string name="rules_keeper_change">keeper change</string>
     <!-- Anteprima del colore di squadra: un punteggio di esempio e il nome -->
-    <string name="color_preview_text">12\n%1$s</string>
     <!-- Cronologia -->
     <string name="history_players">Players: %1$s</string>
     <string name="history_meta">%1$s · %2$s</string>
@@ -286,10 +293,10 @@
     <string name="chronicle_section_times">Times</string>
     <string name="chronicle_section_moments">Key moments</string>
     <string name="chronicle_interrupted">Interrupted</string>
-    <string name="chronicle_totals">Points won %1$d-%2$d · Games %3$d-%4$d</string>
+    <string name="chronicle_totals">Points won %1$d – %2$d · Games %3$d – %4$d</string>
     <string name="chronicle_no_points">No points recorded</string>
     <string name="chronicle_no_points_reason">The Chronicle is built from the points. This match was saved without them, for example when scoring by games: score points one by one and it fills in.</string>
-    <string name="chronicle_momentum_caption">Points won ahead, point by point. The number next to a name is its largest lead; dashed lines close the sets.</string>
+    <string name="chronicle_momentum_caption">Points won ahead, point by point. Dashed lines split the sets.</string>
     <string name="chronicle_momentum_description">Points won, point by point. Largest lead: %1$s +%2$d, %3$s +%4$d.</string>
     <string name="chronicle_set">Set %1$d</string>
     <string name="chronicle_set_open">Set %1$d (in progress)</string>
@@ -297,8 +304,8 @@
     <string name="chronicle_break_mark">B</string>
     <string name="chronicle_game_cd">%1$s, game to %2$s</string>
     <string name="chronicle_game_cd_break">%1$s, game to %2$s, break</string>
-    <string name="chronicle_games_legend">The bar tells who won the game: %1$s on the left, %2$s on the right. The number is the score after the game.</string>
-    <string name="chronicle_games_legend_breaks">The bar tells who won the game: %1$s on the left, %2$s on the right. The number is the score after the game. B = break: the game was won by the receiving side.</string>
+    <string name="chronicle_games_legend">The color tells who won the game: %1$s or, with the line at the bottom, %2$s.</string>
+    <string name="chronicle_games_legend_breaks">The color tells who won the game: %1$s or, with the line at the bottom, %2$s. B is a break.</string>
     <string name="chronicle_serve_unknown_reason">With two players per team in the rosters before the first point, here you will see the points and games each player won on serve.</string>
     <string name="chronicle_serve_unknown_singles_reason">This match has none, for example when scoring by games. With points scored one by one they appear.</string>
     <string name="chronicle_serve_header_player">On serve</string>
@@ -323,6 +330,10 @@
     <string name="chronicle_duration_seconds">%1$d s</string>
     <string name="chronicle_duration_minutes">%1$d min</string>
     <string name="chronicle_duration_hours">%1$d h %2$02d min</string>
+    <string name="chronicle_duration_hours_short">%1$d h %2$02d</string>
+    <string name="chronicle_out_of">%1$d of %2$d</string>
+    <string name="chronicle_back">Back to history</string>
+    <string name="chronicle_times_set_line">%1$s: %2$s</string>
     <string name="chronicle_no_value">—</string>
     <plurals name="chronicle_moment_match_points">
         <item quantity="one">%1$s save a match point</item>
@@ -387,7 +398,6 @@
         <item quantity="one">%d match</item>
         <item quantity="other">%d matches</item>
     </plurals>
-    <string name="player_value_with_goals">%1$s · %2$s</string>
     <plurals name="stats_goals">
         <item quantity="one">%d goal</item>
         <item quantity="other">%d goals</item>
@@ -404,7 +414,6 @@
     <string name="sheet_matches">Matches</string>
     <string name="sheet_won">Won</string>
     <string name="sheet_goals">Goals</string>
-    <string name="sheet_row_description">%1$s: %2$d</string>
     <string name="sheet_empty_title">No matches</string>
     <string name="sheet_empty_hint">Matches are counted from finished matches with players on court. Save a match with the pairs to see them here.</string>
     <string name="stats_wins_heading">Matches won</string>
@@ -484,4 +493,11 @@
     <string name="role_category_defence">Defence</string>
     <string name="role_category_midfield">Midfield</string>
     <string name="role_category_attack">Attack</string>
+    <plurals name="player_goals_in_match">
+        <item quantity="one">%d goal in this match</item>
+        <item quantity="other">%d goals in this match</item>
+    </plurals>
+    <string name="log_with_score">%1$s. Score %2$d to %3$d</string>
+    <string name="tile_description">%1$s: %2$s</string>
+    <string name="stats_out_of">of %1$d</string>
 </resources>

@@ -1249,6 +1249,8 @@ Proposta: una collocazione per i valori e una per la logica.
 
 ## Adattamento alla UI Constitution - 6 ottobre 2026
 
+> **23 dicembre 2026:** valori dei colori, carattere delle cifre, segno del servizio e rotolo dei numeri sono superati da "I cartelli: la nuova identita'", in fondo al file. Nomi dei ruoli, spaziature, raggi, icone e regole restano questi.
+
 Il proprietario ha un design system trasversale, la **UI Constitution** (<https://claude.ai/artifact/8DhrtZW85wiHTsfw1vmXSn>), che il progetto adotta. Questa sezione e' l'**unica fonte** dell'adattamento: identita', mappatura dei ruoli, conflitti dichiarati e passi G-1b..G-10. Segue la procedura di 01-adapting della Constitution: i valori del progetto vincono, si tengono i ruoli; i buchi si riempiono coi predefiniti e si dice quali sono.
 
 La pista "Coerenza con Padel Elite" (sotto) resta per cio' che e' gia' fatto (G-0 e G-1) e per i **valori** di Padel Elite e i loro contrasti. I suoi passi G-2..G-9 sono stati **tolti** da li' e rifatti qui: li sostituiscono. Dove la pista dice JetBrains Mono, Heroicons o "pillole" va letto con questa sezione.
@@ -1475,7 +1477,7 @@ La Constitution fissa il concetto, non il file (`Icons/README.md`: su Android Ma
 | Presenze | `event_available` | `ic_event_available` | - |
 | Scambio dei posti | `swap_horiz` | `ic_swap_horiz` | - |
 | Aggiungi giocatore | `person_add` | `ic_person_add` | - |
-| Serata, chi c'e' stasera | `groups` | `ic_groups` | `ic_groups` |
+| Serata, chi c'e' stasera | `groups` | - | `ic_groups` |
 | Ruota le coppie | `autorenew` | `ic_autorenew` | - |
 | Stesse coppie | `repeat` | `ic_repeat` | - |
 | Scambia i lati | `sync_alt` | `ic_sync_alt` | - |
@@ -3077,7 +3079,7 @@ Cioti ha chiesto di guardare tutte le schermate come immagini. `TavoleDelPolsoTe
 - **Tocco senza conferma (23 dicembre 2026, supera il punto 7 del piano a passi).** Dopo 2,5 secondi dal tocco non dice piu' "Non confermato": va in coda, il punteggio si aggiorna, la riga dice "Invio" e poi "n non consegnati", la vibrazione e' quella del tocco in coda. "Non confermato" resta solo a coda piena. Nessuna parola nuova.
 - **Il punteggio cambia col dito (23 dicembre 2026, supera "il quadrante cambia con lo stato del telefono").** Col telefono irraggiungibile il tocco restava muto fino a 2,6 secondi. Ora il numero cambia nell'istante del tocco, calcolato al polso con lo stesso motore; la vibrazione di lato resta la conferma del telefono. *Difensore:* chi gioca guarda il numero, e un numero fermo fa ripetere il tocco. *Attaccante:* se il telefono rifiuta, il numero torna indietro. *Verdetto:* succede solo se dal telefono cambia la partita, e la riga lo dice; il punto senza conferma va comunque in coda dopo 2,5 secondi. Un tocco, un rotolo solo.
 - **Portiere fermo (scelta di Cioti, 23 dicembre 2026).** La sola K lasciava vuoto il posto del conto, e cronometro e K pendevano a sinistra. Ora da fermo si legge "K 5:00", la durata che parte al tocco, in `text_secondary`: la fascia e' centrata e niente si sposta quando il conto parte. La durata segue quella del telefono anche dallo stato, non solo dal messaggio del portiere. In ambient, a portiere fermo, resta vuoto.
-- **Animazioni a fotogrammi (23 dicembre 2026).** `RotoloAFotogrammiTest` e `PressioneAFotogrammiTest` guardano il tempo vero, un'immagine ogni 10ms, su tondo 192 e 227, quadrato 180 e carattere grande. *Rotolo:* la cifra che esce passava sopra i pallini e le sigle di chi serve; ora scorre dietro il bordo della sua fascia. Tempi, corsa e regola dell'interruzione restano quelli della PR 3. *Pressione:* il bersaglio del menu usava l'increspatura di sistema, l'unica rimasta; ora i puntini e la capsula hanno la pressione condivisa (`BersaglioDelMenu`). Le pagine usano la transizione di sistema (08-wearable).
+- **Animazioni a fotogrammi (23 dicembre 2026).** `GiroAFotogrammiTest` (nato come `RotoloAFotogrammiTest`, prima dei cartelli) e `PressioneAFotogrammiTest` guardano il tempo vero, un'immagine ogni 10ms, su tondo 192 e 227, quadrato 180 e carattere grande. *Rotolo:* la cifra che esce passava sopra i pallini e le sigle di chi serve; ora scorre dietro il bordo della sua fascia. Tempi, corsa e regola dell'interruzione restano quelli della PR 3. *Pressione:* il bersaglio del menu usava l'increspatura di sistema, l'unica rimasta; ora i puntini e la capsula hanno la pressione condivisa (`BersaglioDelMenu`). Le pagine usano la transizione di sistema (08-wearable).
 - **Portiere a polso abbassato (scelta di Cioti, 23 dicembre 2026, supera le scritte della PR 9).** "K 5:31" con l'ora a 12 si leggeva come il tempo che manca: ora "K alle 5:31" (`wear_keeper_ends`), e a conto finito "CAMBIO" come sul telefono (`wear_keeper_change`). *Layout:* minuti e portiere sono un gruppo centrato, perche' la scritta piu' lunga ferma a destra del centro stava a 3dp dalla cornice (ne servono 8).
 - **Marcatore e cambio.** La lista CHI? propone solo la squadra che ha segnato, come il telefono. Una durata nuova a portiere scaduto non toglie il cambio da fare, e l'anello resta vuoto.
 - **Debiti.** Nella prossima partita (solo con la Serata) una coppia intera si stringe come un blocco solo vicino al bordo.
@@ -3122,3 +3124,92 @@ Cioti ha scelto di pubblicare l'app senza Padel Elite e, per la 1.0, solo con le
 - **Conflitti:** nessuno. **Componenti e token nuovi:** nessuno.
 - **Pattern vietati (10-review).** Nessun valore scritto a mano (misura a zero), nessuna emoji, nessun secondo primario.
 - **Non visto a schermo.** Provato con Robolectric; da guardare sul telefono la riga nuova nei tre temi e col testo al 200%, e la versione `-Pplay`.
+
+### I cartelli: la nuova identita' (23 dicembre 2026)
+
+Scelta di Cioti fra tre bozze passate per difesa, attacco e verdetto: il tabellone diventa un segnapunti da palestra, fogli appesi agli anelli che si girano a ogni punto. **Questa sezione e la seguente superano, dove dicono altro, la tabella dei valori, "Numeri in Inter", "Chi serve si segna con l'accento lime", il ciano del lato 2 e NumberRoll** ("Adattamento alla UI Constitution", 6 ottobre, e PR 3 e 6 del 31 ottobre). I nomi dei ruoli non cambiano: cambiano i valori.
+
+**Piano (UI Constitution).**
+- *Gerarchia:* in gioco un numero per lato, scritto sul foglio; game, set e nome stanno sul foglio stesso, sotto le zone +. Nel contorno il punteggio e' un cartellino, il titolo e' in Anton, il resto e' una riga.
+- *Layout:* due fogli affiancati sugli anelli, zone + in basso sotto il pollice; foglio Partita, Storico, Cronaca, Statistiche e Impostazioni tengono la struttura che avevano.
+- *Componenti nuovi:* `FogliInMostra` e `FondoDelFoglio` (il foglio), `AnelliView` (asta e anelli), `BarraDiSquadra` (il colore dove il foglio non c'e'), lo stile `Widget.App.Cartellino`. Chi disegna un colore di squadra passa da `Cartelli`.
+- *Stati:* partita a zero, in corso, finita (il foglio di chi ha perso si spegne, al posto delle zone + "Vince ..." e "Nuova partita"), nomi lunghi, senza rose, calcio e racchetta.
+- *Accessibilita':* il lato 2 ha sempre una riga in fondo al foglio o la barra in due tratti, cosi' i lati si distinguono senza colore; il foglio in volo e' muto per TalkBack e la regione live dice subito il numero di arrivo.
+- *Schermo stretto e 200%:* le cifre hanno una misura fissa per partita, calcolata sul token piu' largo dello sport, da 72 a 184dp; "88" e "AV" entrano a 360 e a 411dp (`CaratteriDelTelefonoTest`).
+
+**Token.** I valori veri stanno in `colors.xml`, `colors_chiaro.xml` e `colors_alto_contrasto.xml`.
+
+| Ruolo | Scuro | Chiaro | Alto contrasto |
+|---|---|---|---|
+| `background_canvas` | `#0F0D0C` | `#F7F6F4` | `#000000` |
+| `background_surface` | `#1F1B19` | `#EAE6E2` | `#000000` |
+| `background_elevated` | `#2A2522` | `#FFFFFF` | `#0F0D0C` |
+| `text_primary` | `#FFFFFF` | `#14110F` | `#FFFFFF` |
+| `text_secondary` | `#ABA39C` | `#5E5650` | `#DAD5D0` |
+| `accent_default` (inchiostro) | `#FFFFFF` | `#14110F` | `#FFFFFF` |
+| `on_accent` | `#0F0D0C` | `#F7F6F4` | `#000000` |
+
+- **Accento = inchiostro.** Niente lime e niente ciano: l'unico colore dell'app e' quello delle squadre. Predefiniti: lato 1 arancio `#FF8A1F`, lato 2 celeste `#86CDF2`; la tavolozza ha otto colori, ciascuno col suo nome. Si cambiano nel dialogo della squadra.
+- **I tre temi.** Chiaro: foglio pieno del colore di squadra. Scuro: foglio quasi nero, cifra bianca, colore in una riga. Alto contrasto: foglio nero con contorno bianco. Lo schermo di gioco ha il fondo nero in tutti e tre.
+- **Primo avvio in chiaro** ("Cartelli pieni", scelta di Cioti). Se al sole non si legge bene si parte dallo scuro: la prova all'aperto non e' ancora fatta.
+- **Inchiostro.** `TeamInk.onDigits` (soglia piu' alta) solo per le cifre giganti; ogni altro testo sul colore usa `TeamInk.on`.
+- **Anton** (SIL OFL) per cifre, titoli e cartellini; Inter per tutto il resto. `anton_cifre` e' lo stesso disegno con le sole cifre. In Anton solo l'1 e' piu' stretto: dove i numeri devono stare in fila ci pensa la larghezza del cartellino, o si resta in Inter con `tnum`.
+- **`duration_flip`**: 400ms sul telefono, 270 sull'orologio, scelti da Cioti sul prototipo. Vale solo per il foglio che gira.
+
+**Movimento.** Specifica e prove: `FoglioCheGiraTest` e i test accanto.
+```text
+Transition name: Page flip (telefono)
+Trigger: cambia la faccia di un foglio (punti, game o set), da qualunque parte arrivi il punto; il pallino del servizio da solo non gira niente
+Persistent element: anelli, asta, barra, striscia, zone +, l'altro foglio
+Spatial relationship: avanti il foglio vecchio si alza dagli anelli e scopre il nuovo; annulla e -1 lo riportano giu'
+Duration: duration_flip 400ms, ease_standard; un'inversione dura in proporzione all'angolo, minimo duration_instant
+Interruption behavior: tocco nello stesso verso: il giro si chiude e ne parte uno; verso opposto: inverte dall'angolo in cui si trova; mai piu' di un foglio in volo per lato
+Reduced-motion fallback: la faccia cambia subito
+```
+Il verso lo decide l'azione, non il numero (`VersoDelFoglio` in `:core`): da 40 a 0 a fine game si gira avanti. Due limiti, dove l'azione non arriva e decide il confronto fra i due tabelloni: un annulla fatto al polso su un vantaggio perso gira avanti, e la partita nuova dopo un punto solo gira all'indietro (il numero e' giusto; per il primo servirebbe un campo in piu' nel protocollo). Rientrando nell'app o con una coda di punti dall'orologio, il numero e' gia' giusto o fa un giro solo. Nessun altro cartello si muove: quelli del contorno sono appesi.
+
+**Conflitti dichiarati.**
+- `duration_flip` supera `duration_standard` (240ms) e, al polso, il tetto di 160ms: scelta di Cioti, solo per il foglio.
+- NumberRoll chiede "mai due cifre visibili insieme" (bozza A del 31 ottobre): nel giro si vedono insieme per qualche decimo, mai sovrapposte, perche' il foglio e' opaco.
+- Un secondo carattere (Anton) oltre a Inter: e' l'identita' scelta.
+- Il colore pieno occupa meta' schermo nel tema chiaro: qui il colore e' il dato, non decorazione.
+- Un valore non ancora disponibile usa `ic_warning`, che nella tabella delle icone vale per gli avvisi.
+
+**Icona e nome.** La versione pubblica (`-Pplay`) si chiama "Scoreboard Essential" con l'icona "2 | 1", due fogli; quella personale di Cioti si chiama "Martedì" con la M nera su foglio bianco. Nome, icona, monocromatica e icona di notifica stanno in `marchio/pubblica` e `marchio/personale`, il resto in `marchio/comune`, uguali per telefono e orologio. `controllaMarchioApk` e `controllaMarchioAab` fermano la build del negozio se dentro c'e' il marchio personale.
+
+**Diverso dalle bozze.** Fine partita resta l'ultima voce del foglio Partita; "Dalla dashboard" resta sopra i presenti nella Serata; a fine partita i fogli non girano una seconda volta sul risultato finale se la faccia non cambia; il PDF conta i gol e non scrive i minuti; nessun "Prova adesso" nel benvenuto.
+
+**Controllo e pattern vietati (10-review).** `misura-ui` a zero su telefono e orologio; nessuna emoji, nessun gradiente, nessuna ombra, nessun secondo primario, nessun ciclo o rimbalzo.
+
+**Non visto.** Tutto e' stato guardato in immagini Robolectric (fotogrammi del giro compresi). Mancano: un telefono e un orologio veri, il sole, TalkBack, i fotogrammi persi (`dumpsys gfxinfo`), la batteria al polso.
+
+### Cartelli al polso (23 dicembre 2026)
+
+**Piano.** Lo stesso cartello del telefono, ridotto alla cifra: nero, cifre bianche in Anton, il colore solo nelle barrette. Un numero letto in mezzo secondo resta il primo compito; il giro serve a vedere che il punto e' entrato e in che verso.
+
+**Token.** I ruoli hanno i valori dello scuro del telefono (`TokenDelPolsoTest`). `accent_default` e' l'inchiostro (bianco, testo `on_accent`): bottone primario, riga in uso, nome scelto, chi serve. Il lime e il ciano non ci sono piu'. Nuovo `ferro`, solo per il bordo della cifra che gira. Tolti `chart_2` e `background_elevated`, che nessuno citava piu'. Icone senza tinta propria in `text_secondary` (il glifo del menu era lavanda di Material).
+
+**Quadrante.** Cifre in `anton_cifre` a misura fissa: 58dp nella racchetta e 66dp nel calcio sul 192, 68 e 78 sul 227 (nel calcio sopra non ci sono le sigle). Cronometro e portiere in Inter 600 `tnum`, 16 e 13dp (19 e 15). Chi serve: sigla bianca a 600, le altre in grigio a 400; senza rose, pallino bianco. Barrette 40x4dp (48x5), quella del lato 2 in due tratti (`BarraDiSquadra`): il lato si riconosce anche senza colore.
+
+**Movimento.**
+Transition name: Page flip (orologio)
+Trigger: cambia la cifra di un lato, o i game (a fine game girano tutti e due)
+Persistent element: sigle, barrette, tempo; si muove solo la scatola della cifra
+Spatial relationship: avanti la cifra vecchia si alza dal bordo in alto; indietro la nuova torna giu'
+Duration: `duration_flip` 270ms con `ease_standard`; bordo 1dp, nessuna ombra
+Interruption behavior: quello di `FoglioCheGira` (raffica: un giro solo; annulla a meta': inverte dall'angolo di adesso)
+Reduced-motion fallback: la cifra cambia subito
+Mai in ambient, mai nei 500ms dopo il risveglio, mai cambiando sport; `onStop` lo chiude. La cifra vera cambia al tocco, il giro e' solo un disegno sopra.
+
+**Ambient.** Cifre a contorno di 1dp nello stesso posto (meno di meta' dei pixel accesi, misurato), tempo e portiere in Inter 400, grigio senza tinta `text_ambient` anche per sigle e sconfitto. Lo spostamento anti burn-in non cambia.
+
+**Liste.** Ogni riga sul suo tono a 14dp. Una sola voce del menu e' piena d'inchiostro, la prima accesa fra app mancante, prossima partita e fine partita; armata resta rossa. Barra di squadra anche nella scelta di chi serve.
+
+**Conflitti dichiarati.**
+- `duration_flip` 270ms supera il tetto di 160ms dell'orologio (08-wearable) ed e' diverso dal telefono (400): vale solo per la cifra.
+- NumberRoll chiede "mai due cifre visibili insieme": nel giro si vedono insieme per qualche decimo, mai sovrapposte, perche' il foglio e' opaco. `NumberRoll.kt` e' tolto.
+- Sul quadrante Anton invece di Inter, come sui cartelli del telefono.
+
+**Diverso dalla bozza.** Menu con le icone e il testo a inizio riga, non centrato; ordine delle voci e "Salta" dove stavano; niente numeri accanto ai giocatori (il telefono non li manda); a partita finita niente bottone "Salva" sul quadrante (si salva dal menu).
+
+**Controllo.** `misura-ui`: 0 in ogni riga dell'orologio. `GeometriaDelPolsoTest`: 0 fuori misura su 215, sette forme. Viste le tavole in 192, 227 e 180dp, italiano e inglese, carattere a 1,24, e i fotogrammi del giro ogni 10ms. Da vedere su un orologio vero: fluidita', contorno in ambient, corona.

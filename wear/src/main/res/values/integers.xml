@@ -2,12 +2,17 @@
 <resources>
     <!--
         Durate della UI Constitution (DESIGN.md, Mappatura dei ruoli), in millisecondi, gli stessi del
-        telefono (un test li confronta). Sull'orologio nessun movimento supera duration_fast: la corsa
-        e' piu' breve e la molla expressive non si usa mai (08-wearable). La cifra che rotola fa due
-        movimenti in fila, l'uscita in duration_instant e l'entrata in duration_fast, come sul telefono.
+        telefono (un test li confronta) tranne duration_flip. Sull'orologio nessun altro movimento supera
+        duration_fast e la molla expressive non si usa mai (08-wearable).
     -->
-    <!-- duration-instant: la pressione di ogni comando e l'uscita della cifra che rotola. -->
+    <!-- duration-instant: la pressione di ogni comando. -->
     <integer name="duration_instant">100</integer>
-    <!-- duration-fast: l'entrata della cifra che rotola. -->
+    <!-- duration-fast: il tetto dei movimenti dell'orologio. -->
     <integer name="duration_fast">160</integer>
+    <!--
+        duration-flip: SOLO la cifra che gira come un foglio (FoglioCheGira). Sul telefono dura 400: qui 270,
+        perche' il foglio e' la sola cifra e il polso si guarda mezzo secondo. Supera il tetto di
+        duration_fast dell'orologio: conflitto dichiarato in DESIGN.md.
+    -->
+    <integer name="duration_flip">270</integer>
 </resources>

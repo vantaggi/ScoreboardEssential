@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Il marchio a un colore nella barra di stato: lo stesso segno dell'icona a tema. Il colore lo decide il sistema.
+    Il nome non comincia per ic_: non e' un'icona dell'interfaccia (G-3).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M1 3.2H23V4.8H1z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:fillType="evenOdd"
+        android:pathData="M2 6H22V20.5a1.5 1.5 0 0 1 -1.5 1.5H3.5a1.5 1.5 0 0 1 -1.5 -1.5zM7.14 19.6V7.14H10.94L11.99 14.74L13.03 7.14H16.86V19.6H14.58V10.62L13.15 19.6H10.91L9.39 10.62V19.6Z" />
+</vector>

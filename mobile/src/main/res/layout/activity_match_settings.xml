@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Impostazioni (G-4, revisione dei menu passo 3b). Quattro gruppi tonali per argomento, nell'ordine in
-    cui si usano: Squadre, Regole, Padel Elite, App (lingua e alto contrasto, che non sono della partita).
-    Dentro, righe separate da una linea sottile rientrata al bordo del testo. Niente card, niente ombre.
-    Il colore della squadra e' un cerchio del colore scelto accanto al nome, non piu' un'icona in un
-    quadrato colorato: si tocca e apre la tavolozza; per TalkBack resta "Colore squadra 1".
+    Impostazioni. Quattro gruppi per argomento, nell'ordine in cui si usano: Squadre, Regole, Padel Elite, App. Il
+    titolo sta sopra il gruppo; dentro, righe separate da una linea sottile. Il colore di una squadra e' il suo
+    cartellino col numero; l'aspetto si sceglie guardandolo, coi fogli di ogni tema.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -21,11 +19,11 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="@dimen/space_16">
 
         <!-- Squadre: nome e colore, una riga per squadra. -->
-        <com.google.android.material.card.MaterialCardView style="@style/Widget.App.Group" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <TextView style="@style/Widget.App.TitoloDelGruppo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="0dp" android:layout_marginEnd="0dp" android:layout_marginTop="0dp" android:text="@string/settings_teams_title" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.App.Group" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_8">
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="@dimen/space_16" android:paddingTop="@dimen/space_16" android:text="@string/settings_teams_title" android:textAppearance="@style/TextAppearance.App.RowTitle" android:textColor="@color/text_secondary" android:accessibilityHeading="true" />
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="@dimen/space_16" android:paddingVertical="@dimen/space_12">
 
@@ -34,7 +32,7 @@
                         <com.google.android.material.textfield.TextInputEditText android:id="@+id/team1NameEdittext" android:maxLength="@integer/team_name_max" android:layout_width="match_parent" android:layout_height="wrap_content" />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <com.google.android.material.button.MaterialButton android:id="@+id/team1ColorButton" style="@style/Widget.App.Button.Secondary" android:layout_width="@dimen/control_touch" android:layout_height="@dimen/control_touch" android:layout_marginStart="@dimen/space_8" android:contentDescription="@string/btn_team_1_color" android:insetTop="0dp" android:insetBottom="0dp" android:paddingHorizontal="0dp" app:shapeAppearance="@style/ShapeAppearance.App.Swatch" />
+                    <TextView android:id="@+id/team1ColorButton" style="@style/Widget.App.Cartellino.Colore" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="@dimen/space_12" android:contentDescription="@string/btn_team_1_color" android:text="@string/side_number_1" />
                 </LinearLayout>
 
                 <View style="@style/Widget.App.RowDivider" android:layout_width="match_parent" android:layout_height="@dimen/border_width" android:layout_marginStart="@dimen/space_16" />
@@ -46,18 +44,18 @@
                         <com.google.android.material.textfield.TextInputEditText android:id="@+id/team2NameEdittext" android:maxLength="@integer/team_name_max" android:layout_width="match_parent" android:layout_height="wrap_content" />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <com.google.android.material.button.MaterialButton android:id="@+id/team2ColorButton" style="@style/Widget.App.Button.Secondary" android:layout_width="@dimen/control_touch" android:layout_height="@dimen/control_touch" android:layout_marginStart="@dimen/space_8" android:contentDescription="@string/btn_team_2_color" android:insetTop="0dp" android:insetBottom="0dp" android:paddingHorizontal="0dp" app:shapeAppearance="@style/ShapeAppearance.App.Swatch" />
+                    <TextView android:id="@+id/team2ColorButton" style="@style/Widget.App.Cartellino.Colore" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="@dimen/space_12" android:contentDescription="@string/btn_team_2_color" android:text="@string/side_number_2" />
                 </LinearLayout>
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Regole: sport (con le regole che il motore applica), regola del 40-40 e timer del portiere dove ci sono. -->
-        <com.google.android.material.card.MaterialCardView style="@style/Widget.App.Group" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_24">
+        <TextView style="@style/Widget.App.TitoloDelGruppo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="0dp" android:layout_marginEnd="0dp" android:text="@string/settings_match_title" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.App.Group" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_8">
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="@dimen/space_16" android:paddingTop="@dimen/space_16" android:text="@string/settings_match_title" android:textAppearance="@style/TextAppearance.App.RowTitle" android:textColor="@color/text_secondary" android:accessibilityHeading="true" />
 
                 <LinearLayout android:id="@+id/sportRow" style="@style/Widget.App.Pressable" android:layout_width="match_parent" android:layout_height="wrap_content" android:clickable="true" android:focusable="true" android:foreground="@drawable/bg_focus_ring" android:gravity="center_vertical" android:minHeight="@dimen/control_touch" android:orientation="horizontal" android:paddingHorizontal="@dimen/space_16" android:paddingVertical="@dimen/space_12">
 
@@ -120,11 +118,11 @@
             che porta alla sua schermata (passo 4): senza accesso "Accedi a Padel Elite" e "Non collegato", con accesso il
             gruppo per l'invio, l'account e il gruppo scelto. Esci sta nella schermata di Padel Elite.
         -->
-        <com.google.android.material.card.MaterialCardView android:id="@+id/padelEliteCard" style="@style/Widget.App.Group" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_24" android:visibility="gone">
+        <TextView android:id="@+id/padelEliteTitle" android:visibility="gone" style="@style/Widget.App.TitoloDelGruppo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="0dp" android:layout_marginEnd="0dp" android:text="@string/padel_elite_title" />
+
+        <com.google.android.material.card.MaterialCardView android:id="@+id/padelEliteCard" style="@style/Widget.App.Group" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_8" android:visibility="gone">
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="@dimen/space_16" android:paddingTop="@dimen/space_16" android:text="@string/padel_elite_title" android:textAppearance="@style/TextAppearance.App.RowTitle" android:textColor="@color/text_secondary" android:accessibilityHeading="true" />
 
                 <LinearLayout android:id="@+id/padelEliteRow" style="@style/Widget.App.Pressable" android:layout_width="match_parent" android:layout_height="wrap_content" android:clickable="true" android:focusable="true" android:foreground="@drawable/bg_focus_ring" android:gravity="center_vertical" android:minHeight="@dimen/control_touch" android:orientation="horizontal" android:paddingHorizontal="@dimen/space_16" android:paddingVertical="@dimen/space_12">
 
@@ -142,19 +140,42 @@
         </com.google.android.material.card.MaterialCardView>
 
         <!-- App: cio' che vale per tutta l'app e non per la partita. La lingua, poi l'alto contrasto (G-10): titolo, perche', interruttore. -->
-        <com.google.android.material.card.MaterialCardView style="@style/Widget.App.Group" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_24">
+        <TextView style="@style/Widget.App.TitoloDelGruppo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="0dp" android:layout_marginEnd="0dp" android:text="@string/settings_app_title" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.App.Group" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_8">
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
 
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="@dimen/space_16" android:paddingTop="@dimen/space_16" android:text="@string/settings_app_title" android:textAppearance="@style/TextAppearance.App.RowTitle" android:textColor="@color/text_secondary" android:accessibilityHeading="true" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="@dimen/space_16">
 
-                <LinearLayout android:id="@+id/appearanceRow" style="@style/Widget.App.Pressable" android:layout_width="match_parent" android:layout_height="wrap_content" android:clickable="true" android:focusable="true" android:foreground="@drawable/bg_focus_ring" android:gravity="center_vertical" android:minHeight="@dimen/control_touch" android:orientation="horizontal" android:paddingHorizontal="@dimen/space_16" android:paddingVertical="@dimen/space_12">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/appearance_title" android:textAppearance="@style/TextAppearance.App.RowTitle" />
 
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/appearance_title" android:textAppearance="@style/TextAppearance.App.RowTitle" />
+                    <!-- Con l'alto contrasto acceso la scelta resta sospesa: lo dice questa riga. -->
+                    <TextView android:id="@+id/appearanceValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_4" android:textAppearance="@style/TextAppearance.App.Caption" android:visibility="gone" />
 
-                    <TextView android:id="@+id/appearanceValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="@dimen/space_12" android:textAppearance="@style/TextAppearance.App.Caption" />
+                    <LinearLayout android:id="@+id/appearanceRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_12" android:baselineAligned="false" android:orientation="horizontal">
 
-                    <ImageView android:layout_width="@dimen/icon_standard" android:layout_height="@dimen/icon_standard" android:layout_marginStart="@dimen/space_8" android:importantForAccessibility="no" android:src="@drawable/ic_chevron_right" app:tint="@color/text_secondary" />
+                        <LinearLayout android:id="@+id/appearance_light" style="@style/Widget.App.Scelta" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+
+                            <it.vantaggi.scoreboardessential.cartelli.FogliInMostra android:layout_width="match_parent" android:layout_height="64dp" android:background="@drawable/fondo_gioco_in_mostra" />
+
+                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_8" android:gravity="center" android:text="@string/appearance_light" android:textAppearance="@style/TextAppearance.App.Mattonella" />
+                        </LinearLayout>
+
+                        <LinearLayout android:id="@+id/appearance_dark" style="@style/Widget.App.Scelta" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="@dimen/space_8" android:orientation="vertical">
+
+                            <it.vantaggi.scoreboardessential.cartelli.FogliInMostra android:layout_width="match_parent" android:layout_height="64dp" android:background="@drawable/fondo_gioco_in_mostra" />
+
+                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_8" android:gravity="center" android:text="@string/appearance_dark" android:textAppearance="@style/TextAppearance.App.Mattonella" />
+                        </LinearLayout>
+
+                        <LinearLayout android:id="@+id/appearance_system" style="@style/Widget.App.Scelta" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="@dimen/space_8" android:orientation="vertical">
+
+                            <it.vantaggi.scoreboardessential.cartelli.FogliInMostra android:layout_width="match_parent" android:layout_height="64dp" android:background="@drawable/fondo_gioco_in_mostra" />
+
+                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_8" android:gravity="center" android:text="@string/appearance_system" android:textAppearance="@style/TextAppearance.App.Mattonella" />
+                        </LinearLayout>
+                    </LinearLayout>
                 </LinearLayout>
 
                 <View style="@style/Widget.App.RowDivider" android:layout_width="match_parent" android:layout_height="@dimen/border_width" android:layout_marginStart="@dimen/space_16" />

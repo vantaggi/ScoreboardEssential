@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Un posto della prossima partita: il turno di battuta, grande, e il nome. Si tocca per scambiarlo con un altro. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.App.Pressable"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/fondo_posto"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="@drawable/bg_focus_ring"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/space_8"
+    android:paddingTop="@dimen/space_4"
+    android:paddingBottom="@dimen/space_8">
+
+    <TextView
+        android:id="@+id/posto_turno"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:importantForAccessibility="no"
+        android:includeFontPadding="false"
+        android:textAppearance="@style/TextAppearance.App.Titolo.DiFoglio"
+        tools:text="1" />
+
+    <it.vantaggi.scoreboardessential.ui.TestoCheSiStringe
+        android:id="@+id/posto_nome"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:importantForAccessibility="no"
+        android:maxLines="2"
+        android:textAppearance="@style/TextAppearance.App.RowTitle"
+        app:minimo="14dp"
+        tools:text="Rosa" />
+</LinearLayout>

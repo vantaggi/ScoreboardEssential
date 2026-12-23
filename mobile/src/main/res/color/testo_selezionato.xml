@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Il testo selezionato in un campo: un velo dell'inchiostro, non il viola di Material. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="@dimen/velo_di_inchiostro" android:color="?attr/colorTextPrimary" />
+</selector>

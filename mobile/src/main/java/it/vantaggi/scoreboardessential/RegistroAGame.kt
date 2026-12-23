@@ -63,11 +63,21 @@ internal fun registroAGame(
                     type = MatchEventType.GAME,
                     engineIndex = game.lastLogIndex,
                     game = game,
+                    dopo = game.gamesAfter[0] to game.gamesAfter[1],
                 ),
         )
     }
     // sortedBy e' stabile: a parita' di chiave resta l'ordine di inserimento, cioe' il cronologico.
     return dellaPartita.sortedBy { it.first }.map { it.second }.asReversed()
 }
+
+/**
+ * Le righe del calcio che cambiano il punteggio (i gol e le correzioni) col risultato subito dopo di loro. [punteggi]
+ * e' un punteggio per ogni evento del motore, nel suo ordine.
+ */
+internal fun conIlRisultato(
+    registro: List<MatchEvent>,
+    punteggi: List<Pair<Int, Int>>,
+): List<MatchEvent> = registro.map { riga -> riga.engineIndex?.let(punteggi::getOrNull)?.let { riga.copy(dopo = it) } ?: riga }
 
 private const val MEZZO = 0.5

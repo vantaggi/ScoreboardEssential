@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Riga selezionata di un gruppo (state-selected): superficie rialzata. Da sola non basta: la selezione ha
-    sempre un secondo segno (la spunta lime e il nome a peso 600), perche' il tono dista poco dal gruppo.
+    sempre un secondo segno (la spunta e il nome a peso 600), perche' il tono dista poco dal gruppo.
 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_selected="true">

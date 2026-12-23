@@ -1,5 +1,4 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">Scoreboard Essential</string>
 
     <!-- Il gesto lungo cambia significato con lo sport: nel calcio toglie un punto a quella
          squadra, negli sport a set annulla l'ultima azione qualunque lato l'abbia segnata. -->
@@ -69,7 +68,7 @@
     <string name="wear_keeper_change">CHANGE</string>
     <string name="wear_sport">Sport</string>
     <string name="wear_sport_title">Sport</string>
-    <!-- Il segno davanti si legge anche senza il colore: in uso e' ciano, ma la spunta dice la stessa cosa. -->
+    <!-- Il segno davanti si legge anche senza il colore: la riga in uso e' piena d'inchiostro, e la spunta dice la stessa cosa. -->
     <string name="wear_sport_current">in use</string>
     <string name="wear_sport_locked">Match in progress</string>
     <string name="wear_match_over">Match over</string>

@@ -6,7 +6,8 @@
 
     <string name="serata_next_title">Partita %1$d</string>
     <string name="serata_next_reason">Spareggio: si rigioca la partita %1$d, la più combattuta (%2$d-%3$d in game).</string>
-    <string name="serata_pair_title">Coppia %1$d</string>
+    <string name="serata_pair_1">Coppia 1</string>
+    <string name="serata_pair_2">Coppia 2</string>
     <string name="serata_seat_description">Coppia %1$d, turno di battuta %2$d: %3$s</string>
     <string name="serata_seats_hint">Il numero dice chi batte: 1 e 3 sono la coppia 1, 2 e 4 la coppia 2. Tocca due nomi per scambiarli. Le partite dopo seguono questo ordine.</string>
     <string name="serata_rotate">Ruota le coppie</string>
@@ -48,7 +49,6 @@
     <string name="serata_close_message">Le partite già giocate restano nello storico.</string>
 
     <!-- Foglio PARTITA e dialogo di fine partita. -->
-    <string name="serata_sheet_title">Serata</string>
     <string name="serata_sheet_none">Nessuna serata. Coppie che cambiano a ogni partita.</string>
     <plurals name="serata_sheet_summary">
         <item quantity="one">%1$d presente, %2$d giocate</item>

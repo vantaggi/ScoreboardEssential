@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Looper
 import android.os.SystemClock
@@ -229,8 +228,8 @@ class MainActivityTest {
         viewModel.setTeamColor(2, 0xFFFFD600.toInt())
         idle()
 
-        assertEquals(0xFF4F4FA7.toInt(), (binding.team1Stripe.background as ColorDrawable).color)
-        assertEquals(0xFFFFD600.toInt(), (binding.team2Stripe.background as ColorDrawable).color)
+        assertEquals(0xFF4F4FA7.toInt(), (binding.team1Stripe.background as BarraDiSquadra).colore)
+        assertEquals(0xFFFFD600.toInt(), (binding.team2Stripe.background as BarraDiSquadra).colore)
         assertEquals(colore(R.color.text_on_watch), binding.team1Score.currentTextColor)
         assertEquals(colore(R.color.text_on_watch), binding.team2Score.currentTextColor)
     }
