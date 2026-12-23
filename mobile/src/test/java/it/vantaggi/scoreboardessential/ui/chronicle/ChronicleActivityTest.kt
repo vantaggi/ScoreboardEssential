@@ -10,6 +10,7 @@ import android.widget.TableRow
 import android.widget.TextView
 import androidx.room.Room
 import com.google.android.material.card.MaterialCardView
+import it.vantaggi.scoreboardessential.FunzioniExtra
 import it.vantaggi.scoreboardessential.R
 import it.vantaggi.scoreboardessential.core.LoggedEvent
 import it.vantaggi.scoreboardessential.core.MatchLogCodec
@@ -163,6 +164,33 @@ class ChronicleActivityTest {
             .map { activity.findViewById<TextView>(it) }
             .filter { it.visibility == View.VISIBLE }
             .map { it.text.toString() }
+
+    /**
+     * La prima versione di Google Play: restano tabellone, game e tempi. Rosso se una sezione delle funzioni extra
+     * ricompare o se la riga in fondo parla del servizio, che li' non c'e'.
+     */
+    @Test
+    fun `senza funzioni extra la Cronaca e' tabellone, game e tempi`() {
+        val sides = (1..6).flatMap { game(1) }
+        FunzioniExtra.attive = false
+        try {
+            val completa = apri(salva(sides, serveOrder = "1,3,2,4", stepMs = 30_000L))
+            val visibili =
+                listOf(
+                    R.id.section_scoreboard,
+                    R.id.section_momentum,
+                    R.id.section_games,
+                    R.id.section_serve,
+                    R.id.section_times,
+                    R.id.section_moments,
+                ).filter { visibile(completa, it) }
+            assertEquals(listOf(R.id.section_scoreboard, R.id.section_games, R.id.section_times), visibili)
+
+            assertEquals(emptyList<String>(), nonRegistrati(apri(salva(sides, serveOrder = "", stepMs = 30_000L))))
+        } finally {
+            FunzioniExtra.attive = true
+        }
+    }
 
     /**
      * La richiesta del brief: senza ordine di servizio e senza tempi la Cronaca lo dice, invece

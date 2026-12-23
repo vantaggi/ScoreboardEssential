@@ -3047,3 +3047,15 @@ Richiesta di Cioti dopo la prima partita dal vivo: il nome di chi batte compariv
 - **Conflitti.** (1) Lo slot dei pallini sul telefono diventa GONE a partita in corso, contro la regola degli slot fissi: succede solo quando il nome sono le sigle, che non cambia dopo il primo punto (le rose si bloccano), e cambia solo la posizione orizzontale del nome dentro la riga, non l'altezza; il + non si sposta. (2) Sul telefono `TestoCheSiStringe` misura il nome col peso 500: la sigla in 600 e' un poco piu' larga, a 360dp con carattere grande il nome puo' stringersi un passo prima.
 - **Pattern vietati (10-review).** Nessun valore scritto a mano (misura a zero, geometria a zero su sette forme), nessun testo nuovo a schermo, nessun movimento nuovo, il lime solo per chi batte.
 - **Non visto a schermo.** Catture Robolectric delle bozze; il codice finale e' provato da test JVM e Robolectric. Da guardare sul polso e sul telefono: le sigle con le rose vere della serata, il cambio a fine game, l'ambient.
+
+### La prima versione per Google Play (23 dicembre 2026)
+
+Cioti ha scelto di pubblicare l'app senza Padel Elite e, per la 1.0, solo con le funzioni gratis. Nella build di ogni giorno cambia una cosa sola, la riga dell'informativa; il resto vale con `-Pplay`.
+
+- **Piano (UI Constitution).** *Gerarchia:* invariata. *Layout:* in fondo al gruppo App delle Impostazioni, sotto l'alto contrasto, la riga "Informativa sulla privacy"; con `-Pplay` nel foglio Partita spariscono il gruppo Serata e la riga Statistiche con la sua linea, e nella Cronaca restano tabellone, game e tempi. *Componenti riusati:* la riga di Lingua e Aspetto (`Widget.App.Pressable`, `bg_focus_ring`, `control_touch`, `RowTitle`), `Widget.App.RowDivider`, l'icona `ic_open_in_new` (concetto "Apre fuori dall'app", tabella G-3), la Snackbar. *Stati:* normale, premuto, a fuoco; senza browser un messaggio dice che ne serve uno. *Movimento:* nessuno nuovo. *Accessibilita':* il testo e' il nome della riga, l'icona e' decorativa. *Schermo stretto e 200%:* il testo ha il peso della riga e va a capo, l'icona tiene la sua misura.
+- **Un punto solo.** `FunzioniExtra.attive`: chi mostra Serata, Statistiche, PDF, file della partita o le tre sezioni della Cronaca chiede li'. Quando arrivera' lo sblocco a pagamento cambia solo quella risposta.
+- **Condividi.** Senza funzioni extra resta un modo solo, il messaggio: si apre subito, senza una scelta fra una voce.
+- **Niente promesse a schermo.** Le funzioni spente non lasciano un posto vuoto ne' un lucchetto, e la riga in fondo alla Cronaca non dice che il servizio non e' stato registrato.
+- **Conflitti:** nessuno. **Componenti e token nuovi:** nessuno.
+- **Pattern vietati (10-review).** Nessun valore scritto a mano (misura a zero), nessuna emoji, nessun secondo primario.
+- **Non visto a schermo.** Provato con Robolectric; da guardare sul telefono la riga nuova nei tre temi e col testo al 200%, e la versione `-Pplay`.
