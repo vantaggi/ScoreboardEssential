@@ -27,7 +27,7 @@
     <attr name="colorStatusInfoSubtle" format="color" />
     <attr name="colorStatePressed" format="color" />
     <attr name="colorFocusRing" format="color" />
-    <!-- L'accento: lime sul nero, un verde oliva scuro sul chiaro (il lime su bianco fa 1,3:1). -->
+    <!-- L'accento, l'inchiostro: bianco sullo scuro, quasi nero sul chiaro. -->
     <attr name="colorAccentDefault" format="color" />
     <!-- Il fondo e l'inchiostro del gioco: nero e bianco nel tema scuro, bianco e quasi nero nel chiaro. -->
     <attr name="colorBackgroundWatch" format="color" />

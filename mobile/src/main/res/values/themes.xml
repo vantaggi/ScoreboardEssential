@@ -50,10 +50,9 @@
         <item name="bordoDelFoglio">0dp</item>
         <item name="temaDelGioco">@style/ThemeOverlay.App.Gioco</item>
         <!--
-            Colori di Padel Elite (DESIGN.md, pista "Coerenza con Padel Elite", G-0). Il lime e' l'unico
-            accento: sopra il lime il testo e' il fondo #0D0D0F (14,9:1), mai il bianco (1,3:1). Il ciano
-            della dashboard vive solo nei grafici e non ha un ruolo qui: un secondo accento nel contorno
-            sarebbe un'invenzione dell'app.
+            L'accento e' l'inchiostro (DESIGN.md, "I cartelli"): bianco sullo scuro, quasi nero sul chiaro, col testo
+            del fondo sopra. Il colore pieno appartiene alle due squadre: un comando colorato sembrerebbe di una
+            delle due.
         -->
         <item name="colorPrimary">?attr/colorAccentDefault</item>
         <item name="colorOnPrimary">?attr/colorOnAccent</item>
@@ -68,8 +67,8 @@
         <item name="colorOnSurfaceVariant">?attr/colorTextSecondary</item>
         <!--
             Niente tinta di elevazione (G-3). Material 3 mescola colorPrimary nelle superfici sollevate
-            (dialoghi, fogli, card): con il lime il fondo del dialogo diventava verde oliva invece di
-            background-elevated (#1E1E22). Le superfici si alzano di tono coi token, mai di tinta; lo
+            (dialoghi, fogli, card): un fondo mescolato con l'accento non sarebbe piu'
+            background-elevated. Le superfici si alzano di tono coi token, mai di tinta; lo
             ripetono gli overlay dei dialoghi, che hanno il loro tema.
         -->
         <item name="elevationOverlayEnabled">false</item>

@@ -221,7 +221,13 @@ class ReportPdfG8Test {
         val giocatore = vista.findViewById<LinearLayout>(R.id.pdf_team1_players_list).getChildAt(0) as TextView
         assertEquals(400, giocatore.paint.typeface.weight)
         assertEquals(inter(400, giocatore).measureText("Giocatore Uno 3"), larghezza(giocatore, "Giocatore Uno 3"), 0.5f)
-        val anton = Paint().apply { typeface = ResourcesCompat.getFont(base, SharedR.font.anton); textSize = 100f; fontFeatureSettings = "tnum" }
+        val anton =
+            Paint().apply {
+                typeface = ResourcesCompat.getFont(base, SharedR.font.anton)
+                textSize = 100f
+                fontFeatureSettings =
+                    "tnum"
+            }
         for (id in listOf(R.id.pdf_title, R.id.pdf_team1_name, R.id.pdf_team2_players_title)) {
             assertEquals(anton.measureText("Rossi"), larghezza(vista.findViewById(id), "Rossi"), 0.5f)
         }
@@ -264,7 +270,10 @@ class ReportPdfG8Test {
         val vista = pagina(partita(colore1 = bluNotte, colore2 = giallo))
 
         assertEquals(bluNotte to giallo, fogli(vista))
-        for (tipo in listOf(R.id.pdf_team1_players_title to R.id.pdf_team2_players_title, R.id.pdf_team1_scorers_title to R.id.pdf_team2_scorers_title)) {
+        for (tipo in listOf(
+            R.id.pdf_team1_players_title to R.id.pdf_team2_players_title,
+            R.id.pdf_team1_scorers_title to R.id.pdf_team2_scorers_title,
+        )) {
             assertEquals(bluNotte to false, barra(vista, tipo.first).let { it.colore to it.spezzata })
             assertEquals(giallo to true, barra(vista, tipo.second).let { it.colore to it.spezzata })
         }
@@ -365,7 +374,15 @@ class ReportPdfG8Test {
     @Test
     fun `il tabellino elenca i marcatori attribuiti e non compare dove non si attribuisce`() {
         val conMarcatori = pagina()
-        fun righe(id: Int) = conMarcatori.findViewById<LinearLayout>(id).let { l -> (0 until l.childCount).map { i -> testi(l.getChildAt(i)).map { it.text.toString() } } }
+
+        fun righe(id: Int) =
+            conMarcatori.findViewById<LinearLayout>(id).let { l ->
+                (0 until l.childCount).map { i ->
+                    testi(l.getChildAt(i)).map {
+                        it.text.toString()
+                    }
+                }
+            }
         assertEquals(listOf(listOf("Giocatore Uno 3", "2")), righe(R.id.pdf_team1_scorers_list))
         assertEquals(listOf(listOf("Giocatore Due 5", "1")), righe(R.id.pdf_team2_scorers_list))
 

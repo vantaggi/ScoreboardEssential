@@ -5,6 +5,8 @@ import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
+import android.widget.TextView
+import it.vantaggi.scoreboardessential.R
 
 /**
  * La barra col colore di una squadra davanti a una riga (Cronaca): piena per il lato 1, spezzata in due per il
@@ -53,4 +55,12 @@ class BarraDiSquadra(
 
     @Deprecated("Lo chiede Drawable", ReplaceWith("PixelFormat.TRANSLUCENT"))
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+}
+
+/** Il nome di una squadra con la sua barra davanti: il colore sta nella barra, il testo resta inchiostro. */
+fun TextView.conLaBarra(barra: BarraDiSquadra) {
+    barra.setBounds(0, 0, resources.getDimensionPixelSize(R.dimen.space_4), resources.getDimensionPixelSize(R.dimen.space_24))
+    compoundDrawablePadding = resources.getDimensionPixelSize(R.dimen.space_8)
+    // Non la versione "relative": su una vista non ancora attaccata (il PDF) non disegna niente.
+    setCompoundDrawables(barra, null, null, null)
 }

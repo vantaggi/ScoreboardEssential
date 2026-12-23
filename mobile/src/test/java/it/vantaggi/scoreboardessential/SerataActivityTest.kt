@@ -118,7 +118,11 @@ class SerataActivityTest {
         // I nomi stanno sui due fogli, nell'ordine della prossima partita: nessuno vuoto e nessuno due volte.
         val nomi =
             listOf(R.id.serata_posto0, R.id.serata_posto1, R.id.serata_posto2, R.id.serata_posto3).map {
-                attivita.findViewById<View>(it).findViewById<TextView>(R.id.posto_nome).text.toString()
+                attivita
+                    .findViewById<View>(it)
+                    .findViewById<TextView>(R.id.posto_nome)
+                    .text
+                    .toString()
             }
         assertEquals(setOf("A", "B", "C", "D"), nomi.toSet())
         assertEquals(
@@ -130,7 +134,7 @@ class SerataActivityTest {
         assertEquals(View.GONE, attivita.findViewById<View>(R.id.serata_bench_empty).visibility)
         val avvio = attivita.findViewById<MaterialButton>(R.id.serata_start_button)
         assertTrue(avvio.isEnabled)
-        assertEquals("Partita 1", attivita.title.toString())
+        assertEquals("Partita 1", attivita.supportActionBar?.title?.toString())
         assertEquals(View.VISIBLE, attivita.findViewById<View>(R.id.serata_close_button).visibility)
 
         avvio.performClick()
@@ -167,7 +171,7 @@ class SerataActivityTest {
         val attivita = apri().get()
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals("Partita 4", attivita.title.toString())
+        assertEquals("Partita 4", attivita.supportActionBar?.title?.toString())
         val motivo = attivita.findViewById<TextView>(R.id.serata_next_reason)
         assertEquals(View.VISIBLE, motivo.visibility)
         assertEquals("Spareggio: si rigioca la partita 2, la più combattuta (6-5 in game).", motivo.text.toString())

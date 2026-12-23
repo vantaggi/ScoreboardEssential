@@ -85,7 +85,7 @@ class FoglioPrimaLaPartitaTest {
     }
 
     @Test
-    fun `fine partita e' l'unico primario e sta sopra i posti dell'app`() {
+    fun `fine partita e' l'unico primario e sta in fondo, dopo i posti dell'app`() {
         val foglio = gonfiaIlFoglio()
         val azioni = foglio.findViewById<ViewGroup>(R.id.scoreboard_details)
         val ordine = (0 until azioni.childCount).map { azioni.getChildAt(it).id }
@@ -93,7 +93,8 @@ class FoglioPrimaLaPartitaTest {
         val fine = ordine.indexOf(R.id.reset_scores_button)
         val gruppo = ordine.indexOf(R.id.app_places_card)
         assertTrue("Fine partita non e' fra le azioni", fine >= 0)
-        assertTrue("i posti dell'app devono stare sotto Fine partita", gruppo > fine)
+        assertTrue("i posti dell'app devono stare sopra Fine partita", gruppo in 0 until fine)
+        assertEquals("Fine partita e' l'ultima voce", ordine.lastIndex, fine)
         // Il primario e' uno solo in tutto il foglio.
         val primari = mutableListOf<Int>()
         val pieno = foglio.findViewById<MaterialButton>(R.id.reset_scores_button).backgroundTintList?.defaultColor

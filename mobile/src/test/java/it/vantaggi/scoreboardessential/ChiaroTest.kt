@@ -127,7 +127,7 @@ class ChiaroTest {
     // --- L'overlay cambia i ruoli, e solo quando c'e' ---
 
     @Test
-    fun `senza l'overlay il tema e' quello scuro di sempre, lime e nero puro`() {
+    fun `senza l'overlay il tema e' quello scuro, col gioco su nero puro`() {
         val s = scuro()
         assertEquals(s.getColor(R.color.accent_default_standard), s.getColor(R.color.accent_default))
         assertEquals(0xFF000000.toInt(), s.getColor(R.color.background_watch))
@@ -161,11 +161,11 @@ class ChiaroTest {
                 R.color.state_pressed,
                 R.color.focus_ring,
                 R.color.accent_default,
-                R.color.background_watch,
-                R.color.text_on_watch,
             )
         val uguali = ruoli.filter { s.getColor(it) == c.getColor(it) }.map(nomi)
         assertEquals("ruoli rimasti scuri nel tema chiaro", emptyList<String>(), uguali)
+        // Il campo di gioco invece e' nero con le cifre bianche in ogni tema.
+        listOf(R.color.background_watch, R.color.text_on_watch).forEach { assertEquals(nomi(it), s.getColor(it), c.getColor(it)) }
     }
 
     @Test
@@ -178,9 +178,9 @@ class ChiaroTest {
     // --- La scelta dell'aspetto ---
 
     @Test
-    fun `di base l'app e' scura, come e' sempre stata`() {
-        assertEquals(ScelteAspetto.SCURO, Aspetto.scelta(app))
-        assertFalse(Aspetto.chiaro(app))
+    fun `di base l'app e' chiara, coi cartelli pieni`() {
+        assertEquals(ScelteAspetto.CHIARO, Aspetto.scelta(app))
+        assertTrue(Aspetto.chiaro(app))
     }
 
     @Test
@@ -209,13 +209,13 @@ class ChiaroTest {
     }
 
     @Test
-    fun `un valore salvato che non si conosce vale scuro`() {
+    fun `un valore salvato che non si conosce vale quello di partenza`() {
         app.applicationContext
             .getSharedPreferences("user_preferences", Context.MODE_PRIVATE)
             .edit()
             .putString("appearance", "sepia")
             .commit()
-        assertEquals(ScelteAspetto.SCURO, Aspetto.scelta(app))
+        assertEquals(ScelteAspetto.CHIARO, Aspetto.scelta(app))
     }
 
     /** Un contesto con la modalita' notte del sistema [notte] o giorno, come la vedrebbe un'activity. */

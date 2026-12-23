@@ -12,8 +12,8 @@ import it.vantaggi.scoreboardessential.database.Role
 /**
  * I chip dei ruoli di un giocatore: la sigla (POR, DC...) con il nome intero per TalkBack, solo bordo
  * e testo come ogni badge. Un giocatore senza ruoli non ha chip: e' il nome e basta.
+ * [inchiostro]: su un foglio colorato il ruolo e' solo testo e contorno, nell'inchiostro del foglio.
  */
-/** [inchiostro]: su un foglio colorato il ruolo e' solo testo e contorno, nell'inchiostro del foglio. */
 fun ChipGroup.setRoles(
     roles: List<Role>,
     @ColorInt inchiostro: Int? = null,

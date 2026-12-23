@@ -1,6 +1,5 @@
 package it.vantaggi.scoreboardessential
 
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import android.content.Context
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
@@ -8,6 +7,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
@@ -48,23 +48,21 @@ class GiocatoriEStatisticheDelContornoTest {
 
     private fun giocatore(nome: String) = PlayerWithRoles(Player(playerName = nome, appearances = 3, goals = 2), emptyList())
 
-    // Prima il podio era una card rosa piena con testo nero; ora e' una riga come le altre e solo i gol sono lime.
+    // Il primo si riconosce dal posto e dal numero, non da un colore: la riga e' come le altre.
     @Test
-    fun `il primo della classifica ha i gol in lime e il resto e' una riga normale`() {
+    fun `il primo della classifica e' una riga come le altre, coi gol grandi`() {
         val vista = LayoutInflater.from(tema).inflate(R.layout.item_player_stat, FrameLayout(tema), false)
         val riga = StatisticsAdapter.ViewHolder(vista)
         riga.bind(PlayerStatsDTO(playerId = 1, playerName = "Mario", goals = 12, appearances = 15, winRate = 0.6f), 0)
 
-        val lime = base.getColor(R.color.accent_default_standard)
-        assertEquals(lime, vista.findViewById<TextView>(R.id.text_goals).currentTextColor)
-        // Lime su superficie e nome in testo primario: tutti e due leggibili sul fondo del gruppo.
+        val inchiostro = base.getColor(R.color.text_primary)
+        assertEquals(inchiostro, vista.findViewById<TextView>(R.id.text_goals).currentTextColor)
         val fondoDelGruppo = base.getColor(R.color.background_surface)
-        leggibile("gol del primo", lime, fondoDelGruppo)
+        leggibile("gol del primo", inchiostro, fondoDelGruppo)
         leggibile("nome", vista.findViewById<TextView>(R.id.text_player_name).currentTextColor, fondoDelGruppo)
-        assertEquals("12 goals", vista.findViewById<TextView>(R.id.text_goals).text.toString())
+        assertEquals("12", vista.findViewById<TextView>(R.id.text_goals).text.toString())
     }
 
-    // Falsificazione: dal secondo in poi il lime non c'e' (se fosse su tutte le righe non direbbe piu' niente).
     @Test
     fun `fuori dal primo posto i gol sono in testo primario`() {
         val vista = LayoutInflater.from(tema).inflate(R.layout.item_player_stat, FrameLayout(tema), false)
@@ -83,7 +81,7 @@ class GiocatoriEStatisticheDelContornoTest {
     }
 
     // Una riga dei giocatori e' il nome, il valore che conta e, nel calcio, i ruoli: niente avatar
-    // colorato. Dal passo 6b le partite e i gol stanno sotto il nome invece che dietro un'icona muta.
+    // colorato. Le partite sono il numero grande in testa, i gol stanno sotto il nome.
     @Test
     fun `la riga dei giocatori ha nome, partite e gol e ruoli nel calcio`() {
         val vista = LayoutInflater.from(tema).inflate(R.layout.item_player_management, FrameLayout(tema), false)
@@ -93,7 +91,9 @@ class GiocatoriEStatisticheDelContornoTest {
         )
 
         assertEquals("Mario Rossi", vista.findViewById<TextView>(R.id.player_name).text.toString())
-        assertEquals("3 matches · 2 goals", vista.findViewById<TextView>(R.id.player_value).text.toString())
+        assertEquals("3", vista.findViewById<TextView>(R.id.player_matches).text.toString())
+        assertEquals("3 matches", vista.findViewById<TextView>(R.id.player_matches).contentDescription.toString())
+        assertEquals("2 goals", vista.findViewById<TextView>(R.id.player_value).text.toString())
         val ruoli = vista.findViewById<ChipGroup>(R.id.player_roles_group)
         assertEquals(1, ruoli.childCount)
         assertEquals("GK", (ruoli.getChildAt(0) as Chip).text.toString())
@@ -110,7 +110,8 @@ class GiocatoriEStatisticheDelContornoTest {
             contaIGol = false,
         )
 
-        assertEquals("1 match", vista.findViewById<TextView>(R.id.player_value).text.toString())
+        assertEquals("1 match", vista.findViewById<TextView>(R.id.player_matches).contentDescription.toString())
+        assertEquals(View.GONE, vista.findViewById<View>(R.id.player_value).visibility)
         val ruoli = vista.findViewById<ChipGroup>(R.id.player_roles_group)
         assertEquals(0, ruoli.childCount)
         assertEquals(View.GONE, ruoli.visibility)

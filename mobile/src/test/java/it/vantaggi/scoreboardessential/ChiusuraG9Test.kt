@@ -152,7 +152,7 @@ class ChiusuraG9Test {
         assertTrue("il conto che corre non e' testo primario: $corsa", corsa.contains("R.color.text_primary"))
         assertFalse("il lime non e' di chi corre: $corsa", funzione.contains("accent_default_standard"))
         // Il fermo resta secondario e la scadenza resta l'allarme: tre stati, tre segni.
-        assertTrue(funzione.contains("else -> ContextCompat.getColor(this, R.color.text_secondary)"))
+        assertTrue(funzione.contains("else -> ContextCompat.getColor(foglio1.context, R.color.text_secondary)"))
         assertTrue(funzione.contains("scaduto -> nero"))
         // Falsificazione: la riga di prima.
         assertFalse("inCorso -> ContextCompat.getColor(this, R.color.accent_default_standard)".contains("R.color.text_primary"))

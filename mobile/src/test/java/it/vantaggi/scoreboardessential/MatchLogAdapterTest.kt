@@ -145,7 +145,17 @@ class MatchLogAdapterTest {
     ): View {
         adapter.submitList(
             listOf(
-                MatchEvent("", "Game 5", team = game.winner, player = nome, type = MatchEventType.GAME, engineIndex = 17, game = game, dopo = game.gamesAfter[0] to game.gamesAfter[1]),
+                MatchEvent(
+                    "",
+                    "Game 5",
+                    team = game.winner,
+                    player = nome,
+                    type = MatchEventType.GAME,
+                    engineIndex = 17,
+                    game = game,
+                    dopo =
+                        game.gamesAfter[0] to game.gamesAfter[1],
+                ),
             ),
         )
         val holder = adapter.onCreateViewHolder(FrameLayout(context), adapter.getItemViewType(0))

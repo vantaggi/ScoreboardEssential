@@ -16,6 +16,7 @@ import androidx.core.content.FileProvider
 import it.vantaggi.scoreboardessential.R
 import it.vantaggi.scoreboardessential.cartelli.Cartelli
 import it.vantaggi.scoreboardessential.cartelli.FogliInMostra
+import it.vantaggi.scoreboardessential.cartelli.conLaBarra
 import it.vantaggi.scoreboardessential.domain.models.MatchEvent
 import it.vantaggi.scoreboardessential.domain.models.MatchEventType
 import it.vantaggi.scoreboardessential.domain.models.MatchReportData
@@ -200,7 +201,12 @@ object MatchReportUtils {
         listOfNotNull(
             data.sportId?.let { sportLabel(context, it) },
             data.startedAt?.let {
-                DateFormat.getDateTimeInstance(DateFormat.LONG, DateFormat.SHORT, context.resources.configuration.locales[0]).format(Date(it))
+                DateFormat
+                    .getDateTimeInstance(
+                        DateFormat.LONG,
+                        DateFormat.SHORT,
+                        context.resources.configuration.locales[0],
+                    ).format(Date(it))
             },
             data.elapsedMillis?.let { ChronicleText.duration(context.resources, it) },
         ).joinToString(" · ")
@@ -246,9 +252,7 @@ object MatchReportUtils {
             titoli.forEach { id ->
                 view.findViewById<TextView>(id).apply {
                     text = nome
-                    val barra = cartelli.barra(colore, numero)
-                    barra.setBounds(0, 0, resources.getDimensionPixelSize(R.dimen.space_4), resources.getDimensionPixelSize(R.dimen.space_24))
-                    setCompoundDrawables(barra, null, null, null)
+                    conLaBarra(cartelli.barra(colore, numero))
                 }
             }
         }

@@ -16,7 +16,7 @@
             android:id="@+id/tavolozza"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="18dp"
+            android:layout_marginHorizontal="@dimen/space_16"
             android:layout_marginTop="@dimen/space_16" />
 
         <com.google.android.material.button.MaterialButton

@@ -34,7 +34,12 @@ class MarchioTest {
 
     @Test
     fun `le due versioni portano gli stessi file`() {
-        fun file(versione: String) = File(marchio, "$versione/res").walk().filter { it.isFile }.map { it.relativeTo(File(marchio, versione)).path }.toSortedSet()
+        fun file(versione: String) =
+            File(marchio, "$versione/res")
+                .walk()
+                .filter { it.isFile }
+                .map { it.relativeTo(File(marchio, versione)).path }
+                .toSortedSet()
         assertEquals(file("pubblica"), file("personale"))
     }
 
@@ -46,7 +51,15 @@ class MarchioTest {
 
     @Test
     fun `i colori dell'icona non seguono il tema, che il launcher non ha`() {
-        val citati = File(marchio, ".").walk().filter { it.extension == "xml" }.flatMap { Regex("@color/(\\w+)").findAll(it.readText()).map { m -> m.groupValues[1] } }.toSet()
+        val citati =
+            File(marchio, ".")
+                .walk()
+                .filter { it.extension == "xml" }
+                .flatMap {
+                    Regex("@color/(\\w+)").findAll(it.readText()).map { m ->
+                        m.groupValues[1]
+                    }
+                }.toSet()
         assertTrue("citati: $citati", citati.isNotEmpty() && citati.all { it.startsWith("icona_") })
     }
 
@@ -74,5 +87,6 @@ class MarchioTest {
         assertTrue("area $area: la cifra non e' bucata", area in 600.0..1600.0)
     }
 
-    private fun nomeIn(versione: String) = Regex("name=\"app_name\"[^>]*>([^<]+)<").find(File(marchio, "$versione/res/values/nome.xml").readText())!!.groupValues[1]
+    private fun nomeIn(versione: String) =
+        Regex("name=\"app_name\"[^>]*>([^<]+)<").find(File(marchio, "$versione/res/values/nome.xml").readText())!!.groupValues[1]
 }

@@ -67,7 +67,8 @@ class SelectScorerDialogFragment : DialogFragment() {
         recyclerView.adapter = scorerAdapter
         recyclerView.layoutManager = LinearLayoutManager(context)
         view.findViewById<View>(R.id.scorer_skip).setOnClickListener { dismiss() }
-        view.findViewById<View>(R.id.scorer_team_band).background = Cartelli(view.context).testata(requireArguments().getInt(ARG_COLOR), teamId)
+        view.findViewById<View>(R.id.scorer_team_band).background =
+            Cartelli(view.context).testata(requireArguments().getInt(ARG_COLOR), teamId)
         loadPlayers()
 
         return MaterialAlertDialogBuilder(requireContext())

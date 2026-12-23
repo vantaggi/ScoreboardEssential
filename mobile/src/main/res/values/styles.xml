@@ -56,7 +56,7 @@
         <item name="android:stateListAnimator">?attr/pressFeedback</item>
     </style>
 
-    <!-- Testuale: solo testo, nel colore del testo primario (il lime e' del primario). -->
+    <!-- Testuale: solo testo, nel colore del testo primario (il pieno d'inchiostro e' del primario). -->
     <style name="Widget.App.Button.Text" parent="Widget.Material3.Button.TextButton">
         <item name="android:textAppearance">@style/TextAppearance.App.Button</item>
         <item name="shapeAppearance">@style/ShapeAppearance.App.Control</item>
@@ -204,7 +204,7 @@
 
     <!--
         CARD: solo per un elemento indipendente (spostabile, selezionabile, sollevato). Raggio 14, bordo,
-        nessuna ombra; selezionata prende il bordo lime. Pressione condivisa.
+        nessuna ombra; selezionata prende il bordo d'inchiostro. Pressione condivisa.
     -->
     <style name="Widget.App.Card" parent="Widget.Material3.CardView.Filled">
         <item name="cardBackgroundColor">@color/background_elevated</item>
@@ -217,7 +217,7 @@
         <item name="android:stateListAnimator">?attr/pressFeedback</item>
     </style>
 
-    <!-- CAMPO DI TESTO: fondo, bordo a 3:1, fuoco lime di 2dp, errore sotto il campo (col testo in colore errore). -->
+    <!-- CAMPO DI TESTO: fondo, bordo a 3:1, fuoco d'inchiostro di 2dp, errore sotto il campo (col testo in colore errore). -->
     <style name="Widget.App.TextInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
         <item name="shapeAppearance">@style/ShapeAppearance.App.Control</item>
         <item name="boxBackgroundColor">@color/background_surface</item>
@@ -246,7 +246,7 @@
     </style>
 
     <!--
-        CHIP e BADGE: solo bordo e testo, raggio 6dp. Il chip selezionato prende bordo e testo lime e il
+        CHIP e BADGE: solo bordo e testo, raggio 6dp. Il chip selezionato diventa pieno d'inchiostro e prende il
         segno di spunta (secondo segno). Il badge (il ruolo di un giocatore) e' lo stesso chip, non
         selezionabile: view_role_chip.
     -->
@@ -266,7 +266,7 @@
     <!--
         BARRA, LINEA DELLE RIGHE, SCHEDE (G-4). La barra prende il fondo della pagina (nessun riquadro) e
         il titolo e' nel carattere dei cartelli. La linea fra le righe di un gruppo e' border-subtle di 1dp: il
-        layout la rientra fino al bordo del testo (marginStart). Le schede hanno un solo indicatore lime
+        layout la rientra fino al bordo del testo (marginStart). Le schede hanno un solo indicatore d'inchiostro
         e il peso 600 sulla scheda scelta (secondo segno oltre al colore).
     -->
     <style name="Widget.App.Toolbar" parent="Widget.Material3.Toolbar">
@@ -301,7 +301,7 @@
         <item name="tabMinWidth">@dimen/control_touch</item>
     </style>
 
-    <!-- INTERRUTTORI E CASELLE: selezione col lime e un secondo segno (la spunta). -->
+    <!-- INTERRUTTORI E CASELLE: selezione con l'inchiostro e un secondo segno (la spunta). -->
     <style name="Widget.App.CheckBox" parent="Widget.Material3.CompoundButton.CheckBox">
         <item name="buttonTint">@color/selection_tint</item>
         <item name="android:textColor">@color/text_primary</item>

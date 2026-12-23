@@ -54,11 +54,11 @@ import it.vantaggi.scoreboardessential.ui.EmptyStateView
 import it.vantaggi.scoreboardessential.ui.aggiungiMattonella
 import it.vantaggi.scoreboardessential.utils.MatchExportUtils
 import it.vantaggi.scoreboardessential.utils.enableEdgeToEdgeConAspetto
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
 import it.vantaggi.scoreboardessential.shared.R as SharedR
 
 /**
@@ -277,7 +277,10 @@ class ChronicleActivity : AppCompatActivity() {
                 // Il numero pieno e' di chi ha vinto quel set; nel set in corso sono pieni tutti e due.
                 val setLost = i < s.sets.size && games[side - 1] < games[2 - side]
                 row.addView(
-                    digits(setScore(games[side - 1], tieBreak?.get(side - 1)), if (setLost) R.color.text_secondary else R.color.text_primary),
+                    digits(
+                        setScore(games[side - 1], tieBreak?.get(side - 1)),
+                        if (setLost) R.color.text_secondary else R.color.text_primary,
+                    ),
                 )
             }
             table.addView(row, TableLayout.LayoutParams(MATCH, WRAP).apply { topMargin = if (side == 1) 0 else dimen(R.dimen.space_8) })

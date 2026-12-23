@@ -35,7 +35,7 @@ fun mostraLeCoppie(
             val riga = radice.findViewById<View>(slotId(squadra, posto))
             val testo = radice.findViewById<TextView>(slotNomeId(squadra, posto))
             testo.text = nome ?: vuoto
-                        riga.contentDescription = contesto.getString(R.string.pair_slot_description, nomeSquadra, posto, nome ?: vuoto)
+            riga.contentDescription = contesto.getString(R.string.pair_slot_description, nomeSquadra, posto, nome ?: vuoto)
         }
         // Scambiare ha senso solo con due giocatori, e solo a registro vuoto.
         val acceso = !partitaIniziata && rosa.size >= 2

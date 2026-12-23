@@ -59,7 +59,12 @@ class SchedaGiocatoreActivity : AppCompatActivity() {
                 title = giocatore.player.playerName
                 supportActionBar?.setDisplayShowTitleEnabled(false)
                 findViewById<TextView>(R.id.sheet_name).text = giocatore.player.playerName
-                val ruoli = giocatore.roles.takeIf { blocchi.any { it.gol != null } }.orEmpty().joinToString(", ") { RoleUtils.nome(this@SchedaGiocatoreActivity, it.name) }
+                val ruoli =
+                    giocatore.roles
+                        .takeIf {
+                            blocchi.any { it.gol != null }
+                        }.orEmpty()
+                        .joinToString(", ") { RoleUtils.nome(this@SchedaGiocatoreActivity, it.name) }
                 findViewById<TextView>(R.id.sheet_roles).apply {
                     text = ruoli
                     visibility = if (ruoli.isEmpty()) View.GONE else View.VISIBLE

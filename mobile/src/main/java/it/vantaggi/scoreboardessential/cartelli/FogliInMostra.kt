@@ -9,8 +9,8 @@ import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.res.ResourcesCompat
 import it.vantaggi.scoreboardessential.R
-import it.vantaggi.scoreboardessential.shared.R as SharedR
 import kotlin.math.min
+import it.vantaggi.scoreboardessential.shared.R as SharedR
 
 /**
  * Due fogli in mostra: il segno dell'app dove non si gioca (benvenuto, scelta dello sport, scelta del tema, storico
@@ -73,7 +73,11 @@ class FogliInMostra
             colore: Int = context.getColor(if (lato == 1) R.color.team_side_1 else R.color.team_side_2),
         ): Faccia {
             val scala = if (conAnelli) 1f else SCALA_IN_PICCOLO
-            return Faccia(cartelli.foglioAppeso(colore, lato, appeso = conAnelli, scala = scala), cifra, cartelli.inchiostroDellaCifra(colore))
+            return Faccia(
+                cartelli.foglioAppeso(colore, lato, appeso = conAnelli, scala = scala),
+                cifra,
+                cartelli.inchiostroDellaCifra(colore),
+            )
         }
 
         override fun onDraw(canvas: Canvas) {
@@ -91,7 +95,11 @@ class FogliInMostra
             val altezza = height - alto
             pennello.textSize = PROVA
             val piuLarga = facce.maxOf { pennello.measureText(it.cifra) }
-            val misura = min(altezza * (if (conNome) ALTEZZA_SOTTO_IL_NOME else ALTEZZA_DELLA_CIFRA), PROVA * largo * LARGHEZZA_DELLA_CIFRA / piuLarga)
+            val misura =
+                min(
+                    altezza * (if (conNome) ALTEZZA_SOTTO_IL_NOME else ALTEZZA_DELLA_CIFRA),
+                    PROVA * largo * LARGHEZZA_DELLA_CIFRA / piuLarga,
+                )
             facce.forEachIndexed { indice, faccia ->
                 val sinistra = margine + indice * (largo + stacco)
                 faccia.foglio.setBounds(sinistra.toInt(), alto.toInt(), (sinistra + largo).toInt(), height)

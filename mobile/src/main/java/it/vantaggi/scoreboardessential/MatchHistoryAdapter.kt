@@ -27,10 +27,10 @@ import it.vantaggi.scoreboardessential.ui.MatchHistoryUiState
 import it.vantaggi.scoreboardessential.ui.RigaDelloStorico
 import it.vantaggi.scoreboardessential.ui.chronicle.ChronicleText
 import java.text.SimpleDateFormat
-import it.vantaggi.scoreboardessential.shared.R as SharedR
 import java.time.LocalDate
 import java.util.Date
 import java.util.Locale
+import it.vantaggi.scoreboardessential.shared.R as SharedR
 
 class MatchHistoryAdapter(
     private val onDeleteClicked: (MatchWithTeams) -> Unit,
@@ -223,7 +223,8 @@ class MatchHistoryAdapter(
 
 /** Il nome di chi ha vinto e' a 600 e in testo primario, quello di chi ha perso a 400 e in secondario. */
 private fun TextView.vintoOPerso(vinto: Boolean) {
-    typeface = Typeface.create(ResourcesCompat.getFont(context, SharedR.font.inter), if (vinto) PESO_DI_CHI_VINCE else PESO_DI_CHI_PERDE, false)
+    typeface =
+        Typeface.create(ResourcesCompat.getFont(context, SharedR.font.inter), if (vinto) PESO_DI_CHI_VINCE else PESO_DI_CHI_PERDE, false)
     setTextColor(context.getColor(if (vinto) R.color.text_primary else R.color.text_secondary))
 }
 

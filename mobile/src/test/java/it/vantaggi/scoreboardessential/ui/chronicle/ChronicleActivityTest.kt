@@ -330,10 +330,25 @@ class ChronicleActivityTest {
     private fun testiDellaCronaca(activity: ChronicleActivity): List<TextView> =
         tutteLeViste(activity.findViewById(R.id.chronicle_sections)).filterIsInstance<TextView>()
 
-    /** Cifre tabulari: il testo con un numero ha `tnum`, cosi' i numeri stanno in fila. */
+    /** Le cifre dei cartelli: larghe come quelle del file di Anton, e di nessun altro carattere. */
+    private fun inAnton(vista: TextView): Boolean {
+        fun larghezza(carattere: android.graphics.Typeface?) =
+            android.graphics
+                .Paint()
+                .apply {
+                    textSize = 100f
+                    typeface = carattere
+                }.measureText("0123456789")
+        val anton =
+            androidx.core.content.res.ResourcesCompat
+                .getFont(vista.context, it.vantaggi.scoreboardessential.shared.R.font.anton)
+        return kotlin.math.abs(larghezza(vista.typeface) - larghezza(anton)) < 0.5f
+    }
+
+    /** Il testo in Inter con un numero ha `tnum`, cosi' i numeri stanno in fila; le cifre dei cartelli sono in Anton. */
     private fun cifreNonTabulari(testi: List<TextView>): List<String> =
         testi
-            .filter { v -> v.text.any { it.isDigit() } && v.fontFeatureSettings?.contains("tnum") != true }
+            .filter { v -> v.text.any { it.isDigit() } && v.fontFeatureSettings?.contains("tnum") != true && !inAnton(v) }
             .map { it.text.toString() }
 
     /** Nessun maiuscolo forzato e nessun colore fuori dai due livelli di testo. */
@@ -354,11 +369,15 @@ class ChronicleActivityTest {
     }
 
     private fun cartelliniDei(activity: ChronicleActivity): List<View> =
-        tutteLeViste(activity.findViewById(R.id.section_games)).filter { it.findViewById<View?>(R.id.game_punteggio) != null && it.background is FondoDelFoglio }
+        tutteLeViste(activity.findViewById(R.id.section_games)).filter {
+            it.findViewById<View?>(R.id.game_punteggio) != null &&
+                it.background is FondoDelFoglio
+        }
 
     private fun graficoDi(activity: ChronicleActivity): MomentumView =
         tutteLeViste(activity.findViewById(R.id.section_momentum)).filterIsInstance<MomentumView>().single()
 
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test
     fun `i numeri della Cronaca sono tabulari e il testo e' sui due livelli senza maiuscolo`() {
         val cronaca = apri(tieBreakDiRossi())
@@ -366,7 +385,11 @@ class ChronicleActivityTest {
 
         assertTrue("pochi testi: ${testi.size}", testi.size > 40)
         assertEquals(emptyList<String>(), cifreNonTabulari(testi))
-        assertEquals(emptyList<String>(), testiFuoriRegola(testi, cronaca))
+        // Nei cartellini dei game il testo e' nell'inchiostro del foglio (nero o bianco), fuori nei due livelli.
+        val neiCartellini = cartelliniDei(cronaca).flatMap { tutteLeViste(it) }.filterIsInstance<TextView>()
+        assertTrue("cartellini senza testo", neiCartellini.isNotEmpty())
+        assertTrue(neiCartellini.all { !it.isAllCaps && it.currentTextColor in setOf(TeamInk.NERO, TeamInk.BIANCO) })
+        assertEquals(emptyList<String>(), testiFuoriRegola(testi - neiCartellini.toSet(), cronaca))
         // Falsificazione: un testo con un numero senza `tnum`, o col grigio di prima, o in maiuscolo, viene trovato.
         val storto =
             TextView(cronaca).apply {

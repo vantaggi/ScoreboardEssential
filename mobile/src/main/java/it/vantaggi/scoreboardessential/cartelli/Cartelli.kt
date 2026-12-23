@@ -212,9 +212,22 @@ class Cartelli(
         squadra: Int,
         lato: Int,
     ): FondoDelFoglio {
-        val segno = Fascia(misura(R.dimen.cartellino_fascia_dal_basso), misura(R.dimen.cartellino_fascia), TeamInk.on(squadra), dalBasso = true)
+        val segno =
+            Fascia(misura(R.dimen.cartellino_fascia_dal_basso), misura(R.dimen.cartellino_fascia), TeamInk.on(squadra), dalBasso = true)
         val (colore, spessore) = contornoSullaPagina(squadra)
-        return FondoDelFoglio(squadra, if (lato == 2) listOf(segno) else emptyList(), raggioInAlto = misura(R.dimen.radius_overlay), contorno = colore, spessoreDelContorno = spessore)
+        return FondoDelFoglio(
+            squadra,
+            if (lato ==
+                2
+            ) {
+                listOf(segno)
+            } else {
+                emptyList()
+            },
+            raggioInAlto = misura(R.dimen.radius_overlay),
+            contorno = colore,
+            spessoreDelContorno = spessore,
+        )
     }
 
     /** Il cartellino di chi non ha vinto, o di chi non e' ancora successo niente: neutro. */

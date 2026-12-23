@@ -8,7 +8,7 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.android.material.shape.MaterialShapeDrawable
+import it.vantaggi.scoreboardessential.cartelli.FondoDelFoglio
 import it.vantaggi.scoreboardessential.core.LoggedEvent
 import it.vantaggi.scoreboardessential.core.MatchLogCodec
 import it.vantaggi.scoreboardessential.core.ScoringEvent
@@ -20,11 +20,13 @@ import it.vantaggi.scoreboardessential.database.Team
 import it.vantaggi.scoreboardessential.ui.MatchHistoryUiState
 import it.vantaggi.scoreboardessential.ui.RigaDeiSet
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * La cronologia: i colori con cui si e' giocato, chi ha vinto, sport e durata, la riga dei set.
@@ -81,38 +83,38 @@ class StoricoDelContornoTest {
         id: Int,
     ) = vista.findViewById<TextView>(id)
 
-    // Prima i nomi erano sempre giallo e verde: Team.color veniva ignorato.
+    // Prima i nomi erano sempre giallo e verde: Team.color veniva ignorato. Ora il colore sta nel cartellino.
     @Test
-    fun `le etichette portano il colore con cui si e' giocato e l'inchiostro giusto`() {
+    fun `il cartellino di chi ha vinto e' pieno del colore con cui si e' giocato, l'altro e' neutro`() {
         val (_, vista) = scheda(partita(SportRegistry.PADEL, 6 to 4))
-
-        val blu = testo(vista, R.id.team1_name_textview)
-        val gialla = testo(vista, R.id.team2_name_textview)
-        assertEquals(bluNotte, (blu.background as MaterialShapeDrawable).fillColor?.defaultColor)
-        assertEquals(giallo, (gialla.background as MaterialShapeDrawable).fillColor?.defaultColor)
+        val blu = testo(vista, R.id.team1_score_textview)
+        assertEquals(bluNotte, (blu.background as FondoDelFoglio).corpo)
         assertEquals(TeamInk.BIANCO, blu.currentTextColor)
-        assertEquals(TeamInk.NERO, gialla.currentTextColor)
-        // Un blu notte sulla card grigia senza bordo sarebbe una macchia: 1,26:1.
-        assertTrue((blu.background as MaterialShapeDrawable).strokeWidth > 0f)
+        assertNotEquals(giallo, (testo(vista, R.id.team2_score_textview).background as FondoDelFoglio).corpo)
+
+        val (_, gialli) = scheda(partita(SportRegistry.PADEL, 4 to 6))
+        val giallo2 = testo(gialli, R.id.team2_score_textview)
+        assertEquals(giallo, (giallo2.background as FondoDelFoglio).corpo)
+        assertEquals(TeamInk.NERO, giallo2.currentTextColor)
     }
 
-    // Chi ha vinto si legge senza il colore: testo primario il vincitore, secondario lo sconfitto.
+    // Chi ha vinto si legge senza il colore: testo primario e peso 600 il vincitore, secondario lo sconfitto.
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test
-    fun `il vincitore e' chiaro e lo sconfitto e' grigio`() {
+    fun `il nome di chi vince e' piu' forte di quello di chi perde`() {
         val chiaro = base.getColor(R.color.text_primary)
         val grigio = base.getColor(R.color.text_secondary)
 
-        val (_, vince1) = scheda(partita(SportRegistry.FOOTBALL, 3 to 1))
-        assertEquals(chiaro, testo(vince1, R.id.team1_score_textview).currentTextColor)
-        assertEquals(grigio, testo(vince1, R.id.team2_score_textview).currentTextColor)
-
-        val (_, vince2) = scheda(partita(SportRegistry.FOOTBALL, 0 to 2))
-        assertEquals(grigio, testo(vince2, R.id.team1_score_textview).currentTextColor)
-        assertEquals(chiaro, testo(vince2, R.id.team2_score_textview).currentTextColor)
-
-        val (_, pari) = scheda(partita(SportRegistry.FOOTBALL, 2 to 2))
-        assertEquals(chiaro, testo(pari, R.id.team1_score_textview).currentTextColor)
-        assertEquals(chiaro, testo(pari, R.id.team2_score_textview).currentTextColor)
+        fun nomi(punti: Pair<Int, Int>) =
+            scheda(partita(SportRegistry.FOOTBALL, punti)).second.let { v ->
+                listOf(R.id.team1_name_textview, R.id.team2_name_textview).map { testo(v, it) }.map {
+                    it.currentTextColor to
+                        (it.typeface.weight >= 600)
+                }
+            }
+        assertEquals(listOf(chiaro to true, grigio to false), nomi(3 to 1))
+        assertEquals(listOf(grigio to false, chiaro to true), nomi(0 to 2))
+        assertEquals("nel pari nessuno e' lo sconfitto", 1, nomi(2 to 2).toSet().size)
     }
 
     // Un 6-4 di padel, un 2-1 di tennis e un 2-1 di calcio erano indistinguibili. Dal passo 5b la data

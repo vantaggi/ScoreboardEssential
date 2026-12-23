@@ -57,11 +57,11 @@ class AccessibilitaDelTelefonoTest {
         assertEquals(0, riga.resources.getIdentifier("stats_button", "id", riga.context.packageName))
     }
 
-    // Il FAB per aggiungere un giocatore non aveva etichetta: TalkBack diceva solo "pulsante".
+    // Il comando per aggiungere un giocatore non aveva etichetta: TalkBack diceva solo "pulsante". Ora la parola e' scritta.
     @Test
-    fun `il FAB dei giocatori ha la sua etichetta`() {
+    fun `il comando per aggiungere un giocatore ha la sua parola`() {
         val schermo = gonfia(R.layout.activity_players_management)
-        val fab = schermo.findViewById<View>(R.id.add_player_fab)
-        assertEquals("Aggiungi giocatore", fab.contentDescription?.toString())
+        val fab = schermo.findViewById<TextView>(R.id.add_player_fab)
+        assertEquals("Aggiungi giocatore", (fab.contentDescription ?: fab.text).toString())
     }
 }

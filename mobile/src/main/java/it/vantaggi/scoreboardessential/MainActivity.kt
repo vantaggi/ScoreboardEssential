@@ -20,15 +20,12 @@ import android.text.style.TypefaceSpan
 import android.util.Log
 import android.util.TypedValue
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.animation.AnimationUtils
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
-import it.vantaggi.scoreboardessential.cartelli.AnelliView
-import androidx.core.view.children
-import androidx.core.graphics.ColorUtils
-import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -38,8 +35,10 @@ import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.children
 import androidx.core.view.doOnNextLayout
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.lifecycleScope
@@ -52,7 +51,9 @@ import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.snackbar.Snackbar
+import it.vantaggi.scoreboardessential.cartelli.AnelliView
 import it.vantaggi.scoreboardessential.cartelli.Cartelli
+import it.vantaggi.scoreboardessential.cartelli.conLaBarra
 import it.vantaggi.scoreboardessential.core.ClockMode
 import it.vantaggi.scoreboardessential.core.DettaglioDelLato
 import it.vantaggi.scoreboardessential.core.EtichettaSquadra
@@ -96,7 +97,6 @@ import it.vantaggi.scoreboardessential.utils.MatchReportUtils
 import it.vantaggi.scoreboardessential.utils.MovimentoRidotto
 import it.vantaggi.scoreboardessential.utils.TimeUtils
 import it.vantaggi.scoreboardessential.utils.enableEdgeToEdgeConAspetto
-import it.vantaggi.scoreboardessential.utils.etichettaConBarretta
 import it.vantaggi.scoreboardessential.views.FormationView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -487,7 +487,7 @@ class MainActivity :
         // A fine game, per qualche secondo, le sigle di chi serve adesso al posto dei pallini.
         viewModel.fineGame.observe(this) {
             val display = viewModel.scoreDisplay.value ?: return@observe
-            // Se il nome della coppia sono le sue sigle, chi batte e' gia' in lime li' dentro.
+            // Se il nome della coppia sono le sue sigle, chi batte e' gia' segnato li' dentro.
             val nome = if (display.servingSide == 2) viewModel.team2Name.value else viewModel.team1Name.value
             if (sigleNelNome(display.servingSide ?: return@observe, nome.orEmpty(), rose()) != null) return@observe
             val sigla = siglaDiChiServe(display, rose()[0], rose()[1]) ?: return@observe
@@ -524,7 +524,7 @@ class MainActivity :
         viewModel.team1Color.observe(this) { color ->
             aggiornaZona(1, color)
             dipingiLaRosa(findViewById(R.id.team1_roster_sheet), team1RosterAdapter, 1, color)
-            team1FormationLabel.etichettaConBarretta(color)
+            team1FormationLabel.conLaBarra(Cartelli(this).barra(color, 1))
             matchLogAdapter.team1Color = color
             matchLogAdapter.notifyDataSetChanged()
         }
@@ -532,7 +532,7 @@ class MainActivity :
         viewModel.team2Color.observe(this) { color ->
             aggiornaZona(2, color)
             dipingiLaRosa(findViewById(R.id.team2_roster_sheet), team2RosterAdapter, 2, color)
-            team2FormationLabel.etichettaConBarretta(color)
+            team2FormationLabel.conLaBarra(Cartelli(this).barra(color, 2))
             matchLogAdapter.team2Color = color
             matchLogAdapter.notifyDataSetChanged()
         }
@@ -596,7 +596,12 @@ class MainActivity :
         viewModel.registroDelFoglio.observe(this) { righe ->
             matchLogAdapter.submitList(righe)
             // Vuoto dove non si attribuisce il marcatore: le righe non hanno un giocatore.
-            val gol = righe.filter { it.type == MatchEventType.SCORE }.mapNotNull { it.playerId }.groupingBy { it }.eachCount()
+            val gol =
+                righe
+                    .filter { it.type == MatchEventType.SCORE }
+                    .mapNotNull { it.playerId }
+                    .groupingBy { it }
+                    .eachCount()
             team1RosterAdapter.gol = gol
             team2RosterAdapter.gol = gol
         }
@@ -2001,7 +2006,7 @@ class MainActivity :
                     snackbarSopraLaStriscia(getString(messaggio), Snackbar.LENGTH_LONG).show()
                 }.setNegativeButton(getString(R.string.continue_action), null)
                 .show()
-        // Un solo primario nel dialogo: SALVA e' lime, SCARTA e CONTINUA sono testo primario (la parola dice il resto).
+        // Un solo primario nel dialogo: SALVA e' pieno, SCARTA e CONTINUA sono testo primario (la parola dice il resto).
         dialogo.getButton(DialogInterface.BUTTON_NEUTRAL).setTextColor(ContextCompat.getColor(this, R.color.text_primary))
         dialogo.getButton(DialogInterface.BUTTON_NEGATIVE).setTextColor(ContextCompat.getColor(this, R.color.text_primary))
     }
@@ -2014,8 +2019,7 @@ class MainActivity :
     /**
      * Il valore dello slot del portiere. Lo slot e' sempre in barra nel calcio (lo decide
      * applyCapabilities): prima la riga spariva a 0 e sotto tutto saltava proprio alla scadenza.
-     * Fermo o a 00:00 e' grigio (testo secondario), in corso e' testo primario: il lime marca solo chi serve
-     * (G-9: la stessa scelta del polso, dove il conto che corre e' testo primario).
+     * Fermo o a 00:00 e' grigio (testo secondario), in corso e' testo primario: la stessa scelta del polso.
      */
     private fun updateKeeperTimerTextView(timeInMillis: Long) {
         val inCorso = timeInMillis > 0 && viewModel.isKeeperTimerRunning.value == true
