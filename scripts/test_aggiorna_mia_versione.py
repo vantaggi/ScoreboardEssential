@@ -33,6 +33,24 @@ elif "getprop" in a:
     print("nosdcard,watch" if a[1].startswith("192") else "phone")
 elif "exec-out" in a:
     sys.stdout.buffer.write((qui / "dati.tar").read_bytes())
+elif "exec-in" in a or "rm" in a:
+    import io, tarfile
+    def leggi(f):
+        with tarfile.open(fileobj=io.BytesIO(f)) as t:
+            return {{m.name.removeprefix("./"): t.extractfile(m).read() for m in t if m.isfile()}}
+    try:
+        file = leggi((qui / "dati.tar").read_bytes())
+    except tarfile.TarError:
+        file = {{}}
+    if "rm" in a:
+        file = {{n: c for n, c in file.items() if n not in a}}
+    elif not (qui / "non-scrive").exists():
+        file.update(leggi(sys.stdin.buffer.read()))
+    with tarfile.open(qui / "dati.tar", "w") as t:
+        for n, c in file.items():
+            m = tarfile.TarInfo("./" + n)
+            m.size = len(c)
+            t.addfile(m, io.BytesIO(c))
 elif "install" in a and (qui / "rifiuta").exists():
     print("Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE]", file=sys.stderr)
     sys.exit(1)
@@ -66,9 +84,9 @@ class AggiornaMiaVersioneTest(unittest.TestCase):
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text("{}")
 
-    def dati(self, versione):
+    def dati(self, versione, app="app"):
         """Come sul telefono: le due partite stanno solo nel -wal, perche' la connessione resta aperta."""
-        cartella = self.radice / "app/databases"
+        cartella = self.radice / app / "databases"
         cartella.mkdir(parents=True)
         db = sqlite3.connect(cartella / "match_database")
         self.addCleanup(db.close)
@@ -79,7 +97,7 @@ class AggiornaMiaVersioneTest(unittest.TestCase):
         db.execute(f"PRAGMA user_version={versione}")
         db.commit()
         with tarfile.open(self.radice / "dati.tar", "w") as archivio:
-            archivio.add(self.radice / "app", arcname=".")
+            archivio.add(self.radice / app, arcname=".")
 
     def lancia(self, *argomenti, adesso=MERCOLEDI):
         fuori, errori = io.StringIO(), io.StringIO()
@@ -109,6 +127,11 @@ class AggiornaMiaVersioneTest(unittest.TestCase):
         self.assertFalse([c for c in self.chiamate() if "uninstall" in c or "pm clear" in c])
         copia = next(i for i, c in enumerate(self.chiamate()) if "exec-out" in c)
         self.assertLess(copia, self.chiamate().index(self.installazioni()[0]))
+
+    def test_una_copia_non_ne_sovrascrive_un_altra(self):
+        self.lancia("--solo-copia")
+        self.lancia("--solo-copia")
+        self.assertEqual(2, len(list(self.copie.glob("*.tar"))))
 
     def test_un_database_piu_vecchio_non_si_installa(self):
         (self.radice / "mobile/schemas/Db/16.json").rename(self.radice / "mobile/schemas/Db/15.json")
@@ -150,6 +173,62 @@ class AggiornaMiaVersioneTest(unittest.TestCase):
         self.assertEqual(1, esito)
         self.assertIn("INSTALL_FAILED_UPDATE_INCOMPATIBLE", errori)
         self.assertEqual(1, len(self.installazioni()))
+
+    def copia_e_svuota(self, versione_adesso=16):
+        """Una copia con due partite, e sul telefono un database vuoto con le sue preferenze."""
+        self.assertEqual(0, self.lancia("--solo-copia")[0])
+        copia = next(self.copie.glob("*.tar"))
+        db = sqlite3.connect(self.radice / "vuoto")
+        db.execute("CREATE TABLE matches (id INTEGER)")
+        db.execute(f"PRAGMA user_version={versione_adesso}")
+        db.commit()
+        db.close()
+        with tarfile.open(self.radice / "dati.tar", "w") as archivio:
+            archivio.add(self.radice / "vuoto", arcname="./databases/match_database")
+        return copia
+
+    def sul_telefono(self):
+        return aggiorna.leggi_copia((self.radice / "dati.tar").read_bytes())
+
+    def test_il_ripristino_rimette_le_partite_e_salva_quelle_di_adesso(self):
+        copia = self.copia_e_svuota(versione_adesso=17)
+        self.assertEqual((17, 0), self.sul_telefono())
+        esito, fuori, errori = self.lancia("--ripristina", str(copia), adesso=MARTEDI)
+        self.assertEqual((0, ""), (esito, errori))
+        self.assertIn("Ripristinate 2 partite", fuori)
+        self.assertEqual((16, 2), self.sul_telefono())
+        self.assertEqual({0, 2}, {aggiorna.leggi_copia(f.read_bytes())[1] for f in self.copie.glob("*.tar")})
+        self.assertEqual([], self.installazioni())
+
+    def test_un_wal_di_un_altro_database_non_resta(self):
+        copia = self.copia_e_svuota()
+        self.dati(versione=16, app="altra")
+        with tarfile.open(copia, "w") as archivio:
+            archivio.add(self.radice / "vuoto", arcname="./databases/match_database")
+        self.assertEqual(0, self.lancia("--ripristina", str(copia))[0])
+        self.assertEqual((16, 0), self.sul_telefono())
+
+    def test_una_copia_piu_nuova_dell_app_non_si_ripristina(self):
+        copia = self.copia_e_svuota(versione_adesso=15)
+        prima = (self.radice / "dati.tar").read_bytes()
+        esito, _, errori = self.lancia("--ripristina", str(copia))
+        self.assertEqual(1, esito)
+        self.assertIn("aggiorna prima l'app", errori)
+        self.assertEqual(prima, (self.radice / "dati.tar").read_bytes())
+
+    def test_si_ripristina_anche_sopra_un_database_rotto(self):
+        copia = self.copia_e_svuota()
+        (self.radice / "dati.tar").write_bytes(b"rotto")
+        self.assertEqual(0, self.lancia("--ripristina", str(copia))[0])
+        self.assertEqual((16, 2), self.sul_telefono())
+
+    def test_un_ripristino_che_non_scrive_lo_dice(self):
+        copia = self.copia_e_svuota()
+        (self.radice / "non-scrive").touch()
+        esito, fuori, errori = self.lancia("--ripristina", str(copia))
+        self.assertEqual(1, esito)
+        self.assertIn("ripristino incompleto", errori)
+        self.assertNotIn("Ripristinate", fuori)
 
 
 if __name__ == "__main__":

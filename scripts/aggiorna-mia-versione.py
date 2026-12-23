@@ -4,6 +4,7 @@
     python3 scripts/aggiorna-mia-versione.py                 trova da solo un telefono e un orologio veri
     python3 scripts/aggiorna-mia-versione.py --solo-copia    copia i dati del telefono e basta
     python3 scripts/aggiorna-mia-versione.py --telefono SERIALE --orologio SERIALE
+    python3 scripts/aggiorna-mia-versione.py --ripristina COPIA.tar    rimette sul telefono una copia
 
 Va lanciato sul PC del proprietario: li' stanno le chiavi di Padel Elite (local.properties) e la chiave
 di debug con cui l'app e' firmata. Installa sempre sopra (`adb install -r`): non disinstalla e non
@@ -13,6 +14,10 @@ Si ferma prima di installare se: e' lunedi' o martedi' (--anche-oggi lo permette
 Padel Elite, la copia dei dati non si apre, o la build ha un database piu' vecchio di quello sul
 telefono. L'ultimo caso cancellerebbe lo storico: fallbackToDestructiveMigrationOnDowngrade, in
 AppDatabase.kt. L'app viene chiusa per copiare i dati: prima va finita la partita.
+
+--ripristina sostituisce database, preferenze e file dell'app con quelli della copia, dopo aver salvato
+quelli che ci sono, e rilegge tutto per confronto. Rifiuta una copia col database piu' nuovo di quello
+dell'app, che lo cancellerebbe all'avvio; una piu' vecchia va bene, l'app la migra.
 
 Le copie vanno in ~/ScoreboardEssential-copie (o --copie CARTELLA), fuori dal repository: contengono
 nomi dei giocatori e partite.
@@ -33,6 +38,8 @@ RADICE = Path(__file__).resolve().parent.parent
 APP = "it.vantaggi.scoreboardessential"
 CHIAVI = ("PADEL_ELITE_SUPABASE_URL", "PADEL_ELITE_SUPABASE_KEY")
 DATABASE = "match_database"
+# Non no_backup: li' ci sono solo i lavori in attesa di WorkManager, legati al momento della copia.
+DA_RIPRISTINARE = ("databases/", "shared_prefs/", "files/")
 
 
 class Fermo(Exception):
@@ -100,19 +107,83 @@ def scegli(adb: str, telefono: str, orologio: str) -> tuple:
 
 def copia_dati(adb: str, telefono: str, copie: Path, adesso: datetime) -> tuple:
     """Copia i dati dell'app, prova ad aprirli e restituisce (file, versione del database, partite)."""
-    esegui([adb, "-s", telefono, "shell", "am", "force-stop", APP])
-    # exec-out non riporta l'errore del comando sul telefono: la prova e' aprire la copia.
-    dati = esegui(
-        [adb, "-s", telefono, "exec-out", "run-as", APP, "tar", "-cf", "-", "--exclude=cache", "--exclude=code_cache", "."]
-    )
+    dati = leggi_dal_telefono(adb, telefono)
     try:
         versione, partite = leggi_copia(dati)
     except (tarfile.TarError, sqlite3.Error, KeyError) as errore:
         raise Fermo(f"la copia dei dati non si apre ({errore}): non installo niente") from errore
+    return salva(dati, copie, adesso), versione, partite
+
+
+def leggi_dal_telefono(adb: str, telefono: str) -> bytes:
+    esegui([adb, "-s", telefono, "shell", "am", "force-stop", APP])
+    # exec-out non riporta l'errore del comando sul telefono: la prova e' aprire la copia.
+    return esegui(
+        [adb, "-s", telefono, "exec-out", "run-as", APP, "tar", "-cf", "-", "--exclude=cache", "--exclude=code_cache", "."]
+    )
+
+
+def salva(dati: bytes, copie: Path, adesso: datetime) -> Path:
     copie.mkdir(parents=True, exist_ok=True)
-    file = copie / f"dati-{adesso:%Y-%m-%d-%H%M%S}.tar"
+    base, n = f"dati-{adesso:%Y-%m-%d-%H%M%S}", 1
+    file = copie / f"{base}.tar"
+    while file.exists():
+        n += 1
+        file = copie / f"{base}-{n}.tar"
     file.write_bytes(dati)
-    return file, versione, partite
+    return file
+
+
+def file_della_copia(dati: bytes) -> dict:
+    """I file da ripristinare, per nome."""
+    with tarfile.open(fileobj=io.BytesIO(dati)) as archivio:
+        return {
+            m.name.removeprefix("./"): archivio.extractfile(m).read()
+            for m in archivio.getmembers()
+            if m.isfile() and m.name.removeprefix("./").startswith(DA_RIPRISTINARE)
+        }
+
+
+def ripristina(adb: str, telefono: str, copia: Path, copie: Path, adesso: datetime, radice: Path):
+    try:
+        dati = copia.read_bytes()
+        versione, partite = leggi_copia(dati)
+        attesi = file_della_copia(dati)
+    except (OSError, tarfile.TarError, sqlite3.Error, KeyError) as errore:
+        raise Fermo(f"la copia {copia} non si apre ({errore}): non tocco il telefono") from errore
+    attuali = leggi_dal_telefono(adb, telefono)
+    try:
+        limite = leggi_copia(attuali)[0]
+    except (tarfile.TarError, sqlite3.Error, KeyError):
+        # Un database rotto o mai creato e' proprio il caso in cui il ripristino serve.
+        limite = versione_della_build(radice)
+        print("I dati sul telefono non si aprono: li salvo come sono")
+    if versione > limite:
+        raise Fermo(f"la copia ha il database {versione}, l'app il {limite}: aggiorna prima l'app, o la cancellerebbe")
+    print(f"I dati di adesso sono in {salva(attuali, copie, adesso)}")
+
+    archivio = io.BytesIO()
+    with tarfile.open(fileobj=archivio, mode="w", format=tarfile.USTAR_FORMAT) as nuovo:
+        for cartella in DA_RIPRISTINARE:
+            voce = tarfile.TarInfo(cartella)
+            voce.type, voce.mode = tarfile.DIRTYPE, 0o771
+            nuovo.addfile(voce)
+        for nome, contenuto in attesi.items():
+            voce = tarfile.TarInfo(nome)
+            voce.size, voce.mode = len(contenuto), 0o660
+            nuovo.addfile(voce, io.BytesIO(contenuto))
+    # Un -wal rimasto da un altro database rovinerebbe quello ripristinato.
+    vecchi = [f"databases/{DATABASE}{coda}" for coda in ("", "-wal", "-shm")]
+    esegui([adb, "-s", telefono, "shell", "run-as", APP, "rm", "-f", *vecchi])
+    esegui([adb, "-s", telefono, "exec-in", "run-as", APP, "tar", "-xf", "-"], input=archivio.getvalue())
+    try:
+        presenti = file_della_copia(leggi_dal_telefono(adb, telefono))
+    except tarfile.TarError:
+        presenti = {}
+    diversi = [n for n, contenuto in attesi.items() if presenti.get(n) != contenuto]
+    if diversi:
+        raise Fermo(f"ripristino incompleto ({', '.join(diversi)}): non aprire l'app e riprova. Le copie sono in {copie}")
+    print(f"Ripristinate {partite} partite. Apri l'app sul telefono e controlla storico e Padel Elite.")
 
 
 def leggi_copia(dati: bytes) -> tuple:
@@ -154,19 +225,24 @@ def principale(argomenti: list, radice: Path = RADICE, adesso: datetime = None) 
     lettore.add_argument("--orologio", default="")
     lettore.add_argument("--copie", type=Path, default=Path.home() / "ScoreboardEssential-copie")
     lettore.add_argument("--solo-copia", action="store_true")
+    lettore.add_argument("--ripristina", type=Path, metavar="COPIA")
     lettore.add_argument("--anche-oggi", action="store_true")
     scelte = lettore.parse_args(argomenti)
     adesso = adesso or datetime.now()
+    solo_dati = scelte.solo_copia or scelte.ripristina
     try:
         adb = trova_adb(radice)
-        if not scelte.solo_copia:
+        if not solo_dati:
             controlla_giorno(adesso, scelte.anche_oggi)
             controlla_chiavi(radice)
         telefono, orologio = scegli(adb, scelte.telefono, scelte.orologio)
         if not telefono:
             raise Fermo("nessun telefono collegato")
-        if not orologio and not scelte.solo_copia:
+        if not orologio and not solo_dati:
             raise Fermo("nessun orologio collegato: telefono e orologio si aggiornano insieme")
+        if scelte.ripristina:
+            ripristina(adb, telefono, scelte.ripristina, scelte.copie, adesso, radice)
+            return 0
         apk = None if scelte.solo_copia else costruisci(radice)
         file, sul_telefono, partite = copia_dati(adb, telefono, scelte.copie, adesso)
         print(f"Dati copiati in {file}: {partite} partite")

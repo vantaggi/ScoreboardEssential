@@ -130,7 +130,8 @@ python3 scripts/aggiorna-mia-versione.py
 
 It copies the phone's data to `~/ScoreboardEssential-copie`, checks that the copy opens, then installs
 over the existing app. It stops first if the Padel Elite keys are missing, if the build has an older
-database than the phone, or on Mondays and Tuesdays. `--solo-copia` only copies the data.
+database than the phone, or on Mondays and Tuesdays. `--solo-copia` only copies the data;
+`--ripristina <copy>.tar` puts a copy back on the phone, saving the current data first.
 
 ### Sending a padel match to Padel Elite (optional)
 
