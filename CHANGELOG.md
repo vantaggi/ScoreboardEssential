@@ -26,6 +26,9 @@ Controllo dell'app del telefono prima di Google Play (23 dicembre 2026).
 - Nel calcio, Annulla dopo un -1 dice che si annulla la correzione e che il punteggio risale.
 - Riaperta l'app a partita in corso, i gol di prima tengono il loro minuto nel registro.
 - Il cerchio di centrocampo delle formazioni non passa piu' dietro i nomi.
+- Scorrendo il foglio Partita i testi non passano piu' sotto l'ora e le icone di sistema.
+- Cambiata la durata del portiere dopo la scadenza, telefono e orologio tornano tutti e due a fermo; a conto in corso il polso non si ferma piu'.
+- Nello Storico la durata del calcio e' il tempo del cronometro; se non e' partito non c'e' (migrazione Room 16 -> 17, additiva).
 - Le voci dei dialoghi a elenco non sembrano piu' spente. Rose, coppie e registro usano il nome della squadra.
 
 ## [1.0.0] - 2026-11-05
@@ -33,7 +36,7 @@ Controllo dell'app del telefono prima di Google Play (23 dicembre 2026).
 Prima release pubblicata, come GitHub Release (non sugli store: il rilascio su Google Play e
 Apple e' in pausa, vedi `docs/RILASCIO_STORE.md`). Raccoglie tutto il lavoro dal tag `0.0.1`
 (agosto 2025) all'ultimo main del 5 novembre 2026, compresa la voce 1.0 del 31 maggio, preparata
-ma mai uscita. Database Room alla versione 16; telefono `targetSdk 36`, orologio `targetSdk 35`.
+ma mai uscita. Database Room alla versione 17; telefono `targetSdk 36`, orologio `targetSdk 35`.
 
 ### Sport e partita
 - Tre sport: calcio, padel e tennis, con le regole in un modulo `core` condiviso.

@@ -1029,6 +1029,40 @@ class MainViewModelTest {
             }
         }
 
+    /**
+     * Visto sugli emulatori: 14 minuti nello Storico col cronometro a 03:25. Rosso se la durata del calcio torna
+     * quella fra il primo e l'ultimo gol, o se a cronometro mai partito ne compare una.
+     */
+    @Test
+    fun `la durata del calcio nello storico e' quella del cronometro`() =
+        runTest {
+            val db = databaseInMemoria()
+            try {
+                usaDao(matchDao = db.matchDao())
+                shadowOf(Looper.getMainLooper()).idle()
+                advanceUntilIdle()
+
+                @Suppress("UNCHECKED_CAST")
+                val cronometro = campo("_matchTimerValue") as androidx.lifecycle.MutableLiveData<Long>
+
+                suspend fun giocaEChiudi(tempo: Long): Match {
+                    cronometro.value = tempo
+                    viewModel.addScore(1)
+                    advanceUntilIdle()
+                    val id = db.matchDao().getActiveMatchOnce()!!.matchId
+                    assertEquals(true, viewModel.endMatch())
+                    advanceUntilIdle()
+                    return db.matchDao().getMatchById(id)!!
+                }
+                assertEquals(205_000L, durataDellaCard(giocaEChiudi(205_000L)))
+                val senza = giocaEChiudi(0L).copy(eventLog = "1|1@0,2@840000")
+                assertEquals(null, durataDellaCard(senza))
+                assertEquals("il padel resta sul registro", 840_000L, durataDellaCard(senza.copy(sportId = SportRegistry.PADEL)))
+            } finally {
+                chiudiDatabase(db)
+            }
+        }
+
     /** La durata come la legge la card dello storico per questa riga chiusa. */
     private fun durataDellaCard(match: Match): Long? {
         val squadra = Team(id = 1, name = "A", color = 0, logoUri = null)
@@ -3012,6 +3046,46 @@ class MainViewModelTest {
             verify(mockMatchTimerService).restartKeeperTimer(300_000L)
             verify(mockMatchTimerService, never()).resetKeeperTimer(any())
             assertEquals("il tocco toglie SCADUTO", false, viewModel.isKeeperTimerExpired.value)
+        }
+
+    /**
+     * Visto sugli emulatori: scaduto e poi cambiata la durata, il polso diceva "K 5:00" e il telefono CAMBIO.
+     * Rosso se CAMBIO resta, o se il service manda anche lui un messaggio.
+     */
+    @Test
+    fun `cambiare la durata a portiere scaduto riporta anche il telefono a fermo`() =
+        runTest {
+            collegaIlService()
+            advanceUntilIdle()
+            portiereScaduto.emit(Unit)
+            advanceUntilIdle()
+            assertEquals(true, viewModel.isKeeperTimerExpired.value)
+
+            viewModel.setKeeperTimer(360)
+
+            assertEquals(false, viewModel.isKeeperTimerExpired.value)
+            verify(mockMatchTimerService).resetKeeperTimer(fromRemote = true)
+        }
+
+    /** Rosso se cambiare la durata a conto in corso dice al polso "fermo" mentre il telefono continua. */
+    @Test
+    fun `cambiare la durata a portiere in corso non ferma il conto del polso`() =
+        runTest {
+            collegaIlService()
+            advanceUntilIdle()
+            portiereValore.value = 120_000L
+            portiereInCorso.value = true
+            advanceUntilIdle()
+            org.mockito.Mockito.clearInvocations(mockConnectionManager)
+
+            viewModel.setKeeperTimer(360)
+            advanceUntilIdle()
+
+            val messaggio = org.mockito.kotlin.argumentCaptor<Map<String, Any>>()
+            verify(mockConnectionManager).sendData(eq(WearConstants.PATH_KEEPER_TIMER), messaggio.capture(), any())
+            assertEquals(true, messaggio.firstValue[WearConstants.KEY_KEEPER_RUNNING])
+            assertEquals(120_000L, messaggio.firstValue[WearConstants.KEY_KEEPER_MILLIS])
+            assertEquals(360_000L, messaggio.firstValue[WearConstants.KEY_KEEPER_DURATION])
         }
 
     @Test

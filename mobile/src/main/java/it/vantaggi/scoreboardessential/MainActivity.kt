@@ -309,13 +309,14 @@ class MainActivity :
             windowInsets
         }
 
-        // Il foglio sale fin sotto la barra di stato, ma il behavior non ne sposta il contenuto:
-        // l'inset in alto diventa padding del dettaglio, cosi' titolo e CHIUDI restano leggibili.
-        val dettagli = findViewById<View>(R.id.scoreboard_details)
-        val paddingTopDettagli = dettagli.paddingTop
-        ViewCompat.setOnApplyWindowInsetsListener(dettagli) { view, windowInsets ->
+        // Il foglio sale fin sotto la barra di stato, ma il behavior non ne sposta il contenuto: l'inset in
+        // alto diventa padding del foglio e non del dettaglio, cosi' anche scorrendo i testi si fermano sotto
+        // l'ora e le icone di sistema. Lo ascolta il dettaglio perche' il listener del foglio e' del behavior,
+        // che pero' in alto lascia il padding che trova.
+        val foglio = findViewById<View>(R.id.match_sheet)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.scoreboard_details)) { _, windowInsets ->
             val bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(view.paddingLeft, paddingTopDettagli + bars.top, view.paddingRight, view.paddingBottom)
+            foglio.setPadding(foglio.paddingLeft, bars.top, foglio.paddingRight, foglio.paddingBottom)
             windowInsets
         }
 

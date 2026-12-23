@@ -9,6 +9,9 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.room.Room
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.database.AppDatabase
@@ -277,5 +280,23 @@ class PartitaASchermoTest {
 
         viewModel.subtractScore(1)
         assertEquals("Annullare la correzione? | Annulla la correzione | Tieni la correzione", titoloDelDialogo())
+    }
+
+    /** Rosso se scorrendo il foglio i testi passano sotto l'ora e le icone di sistema. */
+    @Test
+    fun `scorrendo il foglio i testi si fermano sotto la barra di stato`() {
+        val (activity, _) = partitaDiCalcio()
+        val foglio = activity.findViewById<androidx.core.widget.NestedScrollView>(R.id.match_sheet)
+        val barra = 90
+        val insets =
+            WindowInsetsCompat
+                .Builder()
+                .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, barra, 0, 0))
+                .build()
+        ViewCompat.dispatchApplyWindowInsets(activity.findViewById(R.id.main_root), insets)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals("il contenuto comincia sotto la barra", barra, foglio.paddingTop)
+        assertTrue("e ci resta anche scorrendo", foglio.clipToPadding)
     }
 }

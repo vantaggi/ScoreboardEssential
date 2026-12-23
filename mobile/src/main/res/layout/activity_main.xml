@@ -42,7 +42,7 @@
         In basso e ai lati il behavior aggiunge l'inset come padding del foglio. In alto il
         foglio puo' salire sotto la barra di stato (paddingTopSystemWindowInsets, true di
         default) ma il behavior non sposta il contenuto: e' MainActivity a spostare il contenuto
-        del foglio sotto le icone di stato, con l'inset in alto come padding di scoreboard_details.
+        del foglio sotto le icone di stato, con l'inset in alto come padding del foglio (cosi' resta anche scorrendo).
         Con false il foglio si fermerebbe sotto la barra di stato ma resterebbe alto quanto lo
         schermo, quindi il suo fondo uscirebbe dallo schermo di quell'altezza.
         shouldRemoveExpandedCorners vale true di default: senza il false qui il taglio da 12dp
