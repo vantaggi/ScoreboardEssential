@@ -32,6 +32,7 @@ import it.vantaggi.scoreboardessential.utils.LocaleHelper
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -46,7 +47,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 import java.time.Duration
-import org.junit.Assert.assertFalse
 
 /** La schermata della partita aperta davvero, com'e' nella versione pubblica: senza Padel Elite. */
 @RunWith(RobolectricTestRunner::class)

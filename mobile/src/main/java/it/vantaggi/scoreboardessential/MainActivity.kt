@@ -93,6 +93,7 @@ import it.vantaggi.scoreboardessential.ui.MatchSettingsActivity
 import it.vantaggi.scoreboardessential.ui.onboarding.OnboardingActivity
 import it.vantaggi.scoreboardessential.ui.scegliDaElenco
 import it.vantaggi.scoreboardessential.ui.statistics.StatisticsActivity
+import it.vantaggi.scoreboardessential.utils.Aspetto
 import it.vantaggi.scoreboardessential.utils.ExportBlocked
 import it.vantaggi.scoreboardessential.utils.MatchExportUtils
 import it.vantaggi.scoreboardessential.utils.MatchReportUtils
@@ -105,7 +106,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import it.vantaggi.scoreboardessential.shared.R as SharedR
-import it.vantaggi.scoreboardessential.utils.Aspetto
 
 // Quanto scurisce la colonna di gioco a foglio PARTITA aperto: nero al 60%.
 private const val SCRIM_ALPHA = 0.6f
