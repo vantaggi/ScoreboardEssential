@@ -54,22 +54,26 @@ class VetrinaDelTelefonoTest {
         return radice
     }
 
-    private fun gioca(eventi: List<ScoringEvent>) =
-        (SportRegistry.byId(SportRegistry.PADEL) as RacketRules).let { regole ->
-            val motore = MatchEngine(regole)
-            eventi.forEach { motore.apply(it) }
-            regole.display(motore.state)
-        }
+    private fun gioca(
+        eventi: List<ScoringEvent>,
+        sport: String,
+    ) = (SportRegistry.byId(sport) as RacketRules).let { regole ->
+        val motore = MatchEngine(regole)
+        eventi.forEach { motore.apply(it) }
+        regole.display(motore.state)
+    }
 
     private fun game(lato: Int) = List(4) { ScoringEvent.Point(lato) }
 
     private fun riempi(
         radice: View,
         eventi: List<ScoringEvent>,
+        sport: String = SportRegistry.PADEL,
+        nomi: List<String> = listOf("ROS/BIA", "VER/NER"),
+        rose: List<List<String>> = this.rose,
     ) {
         val c = radice.context
-        val d = gioca(eventi)
-        val nomi = listOf("ROS/BIA", "VER/NER")
+        val d = gioca(eventi, sport)
         radice.findViewById<TextView>(R.id.team1_score_textview).text = d.side1Primary
         radice.findViewById<TextView>(R.id.team2_score_textview).text = d.side2Primary
         mostraGliSlotDelServizio(radice, sportConServizio = true)
@@ -79,11 +83,12 @@ class VetrinaDelTelefonoTest {
         val alServizio = if (d.servingSide == 2) nomi[1] else nomi[0]
         radice.findViewById<TextView>(R.id.match_period_textview).apply {
             visibility = View.VISIBLE
-            text = c.getString(R.string.score_period_serving, "Padel", alServizio)
+            text = c.getString(R.string.score_period_serving, sportLabel(c, sport), alServizio)
         }
         // Come bindScoreDetail: il dettaglio letto dalla squadra di sinistra.
         radice.findViewById<TextView>(R.id.score_detail_value).text = d.side1Secondary.orEmpty()
-        radice.findViewById<TextView>(R.id.score_detail_caption).text = c.getString(R.string.caption_game)
+        radice.findViewById<TextView>(R.id.score_detail_caption).text =
+            didascaliaDelDettaglio(d.side1Secondary, partitaFinita = false)?.let { c.getString(it) }.orEmpty()
         radice.findViewById<View>(R.id.score_detail_container).visibility = View.VISIBLE
         val ultimo = (eventi.lastOrNull() as? ScoringEvent.Point)?.let { nomi[it.side - 1] } ?: nomi[0]
         radice.findViewById<TextView>(R.id.last_action_text).text =
@@ -185,6 +190,19 @@ class VetrinaDelTelefonoTest {
         val radice = gonfia()
         riempiDiCalcio(radice)
         cattura(radice, "calcio")
+    }
+
+    /** Il tennis: un singolare al secondo set, coi vantaggi. */
+    @Test
+    fun tennis() {
+        assumeTrue("solo con VETRINA=1", System.getenv("VETRINA") == "1")
+        lingua?.let { RuntimeEnvironment.setQualifiers("+$it-xxhdpi") }
+        val primoSet = List(4) { game(1) + game(2) }.flatten() + game(1) + game(1)
+        val secondoSet = game(2) + game(1) + game(2)
+        val punti = listOf(1, 2, 1, 2, 2).map { ScoringEvent.Point(it) }
+        val radice = gonfia()
+        riempi(radice, primoSet + secondoSet + punti, SportRegistry.TENNIS, listOf("Anna", "Elena"), emptyList())
+        cattura(radice, "tennis")
     }
 
     /** L'icona del negozio: i due strati dell'icona dell'app, ritagliati ai 72dp visibili. La maschera la mette Google. */

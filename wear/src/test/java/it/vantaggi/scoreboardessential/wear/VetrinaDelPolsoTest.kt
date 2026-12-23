@@ -9,7 +9,12 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import it.vantaggi.scoreboardessential.core.LoggedEvent
+import it.vantaggi.scoreboardessential.core.MatchEngine
+import it.vantaggi.scoreboardessential.core.MatchLogCodec
+import it.vantaggi.scoreboardessential.core.RacketRules
 import it.vantaggi.scoreboardessential.core.ScoringEvent
+import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.shared.communication.ConnectionState
 import it.vantaggi.scoreboardessential.shared.communication.OptimizedWearDataSync
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -117,6 +122,69 @@ class VetrinaDelPolsoTest {
             viewModel.applyStateV2(statoPadel(eventi))
             cattura("polso-$forma-teaser-%02d".format(i + 1))
         }
+    }
+
+    /** Il tennis: lo stesso singolare al secondo set delle immagini del telefono. */
+    @Test
+    @Config(qualifiers = "en-w227dp-h227dp-round-notnight-xhdpi")
+    fun tennis() {
+        apri()
+        val regole = SportRegistry.byId(SportRegistry.TENNIS) as RacketRules
+        val motore = MatchEngine(regole)
+        val primoSet = List(4) { game(1) + game(2) }.flatten() + game(1) + game(1)
+        val secondoSet = game(2) + game(1) + game(2)
+        (primoSet + secondoSet + listOf(1, 2, 1, 2, 2).map { ScoringEvent.Point(it) }).forEach { motore.apply(it) }
+        val d = regole.display(motore.state)
+        viewModel.applicaCoppie(CoppieDalTelefono(rosa1 = listOf("Anna"), rosa2 = listOf("Elena"), versione = 1))
+        viewModel.setTeamNames("Anna", "Elena")
+        viewModel.applyStateV2(
+            statoPadel(emptyList()).copy(
+                side1Primary = d.side1Primary,
+                side1Secondary = d.side1Secondary.orEmpty(),
+                side2Primary = d.side2Primary,
+                side2Secondary = d.side2Secondary.orEmpty(),
+                periodLabel = d.periodLabel.orEmpty(),
+                sportId = SportRegistry.TENNIS,
+                sportLabel = "Tennis",
+                matchInProgress = true,
+                eventLog = MatchLogCodec.encode(motore.log),
+                servingSide = d.servingSide ?: 0,
+                servingSlot = d.servingPlayerSlot ?: 0,
+            ),
+        )
+        cattura("polso-tondo-tennis")
+    }
+
+    /** Il calcio: gol, cronometro e portiere in corso. */
+    @Test
+    @Config(qualifiers = "en-w227dp-h227dp-round-notnight-xhdpi")
+    fun calcio() {
+        apri()
+        val nomi = if (lingua == "it") listOf("Rossi", "Blu") else listOf("Reds", "Blues")
+        viewModel.applicaCoppie(CoppieDalTelefono(versione = 1))
+        viewModel.setTeamNames(nomi[0], nomi[1])
+        viewModel.applyStateV2(
+            statoPadel(emptyList()).copy(
+                side1Primary = "3",
+                side1Secondary = "",
+                side2Primary = "2",
+                side2Secondary = "",
+                periodLabel = "",
+                hasClock = true,
+                hasAuxTimer = true,
+                attributesScorer = true,
+                decrementIsUndo = false,
+                sportId = SportRegistry.FOOTBALL,
+                sportLabel = if (lingua == "it") "Calcio" else "Football",
+                matchInProgress = true,
+                eventLog = MatchLogCodec.encode(listOf(1, 2, 1, 2, 1).map { LoggedEvent(ScoringEvent.Point(it)) }),
+                servingSide = 0,
+                servingSlot = 0,
+            ),
+        )
+        viewModel.syncMatchTimer(1_935_000L, isRunning = true)
+        viewModel.applyKeeperFromPhone(200_000L, running = true, durationMillis = 300_000L)
+        cattura("polso-tondo-calcio")
     }
 
     @Test

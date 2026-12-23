@@ -90,7 +90,7 @@ partita in corso; 5) terminare la partita e mostrare che le notifiche spariscono
 ## 5. Scheda del negozio
 
 Testi in `STORE_LISTING.md`, immagini in `docs/play/` (`it/` e `en/`): `icona-512.png`,
-`immagine-in-evidenza.png`, `telefono-1..4.png`, `orologio-1.png` e `orologio-2.png`.
+`immagine-in-evidenza.png`, `telefono-1..5.png`, `orologio-1..4.png` (calcio, padel e tennis).
 
 ## 6. Pacchetti
 
