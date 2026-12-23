@@ -14,7 +14,6 @@ import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -50,6 +49,12 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+
+/**
+ * Il modello della schermata: vive nell'applicazione, non nell'activity (vedi [ScoreboardEssentialApplication.motore]).
+ * Chiesto all'activity se ne crea un altro, o si cade perche' manca la factory.
+ */
+private fun modelloDi(activity: MainActivity): MainViewModel = (activity.application as ScoreboardEssentialApplication).motore()
 
 /**
  * La schermata di gioco, montata davvero.
@@ -297,7 +302,7 @@ class MainActivityLayoutTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             var modello: MainViewModel? = null
             scenario.onActivity { activity ->
-                modello = ViewModelProvider(activity)[MainViewModel::class.java]
+                modello = modelloDi(activity)
                 assertTrue("il cambio sport e' stato rifiutato: la partita non e' vuota", modello!!.selectSport(SportRegistry.PADEL))
             }
             try {
@@ -346,7 +351,7 @@ class MainActivityLayoutTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             var modello: MainViewModel? = null
             scenario.onActivity { activity ->
-                modello = ViewModelProvider(activity)[MainViewModel::class.java]
+                modello = modelloDi(activity)
                 assertTrue("il cambio sport e' stato rifiutato: la partita non e' vuota", modello!!.selectSport(SportRegistry.PADEL))
             }
             try {
@@ -524,7 +529,7 @@ class MainActivityLayoutTest {
     private fun annullatoDiRossi(scenario: ActivityScenario<MainActivity>): String {
         lateinit var atteso: String
         scenario.onActivity {
-            val nome1 = ViewModelProvider(it)[MainViewModel::class.java].team1Name.value.orEmpty()
+            val nome1 = modelloDi(it).team1Name.value.orEmpty()
             atteso = it.getString(R.string.strip_msg_undone_point, nome1)
         }
         return atteso
@@ -640,7 +645,7 @@ class MainActivityLayoutTest {
     fun ilPortiere_toccato_scade_e_lo_slot_diventa_rosso_con_CAMBIO_senza_spostare_niente() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             lateinit var modello: MainViewModel
-            scenario.onActivity { modello = ViewModelProvider(it)[MainViewModel::class.java] }
+            scenario.onActivity { modello = modelloDi(it) }
             assertTrue(
                 "il servizio del cronometro non si e' collegato",
                 aspettaCheAttivi(scenario) { it.findViewById<View>(R.id.timer_start_button).isEnabled },
@@ -837,7 +842,7 @@ class MainActivityLayoutTest {
                 val nuovo = Player(playerName = "Marco B.", appearances = 0, goals = 0)
                 giocatore = nuovo.copy(playerId = runBlocking { giocatori.insert(nuovo) }.toInt())
                 scenario.onActivity { activity ->
-                    modello = ViewModelProvider(activity)[MainViewModel::class.java]
+                    modello = modelloDi(activity)
                     // Senza una rosa la scorciatoia mostrerebbe la Snackbar "nessun giocatore".
                     modello!!.addPlayerToTeam(PlayerWithRoles(giocatore!!, emptyList()), 1)
                     nome =
@@ -900,7 +905,7 @@ class MainActivityLayoutTest {
         // Ancorate alla striscia, il loro bordo inferiore non scende sotto il suo bordo superiore.
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                ViewModelProvider(activity)[MainViewModel::class.java].sportChangeRejected.value = Unit
+                modelloDi(activity).sportChangeRejected.value = Unit
             }
             var snackbar: View? = null
             assertTrue(
@@ -936,7 +941,7 @@ class MainActivityLayoutTest {
             onView(withId(R.id.match_sheet_button)).perform(click())
             assertEquals(BottomSheetBehavior.STATE_EXPANDED, aspettaStato(scenario, BottomSheetBehavior.STATE_EXPANDED))
             scenario.onActivity { activity ->
-                ViewModelProvider(activity)[MainViewModel::class.java].sportChangeRejected.value = Unit
+                modelloDi(activity).sportChangeRejected.value = Unit
             }
             var snackbar: View? = null
             assertTrue(
@@ -1346,7 +1351,7 @@ class MainActivityLayoutTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             var modello: MainViewModel? = null
             scenario.onActivity { activity ->
-                modello = ViewModelProvider(activity)[MainViewModel::class.java]
+                modello = modelloDi(activity)
                 assertFalse("senza notizie l'icona non ha il badge", badgeDellOrologio(activity))
                 assertEquals("senza notizie la card non c'e'", View.GONE, cardDellOrologio(activity))
                 // Una partita gia' cominciata sul telefono: l'arretrato dell'orologio non puo' entrare.
@@ -1390,7 +1395,7 @@ class MainActivityLayoutTest {
                 scenario.onActivity { activity ->
                     assertTrue(
                         "niente da scartare: la partita era vuota",
-                        ViewModelProvider(activity)[MainViewModel::class.java].discardMatch(),
+                        modelloDi(activity).discardMatch(),
                     )
                 }
                 assertTrue(
@@ -1399,7 +1404,7 @@ class MainActivityLayoutTest {
                 )
             } finally {
                 // Se la prova e' caduta a meta' la partita resterebbe viva sull'emulatore.
-                scenario.onActivity { ViewModelProvider(it)[MainViewModel::class.java].discardMatch() }
+                scenario.onActivity { modelloDi(it).discardMatch() }
             }
         }
     }
@@ -1413,6 +1418,13 @@ class MainActivityLayoutTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             onView(withId(R.id.match_sheet_button)).perform(click())
             assertEquals(BottomSheetBehavior.STATE_EXPANDED, aspettaStato(scenario, BottomSheetBehavior.STATE_EXPANDED))
+            // Con le rose vuote il foglio puo' stare tutto nello schermo: qui serve che scorra, qualunque sia il contenuto.
+            scenario.onActivity { activity ->
+                val dettagli = activity.findViewById<View>(R.id.scoreboard_details)
+                val altezza = activity.findViewById<View>(R.id.match_sheet).height
+                dettagli.setPadding(dettagli.paddingLeft, dettagli.paddingTop, dettagli.paddingRight, altezza)
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scorriInFondo(scenario)
             scenario.onActivity { activity ->
                 assertTrue(
@@ -1426,7 +1438,7 @@ class MainActivityLayoutTest {
 
             try {
                 scenario.onActivity { activity ->
-                    val modello = ViewModelProvider(activity)[MainViewModel::class.java]
+                    val modello = modelloDi(activity)
                     modello.addScore(1)
                     val applica =
                         MainViewModel::class.java.getDeclaredMethod(
@@ -1456,7 +1468,7 @@ class MainActivityLayoutTest {
                     assertEquals("la card deve essere visibile per intero", card.height, visibile.height())
                 }
             } finally {
-                scenario.onActivity { ViewModelProvider(it)[MainViewModel::class.java].discardMatch() }
+                scenario.onActivity { modelloDi(it).discardMatch() }
             }
         }
     }
@@ -1477,7 +1489,7 @@ class MainActivityLayoutTest {
                     campo.isAccessible = true
 
                     @Suppress("UNCHECKED_CAST")
-                    val stato = campo.get(ViewModelProvider(activity)[MainViewModel::class.java]) as MutableLiveData<Boolean>
+                    val stato = campo.get(modelloDi(activity)) as MutableLiveData<Boolean>
                     stato.value = collegato
                 }
             imposta(true)
