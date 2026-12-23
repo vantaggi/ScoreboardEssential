@@ -49,6 +49,7 @@ class PendingIntents(
         const val CHIAVE_BATCH_ID = "batch_id"
         const val CHIAVE_BATCH_QUANTE = "batch_n"
         const val CHIAVE_RIFIUTATE = "rifiutate"
+        const val CHIAVE_PARTITA_RIFIUTO = "partita_rifiuto"
         const val CHIAVE_BASE = "base"
         const val CHIAVE_PARTITA = "partita"
         const val CHIAVE_BASE_DOPO = "base_dopo"
@@ -231,7 +232,8 @@ class PendingIntents(
      * I tocchi che il telefono ha rifiutato: la sua partita non e' quella su cui la coda era stata
      * calcolata (L5). Stanno da parte, in una chiave sola loro: non si rimandano mai, nemmeno alla
      * partita dopo, e non si mischiano ai tocchi nuovi, che aprono una coda nuova con la base del
-     * registro che il polso vede adesso. Li butta l'utente ([scartaRifiutate]).
+     * registro che il polso vede adesso. Li butta l'utente ([scartaRifiutate]) o la partita dopo
+     * ([rifiutateFinoAllaPartitaDopo]).
      */
     fun rifiutate(): List<PendingIntent> = leggi(CHIAVE_RIFIUTATE)
 
@@ -253,6 +255,7 @@ class PendingIntents(
         }
         prefs.edit {
             putString(CHIAVE_RIFIUTATE, serializza(daParte))
+            remove(CHIAVE_PARTITA_RIFIUTO)
             remove(CHIAVE)
             remove(CHIAVE_BATCH_ID)
             remove(CHIAVE_BATCH_QUANTE)
@@ -264,7 +267,23 @@ class PendingIntents(
 
     /** Butta le sole voci rifiutate: l'utente ha scelto di scartarle. La coda nuova non si tocca. */
     fun scartaRifiutate() {
-        prefs.edit { remove(CHIAVE_RIFIUTATE) }
+        prefs.edit {
+            remove(CHIAVE_RIFIUTATE)
+            remove(CHIAVE_PARTITA_RIFIUTO)
+        }
+    }
+
+    /**
+     * Il telefono sta giocando la partita [partita]. L'avviso delle rifiutate vale per la prima vista dopo il
+     * rifiuto; quando ne comincia un'altra non dice piu' niente di utile, e si toglie. Ritorna `true` se le ha tolte.
+     */
+    fun rifiutateFinoAllaPartitaDopo(partita: String): Boolean {
+        if (partita.isEmpty() || rifiutateSize == 0) return false
+        val vista = prefs.getString(CHIAVE_PARTITA_RIFIUTO, null)
+        if (vista == null) prefs.edit { putString(CHIAVE_PARTITA_RIFIUTO, partita) }
+        if (vista == null || vista == partita) return false
+        scartaRifiutate()
+        return true
     }
 
     private fun serializza(voci: List<PendingIntent>): String =
