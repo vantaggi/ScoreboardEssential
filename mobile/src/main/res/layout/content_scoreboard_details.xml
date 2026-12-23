@@ -2,7 +2,7 @@
 <!--
     Il foglio PARTITA: cio' che si consulta, non cio' che si usa mentre si gioca. In alto le due rose, appese
     all'asta come i fogli della partita (nel padel con i posti numerati di chi serve); poi il registro, le
-    formazioni, i comandi di questa partita e i posti dell'app. Un solo primario, Fine partita, che chiude i comandi della partita.
+    formazioni, i comandi di questa partita e i posti dell'app. Un solo primario, Fine partita, in fondo.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -576,15 +576,6 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/reset_scores_button"
-        style="@style/Widget.App.Button.Primary"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/space_16"
-        android:layout_marginTop="@dimen/space_16"
-        android:text="@string/label_end_match" />
-
     <!-- I posti dell'app: mattonelle uguali, icona sopra e parola sotto. -->
     <TextView
         style="@style/Widget.App.TitoloDelGruppo"
@@ -598,7 +589,6 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="@dimen/space_16"
         android:layout_marginTop="@dimen/space_8"
-        android:layout_marginBottom="@dimen/space_16"
         android:baselineAligned="false"
         android:orientation="vertical">
 
@@ -712,4 +702,13 @@
         </LinearLayout>
     </LinearLayout>
 
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/reset_scores_button"
+        style="@style/Widget.App.Button.Primary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/space_16"
+        android:layout_marginVertical="@dimen/space_16"
+        android:text="@string/label_end_match" />
 </LinearLayout>

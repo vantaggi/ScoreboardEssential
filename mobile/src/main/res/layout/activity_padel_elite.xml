@@ -11,11 +11,10 @@
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
+        style="@style/Widget.App.Toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@android:color/transparent"
-        app:title="@string/padel_elite_title"
-        app:titleTextColor="@color/text_primary" />
+        app:title="@string/padel_elite_title" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -26,7 +25,7 @@
             android:layout_height="wrap_content"
             android:padding="@dimen/space_16">
 
-            <!-- Senza accesso: Google, poi il modulo. Un solo primario, "Accedi". -->
+            <!-- Senza accesso: Google (il primario: e' l'accesso dei piu' nella dashboard), poi il modulo. -->
             <LinearLayout
                 android:id="@+id/login_panel"
                 android:layout_width="match_parent"
@@ -37,22 +36,21 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/padel_elite_login_title"
-                    android:textAppearance="?attr/textAppearanceHeadlineSmall"
-                    android:textColor="@color/text_primary" />
+                    android:accessibilityHeading="true"
+                    android:textAppearance="@style/TextAppearance.App.Titolo.Grande" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_8"
                     android:text="@string/padel_elite_login_hint"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textAppearance="@style/TextAppearance.App.Caption.Ampia"
                     android:textColor="@color/text_secondary" />
 
-                <!-- Google prima: e' l'accesso dei piu' nella dashboard. Secondario, perche' il primario della
-                     regione resta "Accedi" del modulo; l'icona dice che si apre fuori dall'app (il browser). -->
+                <!-- L'icona dice che si apre fuori dall'app (il browser). -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/google_button"
-                    style="@style/Widget.App.Button.Secondary"
+                    style="@style/Widget.App.Button.Primary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_24"
@@ -66,7 +64,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_24"
                     android:text="@string/padel_elite_or_email"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textAppearance="@style/TextAppearance.App.Caption.Ampia"
                     android:textColor="@color/text_secondary" />
 
                 <!-- L'etichetta sta SOPRA il campo e si vede sempre; l'errore sotto il campo. -->
@@ -133,7 +131,7 @@
                     android:layout_marginTop="@dimen/space_8"
                     android:drawablePadding="@dimen/space_8"
                     android:gravity="center_vertical"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textAppearance="@style/TextAppearance.App.Caption.Ampia"
                     android:textColor="@color/text_primary"
                     android:visibility="gone"
                     app:drawableStartCompat="@drawable/ic_cancel"
@@ -144,7 +142,7 @@
                 <!-- Larga quanto la riga: con "Accesso in corso" la larghezza non cambia. -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/login_button"
-                    style="@style/Widget.App.Button.Primary"
+                    style="@style/Widget.App.Button.Secondary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_16"
@@ -164,19 +162,26 @@
                 android:visibility="gone">
 
                 <TextView
+                    android:id="@+id/account_email"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:accessibilityHeading="true"
+                    android:textAppearance="@style/TextAppearance.App.Caption"
+                    tools:text="Collegato come mattia@example.com" />
+
+                <TextView
+                    style="@style/Widget.App.TitoloDelGruppo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:text="@string/padel_elite_groups_title"
-                    android:textAppearance="?attr/textAppearanceTitleMedium"
-                    android:textColor="@color/text_primary" />
+                    android:layout_marginStart="0dp"
+                    android:layout_marginEnd="0dp" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_4"
                     android:text="@string/padel_elite_groups_hint"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textAppearance="@style/TextAppearance.App.Caption.Ampia"
                     android:textColor="@color/text_secondary" />
 
                 <!-- I gruppi sono righe a scelta singola da 48dp dentro un gruppo tonale. -->
@@ -199,7 +204,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_8"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textAppearance="@style/TextAppearance.App.Caption.Ampia"
                     android:textColor="@color/text_secondary"
                     tools:text="Carico i tuoi gruppi" />
 
@@ -225,20 +230,19 @@
                     android:visibility="gone">
 
                     <TextView
+                        style="@style/Widget.App.TitoloDelGruppo"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_32"
-                        android:accessibilityHeading="true"
                         android:text="@string/padel_elite_rosa_title"
-                        android:textAppearance="?attr/textAppearanceTitleMedium"
-                        android:textColor="@color/text_primary" />
+                        android:layout_marginStart="0dp"
+                        android:layout_marginEnd="0dp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/space_4"
                         android:text="@string/padel_elite_rosa_hint"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textAppearance="@style/TextAppearance.App.Caption.Ampia"
                         android:textColor="@color/text_secondary" />
 
                     <TextView
@@ -246,7 +250,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/space_8"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textAppearance="@style/TextAppearance.App.Caption.Ampia"
                         android:textColor="@color/text_secondary"
                         tools:text="Carico i giocatori del gruppo" />
 
@@ -256,16 +260,24 @@
                         android:layout_height="wrap_content"
                         android:visibility="gone" />
 
-                    <!-- Collegati: i giocatori che contano, sempre in vista. Il numero dice quanti sono. -->
+                    <!-- Quanti sono collegati e quanti no: le mattonelle le riempie il codice. -->
+                    <LinearLayout
+                        android:id="@+id/rosa_numeri"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_12"
+                        android:visibility="gone" />
+
+                    <!-- Collegati: i giocatori che contano, sempre in vista. -->
                     <TextView
+                        style="@style/Widget.App.TitoloDelGruppo"
                         android:id="@+id/rosa_linked_title"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_16"
-                        android:accessibilityHeading="true"
-                        android:textAppearance="@style/TextAppearance.App.Caption"
                         android:visibility="gone"
-                        tools:text="Collegati · 3" />
+                        tools:text="Collegati · 3"
+                        android:layout_marginStart="0dp"
+                        android:layout_marginEnd="0dp" />
 
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/rosa_group"
@@ -294,13 +306,13 @@
                         android:visibility="gone">
 
                         <TextView
+                            style="@style/Widget.App.TitoloDelGruppo"
                             android:id="@+id/rosa_to_link_title"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_16"
-                            android:accessibilityHeading="true"
-                            android:textAppearance="@style/TextAppearance.App.Caption"
-                            tools:text="Da collegare · 44" />
+                            tools:text="Da collegare · 44"
+                            android:layout_marginStart="0dp"
+                            android:layout_marginEnd="0dp" />
 
                         <com.google.android.material.textfield.TextInputLayout
                             android:id="@+id/rosa_search_layout"
@@ -356,7 +368,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Esci non e' l'azione della schermata: testuale, in fondo, senza peso. Sotto, con quale account. -->
+                <!-- Esci non e' l'azione della schermata: testuale, in fondo, senza peso. Con quale account lo dice la riga in alto. -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/logout_button"
                     style="@style/Widget.App.Button.Text"
@@ -364,13 +376,6 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_32"
                     android:text="@string/padel_elite_sign_out" />
-
-                <TextView
-                    android:id="@+id/account_email"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.App.Caption"
-                    tools:text="Collegato come mattia@example.com" />
             </LinearLayout>
         </FrameLayout>
     </ScrollView>

@@ -11,21 +11,12 @@
         android:orientation="vertical"
         android:padding="@dimen/space_24">
 
-        <!-- Anteprima: il colore che si sta muovendo con il testo che ci andra' sopra. Cresce col carattere. -->
-        <TextView
-            android:id="@+id/colorPreview"
-            android:layout_width="wrap_content"
+        <!-- Il foglio col colore che si sta muovendo, come sara' in partita. -->
+        <include
+            layout="@layout/view_foglio_squadra"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="@dimen/space_16"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="2"
-            android:minWidth="96dp"
-            android:minHeight="64dp"
-            android:padding="@dimen/space_8"
-            android:textAppearance="@style/TextAppearance.App.Anteprima"
-            tools:text="12\nROSSI" />
+            android:layout_marginBottom="@dimen/space_16" />
 
         <com.skydoves.colorpickerview.ColorPickerView
             android:id="@+id/colorPickerView"

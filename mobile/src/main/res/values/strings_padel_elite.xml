@@ -76,8 +76,8 @@
     <string name="padel_elite_rosa_create_local">Create %1$s in the app</string>
     <string name="padel_elite_rosa_unlink">Unlink from %1$s</string>
     <string name="padel_elite_refresh">Refresh</string>
-    <string name="padel_elite_rosa_linked_header">Linked · %1$d</string>
-    <string name="padel_elite_rosa_to_link_header">To link · %1$d</string>
+    <string name="padel_elite_rosa_linked_header">Linked</string>
+    <string name="padel_elite_rosa_to_link_header">To link</string>
     <string name="padel_elite_rosa_search">Search for a player</string>
     <string name="padel_elite_rosa_no_match">No player to link with this name.</string>
 

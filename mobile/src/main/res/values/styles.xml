@@ -80,6 +80,16 @@
         <item name="iconPadding">@dimen/space_8</item>
     </style>
 
+    <!-- Comandi uguali fra loro, affiancati: superficie tonale, il testo va a capo invece di tagliarsi. -->
+    <style name="Widget.App.Button.Tonale" parent="Widget.App.Button.Text">
+        <item name="backgroundTint">@color/background_surface</item>
+        <item name="android:paddingStart">@dimen/space_8</item>
+        <item name="android:paddingEnd">@dimen/space_8</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:maxLines">2</item>
+    </style>
+
     <!-- Un comando come riga di un gruppo: il testo a sinistra e la freccia a destra. -->
     <style name="Widget.App.Button.Riga" parent="Widget.App.Button.Text">
         <item name="android:textAppearance">@style/TextAppearance.App.RowTitle</item>
@@ -116,6 +126,15 @@
         <item name="android:padding">@dimen/space_12</item>
     </style>
 
+    <!-- Una scelta fra poche, disegnata coi fogli: ui/ScelteColFoglio.kt ne fa una sola in uso. -->
+    <style name="Widget.App.Scelta" parent="Widget.App.Pressable">
+        <item name="android:background">@drawable/fondo_scelta</item>
+        <item name="android:foreground">@drawable/bg_focus_ring</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:padding">@dimen/space_8</item>
+    </style>
+
     <!-- Un cartellino con una cifra: il fondo (di squadra o neutro) lo mette Cartelli. -->
     <style name="Widget.App.Cartellino" parent="">
         <item name="android:textAppearance">@style/TextAppearance.App.Punteggio.Medio</item>
@@ -127,10 +146,38 @@
         <item name="android:paddingEnd">@dimen/space_4</item>
         <item name="android:includeFontPadding">false</item>
     </style>
+    <style name="Widget.App.Cartellino.Risultato">
+        <item name="android:textAppearance">@style/TextAppearance.App.Punteggio.Grande</item>
+        <item name="android:minWidth">44dp</item>
+        <item name="android:minHeight">60dp</item>
+        <item name="android:paddingBottom">@dimen/space_4</item>
+    </style>
+    <!-- Il colore di una squadra nelle Impostazioni, col suo numero: si tocca e apre la tavolozza. -->
+    <style name="Widget.App.Cartellino.Colore">
+        <item name="android:textAppearance">@style/TextAppearance.App.Punteggio.Grande</item>
+        <item name="android:minWidth">@dimen/control_touch</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:paddingBottom">@dimen/space_4</item>
+        <item name="android:foreground">@drawable/bg_focus_ring</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:stateListAnimator">?attr/pressFeedback</item>
+    </style>
     <style name="Widget.App.Cartellino.Piccolo">
         <item name="android:textAppearance">@style/TextAppearance.App.Punteggio.Piccolo</item>
         <item name="android:minWidth">24dp</item>
         <item name="android:minHeight">32dp</item>
+        <item name="android:paddingBottom">@dimen/space_4</item>
+    </style>
+
+    <!-- Il numero in testa a una riga (partite, gol, vinte): una colonna sola, cosi' i nomi restano in fila. -->
+    <style name="Widget.App.NumeroDiRiga" parent="">
+        <item name="android:textAppearance">@style/TextAppearance.App.Punteggio.DiRiga</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minWidth">@dimen/numero_di_riga</item>
+        <item name="android:layout_marginEnd">@dimen/space_12</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:includeFontPadding">false</item>
     </style>
 
     <!-- L'asta a cui stanno appesi i fogli. -->
@@ -203,7 +250,9 @@
     <style name="Widget.App.Chip" parent="Widget.Material3.Chip.Filter">
         <item name="shapeAppearance">@style/ShapeAppearance.App.Badge</item>
         <item name="android:textAppearance">@style/TextAppearance.App.Button</item>
-        <item name="chipBackgroundColor">@android:color/transparent</item>
+        <item name="chipBackgroundColor">@color/chip_fill</item>
+        <item name="chipSurfaceColor">@android:color/transparent</item>
+        <item name="checkedIconTint">@color/chip_text</item>
         <item name="chipStrokeColor">@color/chip_stroke</item>
         <item name="chipStrokeWidth">@dimen/border_width</item>
         <item name="android:textColor">@color/chip_text</item>

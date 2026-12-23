@@ -16,7 +16,7 @@ class OnboardingPagerAdapter(
                 OnboardingStepFragment.newInstance(
                     R.string.onboarding_score_title,
                     R.string.onboarding_score_description,
-                    R.drawable.ic_bar_chart,
+                    OnboardingStepFragment.Fogli.PUNTEGGIO,
                 )
             }
 
@@ -24,7 +24,7 @@ class OnboardingPagerAdapter(
                 OnboardingStepFragment.newInstance(
                     R.string.onboarding_timers_title,
                     R.string.onboarding_timers_description,
-                    R.drawable.ic_person_add,
+                    OnboardingStepFragment.Fogli.TEMPO,
                 )
             }
 
@@ -32,7 +32,7 @@ class OnboardingPagerAdapter(
                 OnboardingStepFragment.newInstance(
                     R.string.onboarding_wear_title,
                     R.string.onboarding_wear_description,
-                    R.drawable.ic_watch,
+                    OnboardingStepFragment.Fogli.OROLOGIO,
                 )
             }
 

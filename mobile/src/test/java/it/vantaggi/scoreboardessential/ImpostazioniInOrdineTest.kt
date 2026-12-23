@@ -9,9 +9,7 @@ import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.shape.RelativeCornerSize
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,9 +20,9 @@ import org.robolectric.annotation.Config
 /**
  * Le Impostazioni dopo la revisione dei menu (passo 3b): quattro gruppi nell'ordine in cui si usano,
  * Squadre, Regole, Padel Elite, App, e la lingua nel gruppo App accanto all'alto contrasto invece che
- * in mezzo alle regole della partita. Il colore della squadra e' un cerchio pieno senza icona.
- * Rosso se la lingua torna nel gruppo delle regole, se i gruppi cambiano ordine o nome, o se il
- * colore torna un quadrato con la tavolozza, o se Padel Elite torna un gruppo di bottoni.
+ * in mezzo alle regole della partita. Il colore della squadra e' il suo cartellino.
+ * Rosso se la lingua torna nel gruppo delle regole, se i gruppi cambiano ordine o nome, o se
+ * Padel Elite torna un gruppo di bottoni.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "it-w411dp-h923dp-xxhdpi")
@@ -66,14 +64,12 @@ class ImpostazioniInOrdineTest {
     }
 
     @Test
-    fun `il colore della squadra e' un cerchio senza icona`() {
+    fun `il colore della squadra e' il suo cartellino col numero`() {
         val impostazioni = gonfiaLeImpostazioni()
-        listOf(R.id.team1ColorButton, R.id.team2ColorButton).forEach { id ->
-            val colore = impostazioni.findViewById<MaterialButton>(id)
-            assertNull("il colore ha ancora l'icona della tavolozza", colore.icon)
-            val angolo = colore.shapeAppearanceModel.topLeftCornerSize
-            assertTrue("il colore non e' un cerchio: $angolo", angolo is RelativeCornerSize)
-            assertEquals(0.5f, (angolo as RelativeCornerSize).relativePercent, 0.001f)
+        listOf(R.id.team1ColorButton to "1", R.id.team2ColorButton to "2").forEach { (id, numero) ->
+            val colore = impostazioni.findViewById<TextView>(id)
+            assertEquals(numero, colore.text.toString())
+            assertTrue(colore.isClickable && colore.isFocusable)
         }
     }
 

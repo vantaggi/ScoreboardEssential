@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Un colore della tavolozza: la casella (col numero della squadra che lo usa) e il nome; l'anello segna quello scelto. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.App.Pressable"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:background="@drawable/fondo_campione"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="@drawable/bg_focus_ring"
+    android:orientation="vertical"
+    android:padding="6dp">
+
+    <TextView
+        android:id="@+id/colore_campione"
+        style="@style/Widget.App.Cartellino"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/control_touch"
+        android:importantForAccessibility="no"
+        android:textAppearance="@style/TextAppearance.App.Titolo.Medio"
+        tools:text="1" />
+
+    <TextView
+        android:id="@+id/colore_nome"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_4"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        android:textAppearance="@style/TextAppearance.App.Caption"
+        tools:text="Arancio" />
+</LinearLayout>

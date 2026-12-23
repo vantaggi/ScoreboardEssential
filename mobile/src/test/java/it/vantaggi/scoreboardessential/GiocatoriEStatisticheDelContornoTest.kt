@@ -12,7 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import it.vantaggi.scoreboardessential.core.TeamInk
 import it.vantaggi.scoreboardessential.database.Player
 import it.vantaggi.scoreboardessential.database.PlayerWithRoles
@@ -152,16 +152,15 @@ class GiocatoriEStatisticheDelContornoTest {
         assertEquals("tutte le categorie hanno lo stesso colore di testo", 1, testi.size)
     }
 
-    // Il tasto "aggiungi" e' lime con l'icona sul fondo: l'unico primario dell'elenco, mai rosa.
+    // Aggiungi giocatore e' scritto in chiaro sull'inchiostro: l'unico primario dell'elenco.
     @Test
-    fun `l'icona del FAB dei giocatori passa AA sul lime`() {
+    fun `la scritta di Aggiungi giocatore passa AA sull'inchiostro`() {
         val schermo = LayoutInflater.from(tema).inflate(R.layout.activity_players_management, FrameLayout(tema), false)
-        val fab = schermo.findViewById<FloatingActionButton>(R.id.add_player_fab)
+        val fab = schermo.findViewById<ExtendedFloatingActionButton>(R.id.add_player_fab)
 
-        val icona = fab.imageTintList!!.defaultColor
+        val scritta = fab.currentTextColor
         val fondo = fab.backgroundTintList!!.defaultColor
-        assertEquals(base.getColor(R.color.accent_default_standard), fondo)
-        leggibile("icona del FAB", icona, fondo)
+        leggibile("Aggiungi giocatore", scritta, fondo)
     }
 
     private fun rapporto(

@@ -50,15 +50,18 @@
 
     <!-- Settings -->
     <string name="choose_team_color">Colore della squadra %d</string>
-    <string name="team_palette_name_1">Lime</string>
-    <string name="team_palette_name_2">Ciano</string>
-    <string name="team_palette_name_3">Blu</string>
-    <string name="team_palette_name_4">Arancio</string>
-    <string name="team_palette_name_5">Rosa</string>
-    <string name="team_palette_name_6">Ambra</string>
-    <string name="team_palette_name_7">Viola</string>
+    <string name="team_palette_name_1">Arancio</string>
+    <string name="team_palette_name_2">Celeste</string>
+    <string name="team_palette_name_3">Rosso</string>
+    <string name="team_palette_name_4">Giallo</string>
+    <string name="team_palette_name_5">Verde</string>
+    <string name="team_palette_name_6">Blu</string>
+    <string name="team_palette_name_7">Rosa</string>
     <string name="team_palette_name_8">Bianco</string>
     <string name="team_color_other">Altro colore…</string>
+    <string name="team_color_title">Colore</string>
+    <string name="team_color_used">%1$s, colore della squadra %2$d</string>
+    <string name="choice_in_use">In uso</string>
     <string name="team_color_use">Usa</string>
     <string name="cancel">Annulla</string>
     <string name="language">Lingua</string>
@@ -179,7 +182,7 @@
     <string name="label_add_player">Aggiungi giocatore</string>
     <string name="label_team_1">Squadra 1</string>
     <string name="label_team_2">Squadra 2</string>
-    <string name="team_name_dialog_title">Rinomina squadra %1$d</string>
+    <string name="team_name_dialog_title">Squadra %1$d</string>
     <string name="save">Salva</string>
     <string name="cd_match_over">Partita finita</string>
     <string name="btn_discard_match">Scarta</string>
@@ -247,7 +250,6 @@
     <string name="rules_stopwatch">Cronometro</string>
     <string name="rules_keeper_change">cambio portiere</string>
     <!-- Anteprima del colore di squadra: un punteggio di esempio e il nome -->
-    <string name="color_preview_text">12\n%1$s</string>
     <!-- Cronologia -->
     <string name="history_players">Giocatori: %1$s</string>
     <string name="history_meta">%1$s · %2$s</string>
@@ -410,7 +412,6 @@
     <string name="sheet_matches">Partite</string>
     <string name="sheet_won">Vinte</string>
     <string name="sheet_goals">Gol</string>
-    <string name="sheet_row_description">%1$s: %2$d</string>
     <string name="sheet_empty_title">Nessuna partita</string>
     <string name="sheet_empty_hint">Le partite si contano dalle partite chiuse con i giocatori in campo. Salva una partita con le coppie per vederle qui.</string>
     <string name="stats_wins_heading">Partite vinte</string>
@@ -495,4 +496,6 @@
         <item quantity="other">%d gol in questa partita</item>
     </plurals>
     <string name="log_with_score">%1$s. Punteggio %2$d a %3$d</string>
+    <string name="tile_description">%1$s: %2$s</string>
+    <string name="stats_out_of">su %1$d</string>
 </resources>

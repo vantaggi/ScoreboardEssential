@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gli otto colori della tavolozza: le caselle le costruisce ui/TavolozzaDiSquadra.kt. -->
+<resources>
+    <item name="user_1" type="id" />
+    <item name="user_2" type="id" />
+    <item name="user_3" type="id" />
+    <item name="user_4" type="id" />
+    <item name="user_5" type="id" />
+    <item name="user_6" type="id" />
+    <item name="user_7" type="id" />
+    <item name="user_8" type="id" />
+</resources>

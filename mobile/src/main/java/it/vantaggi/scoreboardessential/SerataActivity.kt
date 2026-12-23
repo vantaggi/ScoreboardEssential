@@ -3,13 +3,16 @@ package it.vantaggi.scoreboardessential
 import android.app.Activity
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -17,10 +20,12 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import it.vantaggi.scoreboardessential.cartelli.Cartelli
 import it.vantaggi.scoreboardessential.core.Serata
 import it.vantaggi.scoreboardessential.database.AppDatabase
 import it.vantaggi.scoreboardessential.padelelite.FonteSerataDashboard
@@ -44,10 +49,6 @@ import kotlinx.coroutines.launch
  */
 class SerataActivity : AppCompatActivity() {
     private lateinit var viewModel: SerataViewModel
-    private lateinit var posti: SerataRigheAdapter
-    private lateinit var comandi: SerataRigheAdapter
-    private lateinit var panchina: SerataRigheAdapter
-    private lateinit var presenti: SerataRigheAdapter
     private lateinit var proposte: SerataRigheAdapter
 
     private lateinit var prefs: SharedPreferences
@@ -86,26 +87,10 @@ class SerataActivity : AppCompatActivity() {
                 ),
             )[SerataViewModel::class.java]
 
-        posti = SerataRigheAdapter { chiave -> ChiaviSerata.postoDa(chiave)?.let(viewModel::toccaIlPosto) }
-        comandi =
-            SerataRigheAdapter { chiave ->
-                when (chiave) {
-                    ChiaviSerata.RUOTA -> viewModel.ruota()
-                    ChiaviSerata.STESSE_COPPIE -> viewModel.stesseCoppie()
-                    ChiaviSerata.SCAMBIA_LATI -> viewModel.scambiaILati()
-                }
-            }
-        panchina = SerataRigheAdapter { chiave -> ChiaviSerata.panchinaDa(chiave)?.let(viewModel::toccaLaPanchina) }
-        presenti =
-            SerataRigheAdapter { chiave ->
-                if (chiave ==
-                    ChiaviSerata.OSPITE
-                ) {
-                    mostraIlDialogoDellOspite()
-                } else {
-                    ChiaviSerata.presenteDa(chiave)?.let(viewModel::scambiaPresente)
-                }
-            }
+        caselle.forEachIndexed { posto, id -> findViewById<View>(id).setOnClickListener { viewModel.toccaIlPosto(posto) } }
+        findViewById<View>(R.id.serata_ruota).setOnClickListener { viewModel.ruota() }
+        findViewById<View>(R.id.serata_stesse).setOnClickListener { viewModel.stesseCoppie() }
+        findViewById<View>(R.id.serata_lati).setOnClickListener { viewModel.scambiaILati() }
         proposte =
             SerataRigheAdapter { chiave ->
                 when (chiave) {
@@ -113,10 +98,6 @@ class SerataActivity : AppCompatActivity() {
                     else -> ChiaviSerata.gironeDa(chiave)?.let(viewModel::usaIlGirone)
                 }
             }
-        collega(R.id.serata_seats, posti)
-        collega(R.id.serata_commands, comandi)
-        collega(R.id.serata_bench, panchina)
-        collega(R.id.serata_present, presenti)
         collega(R.id.serata_dashboard_rows, proposte)
         findViewById<MaterialButton>(R.id.serata_dashboard_action).setOnClickListener {
             if (viewModel.stato.value.dashboard == SerataDashboard.Errore) {
@@ -135,6 +116,13 @@ class SerataActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { viewModel.stato.collect(::mostra) }
+                launch {
+                    (application as ScoreboardEssentialApplication).matchSettingsRepository.getSettingsFlow().collect {
+                        colori[0] = it.team1Color
+                        colori[1] = it.team2Color
+                        mostraLeCoppie(RigheDellaSerata.posti(this@SerataActivity, viewModel.stato.value))
+                    }
+                }
                 launch { viewModel.rapporti.collect(::diciCosaEArrivato) }
             }
         }
@@ -212,15 +200,26 @@ class SerataActivity : AppCompatActivity() {
         findViewById<View>(R.id.serata_readonly_notice).visibility = if (stato.inCorso) View.VISIBLE else View.GONE
 
         findViewById<View>(R.id.serata_next_group).visibility = if (bozza != null) View.VISIBLE else View.GONE
-        findViewById<TextView>(R.id.serata_next_title).text = getString(R.string.serata_next_title, serata?.numeroDellaProssima ?: 1)
+        supportActionBar?.title =
+            if (bozza != null) getString(R.string.serata_next_title, serata.numeroDellaProssima) else getString(R.string.title_serata)
         mostraLoSpareggio(serata)
-        posti.submitList(RigheDellaSerata.posti(this, stato))
-        comandi.submitList(RigheDellaSerata.comandi(this, stato))
+        mostraLeCoppie(RigheDellaSerata.posti(this, stato))
+        RigheDellaSerata.comandi(this, stato).forEach { comando ->
+            val bottone =
+                when (comando.chiave) {
+                    ChiaviSerata.RUOTA -> R.id.serata_ruota
+                    ChiaviSerata.STESSE_COPPIE -> R.id.serata_stesse
+                    else -> R.id.serata_lati
+                }
+            findViewById<View>(bottone).isEnabled = comando.attiva
+        }
 
         val inPanchina = RigheDellaSerata.panchina(this, stato)
         findViewById<View>(R.id.serata_bench_group).visibility = if (bozza != null) View.VISIBLE else View.GONE
         findViewById<View>(R.id.serata_bench_empty).visibility = if (inPanchina.isEmpty()) View.VISIBLE else View.GONE
-        panchina.submitList(inPanchina)
+        findViewById<ChipGroup>(R.id.serata_bench).mostraLeRighe(inPanchina) { chiave ->
+            ChiaviSerata.panchinaDa(chiave)?.let(viewModel::toccaLaPanchina)
+        }
 
         val numero = serata?.presenti?.size ?: 0
         findViewById<TextView>(R.id.serata_present_title).text =
@@ -230,7 +229,13 @@ class SerataActivity : AppCompatActivity() {
                 resources.getQuantityString(R.plurals.serata_present_title, numero, numero)
             }
         findViewById<View>(R.id.serata_present_empty).visibility = if (stato.rosa.isEmpty()) View.VISIBLE else View.GONE
-        presenti.submitList(RigheDellaSerata.presenti(this, stato))
+        findViewById<ChipGroup>(R.id.serata_present).mostraLeRighe(RigheDellaSerata.presenti(this, stato)) { chiave ->
+            if (chiave == ChiaviSerata.OSPITE) {
+                mostraIlDialogoDellOspite()
+            } else {
+                ChiaviSerata.presenteDa(chiave)?.let(viewModel::scambiaPresente)
+            }
+        }
 
         mostraLaDashboard(stato)
 
@@ -242,6 +247,39 @@ class SerataActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.serata_start_hint).apply {
             text = if (mancanti > 0) resources.getQuantityString(R.plurals.serata_start_missing, mancanti, mancanti) else ""
             visibility = if (mancanti > 0) View.VISIBLE else View.GONE
+        }
+    }
+
+    /** I colori scelti per le due squadre, dalle impostazioni; finche' non si leggono, i predefiniti. */
+    private val colori by lazy { mutableListOf(getColor(R.color.team_side_1), getColor(R.color.team_side_2)) }
+
+    private val caselle = listOf(R.id.serata_posto0, R.id.serata_posto1, R.id.serata_posto2, R.id.serata_posto3)
+
+    /** I due fogli della prossima partita, nei colori delle squadre, con chi batte e quando. */
+    private fun mostraLeCoppie(posti: List<RigaSerata>) {
+        val cartelli = Cartelli(this)
+        listOf(R.id.serata_coppia1, R.id.serata_coppia2).forEachIndexed { indice, id ->
+            val foglio = findViewById<LinearLayout>(id)
+            foglio.background = cartelli.foglioAppeso(colori[indice], indice + 1)
+            (foglio.getChildAt(0) as TextView).setTextColor(cartelli.inchiostroDelTesto(colori[indice]))
+        }
+        posti.forEachIndexed { indice, posto ->
+            val inchiostro = cartelli.inchiostroDelTesto(colori[indice / 2])
+            findViewById<View>(caselle[indice]).apply {
+                backgroundTintList = ColorStateList.valueOf(inchiostro)
+                findViewById<TextView>(R.id.posto_turno).apply {
+                    text = posto.lead
+                    setTextColor(inchiostro)
+                }
+                findViewById<TextView>(R.id.posto_nome).apply {
+                    text = posto.titolo
+                    setTextColor(inchiostro)
+                }
+                isSelected = posto.selezionata
+                isEnabled = posto.attiva
+                contentDescription = posto.descrizione
+                ViewCompat.setStateDescription(this, if (posto.selezionata) getString(R.string.state_selected) else null)
+            }
         }
     }
 
@@ -269,7 +307,7 @@ class SerataActivity : AppCompatActivity() {
             .show()
     }
 
-    /** Sotto "Partita n", solo per lo spareggio dei quattro: quale partita si rigioca e com'era finita. */
+    /** Sopra i fogli, solo per lo spareggio dei quattro: quale partita si rigioca e com'era finita. */
     private fun mostraLoSpareggio(serata: Serata?) {
         val indice = serata?.spareggio
         val risultato = indice?.let { serata?.risultatoDi(it) }

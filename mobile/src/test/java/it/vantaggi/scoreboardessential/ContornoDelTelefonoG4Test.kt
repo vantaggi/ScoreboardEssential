@@ -13,7 +13,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.google.android.material.tabs.TabLayout
 import it.vantaggi.scoreboardessential.core.LoggedEvent
 import it.vantaggi.scoreboardessential.core.MatchLogCodec
@@ -145,7 +145,7 @@ class ContornoDelTelefonoG4Test {
         // view_empty_state e' un merge: lo gonfia EmptyStateView, e i layout che la usano la contengono.
         for (nome in layoutDelContorno - "view_empty_state") {
             for (v in tutti(gonfia(nome))) {
-                if (v is FloatingActionButton) continue
+                if (v is ExtendedFloatingActionButton) continue
                 assertEquals("$nome: ${v.javaClass.simpleName} ha un'ombra", 0f, v.elevation, 0f)
                 if (v is MaterialCardView) assertEquals("$nome: card con elevazione", 0f, v.cardElevation, 0f)
             }

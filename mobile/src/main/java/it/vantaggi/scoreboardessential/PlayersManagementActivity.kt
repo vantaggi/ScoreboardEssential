@@ -16,7 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputEditText
 import it.vantaggi.scoreboardessential.database.AppDatabase
@@ -36,7 +36,7 @@ class PlayersManagementActivity : AppCompatActivity() {
     private lateinit var viewModel: PlayersManagementViewModel
     private lateinit var recyclerView: RecyclerView
     private lateinit var adapter: PlayersManagementAdapter
-    private lateinit var fab: FloatingActionButton
+    private lateinit var fab: ExtendedFloatingActionButton
     private lateinit var emptyState: EmptyStateView
     private lateinit var playersGroup: View
     private lateinit var rolesFilterChipGroup: ChipGroup

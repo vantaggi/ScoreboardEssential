@@ -53,15 +53,18 @@
 
     <!-- Settings -->
     <string name="choose_team_color">Team %d color</string>
-    <string name="team_palette_name_1">Lime</string>
-    <string name="team_palette_name_2">Cyan</string>
-    <string name="team_palette_name_3">Blue</string>
-    <string name="team_palette_name_4">Orange</string>
-    <string name="team_palette_name_5">Pink</string>
-    <string name="team_palette_name_6">Amber</string>
-    <string name="team_palette_name_7">Violet</string>
+    <string name="team_palette_name_1">Orange</string>
+    <string name="team_palette_name_2">Sky blue</string>
+    <string name="team_palette_name_3">Red</string>
+    <string name="team_palette_name_4">Yellow</string>
+    <string name="team_palette_name_5">Green</string>
+    <string name="team_palette_name_6">Blue</string>
+    <string name="team_palette_name_7">Pink</string>
     <string name="team_palette_name_8">White</string>
     <string name="team_color_other">Other color…</string>
+    <string name="team_color_title">Color</string>
+    <string name="team_color_used">%1$s, team %2$d color</string>
+    <string name="choice_in_use">In use</string>
     <string name="team_color_use">Use</string>
     <string name="cancel">Cancel</string>
     <string name="language">Language</string>
@@ -69,6 +72,8 @@
     <string name="keeper_timer_minutes">Keeper duration (minutes)</string>
     <string name="settings_keeper_title">Timed keeper change</string>
     <string name="settings_keeper_summary">Off: no countdown and no bar, the change is made by hand</string>
+    <string name="side_number_1" translatable="false">1</string>
+    <string name="side_number_2" translatable="false">2</string>
     <string name="btn_team_1_color">Team 1 color</string>
     <string name="btn_team_2_color">Team 2 color</string>
 
@@ -183,7 +188,7 @@
     <string name="label_add_player">Add player</string>
     <string name="label_team_1">Team 1</string>
     <string name="label_team_2">Team 2</string>
-    <string name="team_name_dialog_title">Rename team %1$d</string>
+    <string name="team_name_dialog_title">Team %1$d</string>
     <string name="save">Save</string>
     <string name="cd_match_over">Match over</string>
     <string name="btn_discard_match">Discard</string>
@@ -250,7 +255,6 @@
     <string name="rules_stopwatch">Stopwatch</string>
     <string name="rules_keeper_change">keeper change</string>
     <!-- Anteprima del colore di squadra: un punteggio di esempio e il nome -->
-    <string name="color_preview_text">12\n%1$s</string>
     <!-- Cronologia -->
     <string name="history_players">Players: %1$s</string>
     <string name="history_meta">%1$s · %2$s</string>
@@ -405,7 +409,6 @@
     <string name="sheet_matches">Matches</string>
     <string name="sheet_won">Won</string>
     <string name="sheet_goals">Goals</string>
-    <string name="sheet_row_description">%1$s: %2$d</string>
     <string name="sheet_empty_title">No matches</string>
     <string name="sheet_empty_hint">Matches are counted from finished matches with players on court. Save a match with the pairs to see them here.</string>
     <string name="stats_wins_heading">Matches won</string>
@@ -490,4 +493,6 @@
         <item quantity="other">%d goals in this match</item>
     </plurals>
     <string name="log_with_score">%1$s. Score %2$d to %3$d</string>
+    <string name="tile_description">%1$s: %2$s</string>
+    <string name="stats_out_of">of %1$d</string>
 </resources>

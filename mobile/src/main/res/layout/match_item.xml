@@ -1,114 +1,82 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Una partita dello storico (G-4). E' una card perche' e' un elemento indipendente: si espande, si
-    invia, si elimina. In vista c'e' solo cio' che serve a ritrovarla (sport e data, le due squadre con
-    il punteggio) e lo stato dell'invio a Padel Elite, che non si nasconde; set, giocatori e i comandi
-    di questa partita stanno nel dettaglio, che si apre toccando la scheda (RowDetail).
+    Una partita dello storico: sport, ora e durata, le due squadre (600 chi ha vinto) e a destra i due cartellini
+    del risultato, pieno del colore quello di chi ha vinto. Sotto, solo se c'e', lo stato dell'invio a Padel
+    Elite, che non si nasconde; set, giocatori e i comandi stanno nel dettaglio, che si apre toccando la riga
+    (RowDetail).
 -->
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/match_card"
-    style="@style/Widget.App.Card"
+    style="@style/Widget.App.Pressable"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginVertical="@dimen/space_4"
     android:clickable="true"
     android:focusable="true"
-    android:foreground="@drawable/bg_focus_ring">
+    android:foreground="@drawable/bg_focus_ring"
+    android:orientation="vertical"
+    android:paddingVertical="@dimen/space_12">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingVertical="@dimen/space_8">
-
-        <!-- Sport, ora e durata (il giorno e' il titolo sopra la scheda): un 6-4 di padel e un 2-1 di calcio non si confondono. -->
-        <!-- La freccia del dettaglio e' l'icona in coda del testo (compound drawable), non una vista a parte. -->
-        <TextView
-            android:id="@+id/timestamp_textview"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:drawablePadding="@dimen/space_8"
-            android:gravity="center_vertical"
-            android:paddingStart="@dimen/space_16"
-            android:paddingEnd="@dimen/space_12"
-            android:textAppearance="@style/TextAppearance.App.Caption"
-            app:drawableEndCompat="@drawable/ic_expand_more"
-            app:drawableTint="@color/text_secondary"
-            tools:text="Padel · 18:30 · 47 min" />
-
-        <!-- Una riga per squadra: etichetta nel colore con cui si e' giocato, risultato a destra.
-             Chi ha vinto si legge senza il colore: testo primario contro secondario. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:minHeight="@dimen/control_touch"
             android:orientation="horizontal"
             android:paddingHorizontal="@dimen/space_16">
 
-            <FrameLayout
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/space_16"
-                android:layout_weight="1">
+                android:layout_marginEnd="@dimen/space_12"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <!-- La freccia del dettaglio e' l'icona in coda del testo (compound drawable), non una vista a parte. -->
+                <TextView
+                    android:id="@+id/timestamp_textview"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:drawablePadding="@dimen/space_4"
+                    android:gravity="center_vertical"
+                    android:textAppearance="@style/TextAppearance.App.Caption"
+                    app:drawableEndCompat="@drawable/ic_expand_more"
+                    app:drawableTint="@color/text_secondary"
+                    tools:text="Padel · 18:30 · 47 min" />
 
                 <TextView
                     android:id="@+id/team1_name_textview"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="start|center_vertical"
+                    android:layout_marginTop="@dimen/space_4"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:paddingHorizontal="@dimen/space_8"
-                    android:paddingVertical="@dimen/space_4"
                     android:textAppearance="@style/TextAppearance.App.RowTitle"
                     tools:text="Team Alpha" />
-            </FrameLayout>
-
-            <TextView
-                android:id="@+id/team1_score_textview"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textAppearance="@style/TextAppearance.App.Punteggio.Grande"
-                android:textColor="@color/text_primary"
-                tools:text="10" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:minHeight="@dimen/control_touch"
-            android:orientation="horizontal"
-            android:paddingHorizontal="@dimen/space_16">
-
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/space_16"
-                android:layout_weight="1">
 
                 <TextView
                     android:id="@+id/team2_name_textview"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="start|center_vertical"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:paddingHorizontal="@dimen/space_8"
-                    android:paddingVertical="@dimen/space_4"
                     android:textAppearance="@style/TextAppearance.App.RowTitle"
                     tools:text="Team Beta" />
-            </FrameLayout>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/team1_score_textview"
+                style="@style/Widget.App.Cartellino.Risultato"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                tools:text="10" />
 
             <TextView
                 android:id="@+id/team2_score_textview"
+                style="@style/Widget.App.Cartellino.Risultato"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textAppearance="@style/TextAppearance.App.Punteggio.Grande"
-                android:textColor="@color/text_secondary"
+                android:layout_marginStart="@dimen/space_4"
                 tools:text="8" />
         </LinearLayout>
 
@@ -157,7 +125,7 @@
             tools:visibility="visible" />
 
         <!-- Il dettaglio (RowDetail): una linea rientrata, i set o la regola, i giocatori e i comandi di
-             questa partita. Chiuso finche' non si tocca la scheda. -->
+             questa partita. Chiuso finche' non si tocca la riga. -->
         <LinearLayout
             android:id="@+id/match_detail"
             android:layout_width="match_parent"
@@ -249,5 +217,4 @@
             </androidx.constraintlayout.widget.ConstraintLayout>
         </LinearLayout>
 
-    </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+</LinearLayout>

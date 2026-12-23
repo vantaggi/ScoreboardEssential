@@ -129,30 +129,45 @@ class Cartelli(
             else -> bianco
         }
 
-    /** Un foglio fuori dal gioco (rose, coppie, nome della squadra): stesso segno, meno alto. Senza asta niente fori. */
+    /**
+     * Un foglio fuori dal gioco (rose, coppie, nome della squadra): stesso segno, meno alto. Senza asta niente fori.
+     * [scala] rimpicciolisce il disegno (testata, fascia, angoli) con il foglio: le miniature delle Impostazioni.
+     */
     fun foglioAppeso(
         squadra: Int,
         lato: Int,
         appeso: Boolean = true,
+        scala: Float = 1f,
     ): FondoDelFoglio {
-        val inFondo = misura(R.dimen.foglio_fascia_dal_basso)
-        val fascia = misura(R.dimen.foglio_fascia)
+        val inFondo = misura(R.dimen.foglio_fascia_dal_basso) * scala
+        val fascia = misura(R.dimen.foglio_fascia) * scala
         val fasce =
             buildList {
-                if (!pieni) add(Fascia(0f, misura(R.dimen.foglio_testata_appeso), squadra))
+                if (!pieni) add(Fascia(0f, misura(R.dimen.foglio_testata_appeso) * scala, squadra))
                 if (lato == 2) add(Fascia(inFondo, fascia, if (pieni) TeamInk.on(squadra) else segno(squadra), dalBasso = true))
             }
         val (colore, spessore) = contornoSullaPagina(squadra)
         return FondoDelFoglio(
             corpo = if (pieni) squadra else foglioNero,
             fasce = fasce,
-            raggioInAlto = misura(R.dimen.foglio_raggio_alto),
-            raggioInBasso = misura(R.dimen.foglio_raggio_basso),
+            raggioInAlto = misura(R.dimen.foglio_raggio_alto) * scala,
+            raggioInBasso = misura(R.dimen.foglio_raggio_basso) * scala,
             contorno = colore,
             spessoreDelContorno = spessore,
             fori = if (appeso) fori(colore(R.attr.colorBackgroundCanvas)) else null,
         )
     }
+
+    /** Un foglio appeso senza colore: lo storico vuoto. */
+    fun foglioSenzaSquadra(): FondoDelFoglio =
+        FondoDelFoglio(
+            corpo = colore(R.attr.colorBackgroundElevated),
+            raggioInAlto = misura(R.dimen.foglio_raggio_alto),
+            raggioInBasso = misura(R.dimen.foglio_raggio_basso),
+            contorno = if (bordoDelTema > 0f) coloreDelBordo else colore(R.attr.colorBorderSubtle),
+            spessoreDelContorno = maxOf(bordoDelTema, misura(R.dimen.border_width)),
+            fori = fori(colore(R.attr.colorBackgroundCanvas)),
+        )
 
     /** Un cartellino con un numero (storico, registro, sport, Cronaca): pieno del colore in ogni tema. */
     fun cartellino(

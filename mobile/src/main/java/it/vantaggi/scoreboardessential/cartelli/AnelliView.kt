@@ -49,14 +49,7 @@ class AnelliView
             oldw: Int,
             oldh: Int,
         ) {
-            // Il disegno e' alto 40 unita': il gambo esce dal foro (30), sale, gira attorno all'asta e torna davanti.
-            val u = h / ALTEZZA_DEL_DISEGNO
-            pennello.strokeWidth = SPESSORE * u
-            anello.reset()
-            anello.moveTo(-RAGGIO * u, GAMBO * u)
-            anello.lineTo(-RAGGIO * u, SPALLA * u)
-            anello.arcTo(-RAGGIO * u, (SPALLA - RAGGIO) * u, RAGGIO * u, (SPALLA + RAGGIO) * u, 180f, 180f, false)
-            anello.lineTo(RAGGIO * u, PUNTA * u)
+            pennello.strokeWidth = disegnaAnello(anello, h.toFloat())
         }
 
         override fun onDraw(canvas: Canvas) {
@@ -71,12 +64,29 @@ class AnelliView
             }
         }
 
-        private companion object {
-            const val ALTEZZA_DEL_DISEGNO = 40f
-            const val SPESSORE = 5f
-            const val RAGGIO = 6f
-            const val GAMBO = 30f
-            const val SPALLA = 11f
-            const val PUNTA = 15f
+        internal companion object {
+            private const val ALTEZZA_DEL_DISEGNO = 40f
+            private const val SPESSORE = 5f
+            private const val RAGGIO = 6f
+            private const val GAMBO = 30f
+            private const val SPALLA = 11f
+            private const val PUNTA = 15f
+
+            /**
+             * Mette in [anello] un anello alto [altezza], centrato su x = 0, e dice quanto e' spesso il tratto. Il disegno
+             * e' alto 40 unita': il gambo esce dal foro (30), sale, gira attorno all'asta e torna davanti.
+             */
+            fun disegnaAnello(
+                anello: Path,
+                altezza: Float,
+            ): Float {
+                val u = altezza / ALTEZZA_DEL_DISEGNO
+                anello.reset()
+                anello.moveTo(-RAGGIO * u, GAMBO * u)
+                anello.lineTo(-RAGGIO * u, SPALLA * u)
+                anello.arcTo(-RAGGIO * u, (SPALLA - RAGGIO) * u, RAGGIO * u, (SPALLA + RAGGIO) * u, 180f, 180f, false)
+                anello.lineTo(RAGGIO * u, PUNTA * u)
+                return SPESSORE * u
+            }
         }
     }

@@ -2,10 +2,10 @@
 <!--
     Statistiche (G-4, revisione dei menu passo 6). In cima si sceglie lo sport (parte da quello in uso) e
     sotto la schermata lo segue. Nel calcio il compito e' vedere chi ha segnato di piu': tre schede
-    (Generale, Attacco, Difesa) con un solo indicatore lime e una riga per giocatore (nome e gol). Nel
+    (Generale, Attacco, Difesa) con un solo indicatore e una riga per giocatore (nome e gol). Nel
     padel e nel tennis non ci sono gol: niente schede, una riga di titolo ("Partite vinte") e la
-    classifica delle partite vinte su quelle giocate. In tutti e due i casi un gruppo tonale con righe
-    separate da linee sottili rientrate.
+    classifica delle partite vinte su quelle giocate. In tutti e due i casi il numero che conta sta grande in
+    testa alla riga.
 -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -53,7 +53,7 @@
         app:tabMode="auto"
         app:layout_constraintTop_toBottomOf="@id/sport_filter_scrollview" />
 
-    <!-- Solo negli sport senza marcatori, al posto delle schede. -->
+    <!-- Che cosa conta il numero in testa alle righe: i gol, o le partite vinte. -->
     <TextView
         android:id="@+id/stats_heading"
         android:layout_width="0dp"
@@ -61,31 +61,28 @@
         android:layout_marginHorizontal="@dimen/space_16"
         android:layout_marginTop="@dimen/space_16"
         android:accessibilityHeading="true"
-        android:textAppearance="@style/TextAppearance.App.Caption"
+        android:textAppearance="@style/TextAppearance.App.TitoloDelGruppo"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tabLayout"
         tools:text="Padel · partite vinte" />
 
-    <com.google.android.material.card.MaterialCardView
+    <FrameLayout
         android:id="@+id/stats_group"
-        style="@style/Widget.App.Group"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_margin="@dimen/space_16"
-        app:layout_constrainedHeight="true"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintHeight_default="wrap"
-        app:layout_constraintTop_toBottomOf="@id/stats_heading"
-        app:layout_constraintVertical_bias="0">
+        app:layout_constraintTop_toBottomOf="@id/stats_heading">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recycler_stats"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="@dimen/space_16"
             tools:listitem="@layout/item_player_stat" />
-    </com.google.android.material.card.MaterialCardView>
+    </FrameLayout>
 
     <it.vantaggi.scoreboardessential.ui.EmptyStateView
         android:id="@+id/empty_state"
@@ -99,6 +96,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tabLayout" />
+        app:layout_constraintTop_toBottomOf="@id/tabLayout"
+            app:layout_constraintVertical_bias="0" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

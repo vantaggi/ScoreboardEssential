@@ -48,6 +48,7 @@
         schermata vuota senza una strada davanti non dice abbastanza.
     -->
     <declare-styleable name="EmptyStateView">
+        <attr name="emptySheets" format="boolean" />
         <attr name="emptyIcon" format="reference" />
         <attr name="emptyTitle" format="string" />
         <attr name="emptyReason" format="string" />
@@ -65,5 +66,10 @@
         <attr name="fogli" format="integer" />
         <attr name="staccoFraIFogli" format="dimension" />
         <attr name="coloreDegliAnelli" format="color" />
+    </declare-styleable>
+
+    <!-- FogliInMostra: con l'asta e gli anelli (benvenuto, storico vuoto) o solo con l'asta sottile (scelte). -->
+    <declare-styleable name="FogliInMostra">
+        <attr name="conAnelli" format="boolean" />
     </declare-styleable>
 </resources>

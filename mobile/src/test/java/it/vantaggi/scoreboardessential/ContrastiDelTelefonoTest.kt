@@ -5,12 +5,11 @@ import android.view.ContextThemeWrapper
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
-import com.google.android.material.shape.MaterialShapeDrawable
+import it.vantaggi.scoreboardessential.cartelli.Cartelli
+import it.vantaggi.scoreboardessential.cartelli.vesti
 import it.vantaggi.scoreboardessential.core.TeamInk
-import it.vantaggi.scoreboardessential.utils.dipingiDiSquadra
-import it.vantaggi.scoreboardessential.utils.etichettaDiSquadra
+import it.vantaggi.scoreboardessential.ui.TavolozzaDiSquadra
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -49,32 +48,17 @@ class ContrastiDelTelefonoTest {
         )
     }
 
-    // TEAM 1 COLOR e TEAM 2 COLOR: sul giallo e sul verde predefiniti la scritta era a 1,07 e 1,01.
+    // Le caselle del colore: sul giallo e sul verde predefiniti la scritta era a 1,07 e 1,01.
     @Test
-    fun `il pulsante colore scrive nero sul giallo e bianco sul blu notte`() {
-        val giallo = context.getColor(R.color.team_side_1)
-        val verde = context.getColor(R.color.team_side_2)
+    fun `il cartellino scrive nero sul giallo e bianco sul blu notte`() {
+        val cartelli = Cartelli(context)
         val bluNotte = 0xFF1A237E.toInt()
+        val colori = TavolozzaDiSquadra.colori.map { context.getColor(it) } + bluNotte
 
-        for (colore in listOf(giallo, verde, bluNotte)) {
-            val pulsante = MaterialButton(context).apply { dipingiDiSquadra(colore) }
-            val inchiostro = pulsante.currentTextColor
-            assertEquals(TeamInk.on(colore), inchiostro)
-            assertEquals(inchiostro, pulsante.iconTint?.defaultColor)
-            assertTrue(TeamInk.contrast(inchiostro, colore) >= 4.5)
+        for (colore in colori) {
+            val cartellino = TextView(context).apply { vesti(cartelli, colore, 1, spento = false) }
+            assertTrue(TeamInk.contrast(cartellino.currentTextColor, colore) >= 4.5)
         }
-        assertEquals(TeamInk.NERO, MaterialButton(context).apply { dipingiDiSquadra(giallo) }.currentTextColor)
-        assertEquals(TeamInk.BIANCO, MaterialButton(context).apply { dipingiDiSquadra(bluNotte) }.currentTextColor)
-    }
-
-    // Rose e formazioni: il colore della squadra era il colore del TESTO su #1E1E1E (blu notte 1,26).
-    @Test
-    fun `l'etichetta di squadra e' un tag pieno con testo leggibile`() {
-        val bluNotte = 0xFF1A237E.toInt()
-        val etichetta = TextView(context).apply { etichettaDiSquadra(bluNotte) }
-
-        assertEquals(bluNotte, (etichetta.background as MaterialShapeDrawable).fillColor?.defaultColor)
-        assertEquals(TeamInk.BIANCO, etichetta.currentTextColor)
-        assertTrue(TeamInk.contrast(etichetta.currentTextColor, bluNotte) >= 4.5)
+        assertEquals(TeamInk.BIANCO, TextView(context).apply { vesti(cartelli, bluNotte, 1, spento = false) }.currentTextColor)
     }
 }

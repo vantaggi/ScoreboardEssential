@@ -2,8 +2,8 @@
 <!--
     Gestisci giocatori (G-4, passo 6b). Il compito: tenere l'elenco di chi gioca. Il valore: il nome
     e le partite giocate. In cima la ricerca, un campo vero e sempre visibile (come in Padel Elite);
-    sotto i filtri per ruolo, solo nel calcio. L'elenco e' un gruppo tonale, una riga per giocatore. Il primario e' uno solo per volta: il tasto
-    "aggiungi" (lime) quando l'elenco ha delle righe, il bottone dello stato vuoto quando non ne ha.
+    sotto i filtri per ruolo, solo nel calcio. L'elenco e' piatto, una riga per giocatore col numero delle partite in testa. Il primario e' uno solo per volta: il tasto
+    "aggiungi" quando l'elenco ha delle righe, il bottone dello stato vuoto quando non ne ha.
 -->
 <androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -19,15 +19,13 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@android:color/transparent"
-        android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
         app:elevation="0dp">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             style="@style/Widget.App.Toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            app:popupTheme="@style/ThemeOverlay.AppCompat.Dark" />
+            android:layout_height="?attr/actionBarSize" />
 
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -81,29 +79,31 @@
 
         </HorizontalScrollView>
 
-        <!-- Il gruppo e' alto quanto le righe, non oltre lo schermo. Sotto resta il posto del tasto "aggiungi". -->
-        <com.google.android.material.card.MaterialCardView
+        <!-- Il numero in testa a ogni riga sono le partite, e il titolo sopra lo dice. In fondo resta il posto del tasto "aggiungi". -->
+        <LinearLayout
             android:id="@+id/players_group"
-            style="@style/Widget.App.Group"
             android:layout_width="0dp"
             android:layout_height="0dp"
-            android:layout_marginHorizontal="@dimen/space_16"
-            android:layout_marginTop="@dimen/space_8"
-            android:layout_marginBottom="@dimen/floating_action_clearance"
-            app:layout_constrainedHeight="true"
+            android:orientation="vertical"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHeight_default="wrap"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/roles_filter_scrollview"
-            app:layout_goneMarginTop="@dimen/space_8"
-            app:layout_constraintVertical_bias="0">
+            app:layout_constraintTop_toBottomOf="@id/roles_filter_scrollview">
+
+            <TextView
+                style="@style/Widget.App.TitoloDelGruppo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12"
+                android:text="@string/sheet_matches" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/players_recyclerview"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-        </com.google.android.material.card.MaterialCardView>
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingBottom="@dimen/floating_action_clearance" />
+        </LinearLayout>
 
         <!-- Stato vuoto: o non c'e' nessun giocatore (con la strada per aggiungerne) o la ricerca non trova niente. -->
         <it.vantaggi.scoreboardessential.ui.EmptyStateView
@@ -118,21 +118,22 @@
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent" />
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintVertical_bias="0" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Galleggia sopra la lista: e' l'unico elemento con un'ombra (shadow-floating), e il primario della regione. -->
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
         android:id="@+id/add_player_fab"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="@dimen/space_16"
-        android:contentDescription="@string/label_add_player"
+        android:text="@string/label_add_player"
+        android:textAppearance="@style/TextAppearance.App.Button"
+        android:textColor="@color/on_accent"
         app:backgroundTint="@color/accent_default"
-        app:tint="@color/on_accent"
-        app:shapeAppearance="@style/ShapeAppearance.App.Control"
-        app:srcCompat="@drawable/ic_person_add" />
+        app:shapeAppearance="@style/ShapeAppearance.App.Control" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

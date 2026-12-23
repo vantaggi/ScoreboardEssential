@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Serata. Il compito: decidere chi gioca la prossima partita. Il valore piu' importante: le due coppie.
-    Quattro gruppi tonali con righe, uno sotto l'altro, che si accendono solo quando servono: la prossima
-    partita (i quattro posti e i tre comandi di rotazione), la panchina, chi c'e'. Il primario e' uno solo
-    e sta fuori dallo scorrimento, sempre alla portata del pollice: "Inizia la partita". Sotto, "Chiudi la
-    serata" e' solo testo (distruttivo): non cancella nessuna partita. Mentre si gioca la schermata e' di
-    sola lettura e lo dice in testa. Tutto scorre insieme: a carattere grande e a schermo stretto le righe
-    vanno a capo e il gruppo cresce, mai il contrario.
+    Serata. Il compito: decidere chi gioca la prossima partita. Il valore piu' importante: le due coppie, su due fogli
+    appesi come in partita, col turno di battuta grande. Sotto i tre comandi che le cambiano, la panchina, quello che
+    arriva dalla dashboard e chi c'e'. In fondo, fuori dallo scorrimento: "Chiudi la serata" (testo) e il primario
+    "Inizia la partita". Mentre si gioca la schermata e' di sola lettura e lo dice in testa. Tutto scorre insieme: a
+    carattere grande le righe vanno a capo e i fogli crescono, mai il contrario.
 -->
 <androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -22,15 +20,13 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@android:color/transparent"
-        android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
         app:elevation="0dp">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             style="@style/Widget.App.Toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            app:popupTheme="@style/ThemeOverlay.AppCompat.Dark" />
+            android:layout_height="?attr/actionBarSize" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <LinearLayout
@@ -45,8 +41,6 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:clipToPadding="false"
-            android:paddingHorizontal="@dimen/space_16"
-            android:paddingTop="@dimen/space_8"
             android:paddingBottom="@dimen/space_16">
 
             <LinearLayout
@@ -59,6 +53,7 @@
                     android:id="@+id/serata_readonly_notice"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/space_16"
                     android:background="@color/status_info_subtle"
                     android:orientation="horizontal"
                     android:visibility="gone">
@@ -82,106 +77,188 @@
                         android:textColor="@color/text_primary" />
                 </LinearLayout>
 
-                <!-- Prossima partita: i quattro posti, e i tre comandi che la cambiano. -->
-                <com.google.android.material.card.MaterialCardView
+                <!-- Prossima partita: le due coppie sui fogli, e i tre comandi che le cambiano. -->
+                <LinearLayout
                     android:id="@+id/serata_next_group"
-                    style="@style/Widget.App.Group"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_8"
+                    android:orientation="vertical"
                     android:visibility="gone">
 
-                    <LinearLayout
+                    <!-- Perche' queste coppie, solo quando e' lo spareggio dei quattro: la quarta rigioca la piu' combattuta. -->
+                    <TextView
+                        android:id="@+id/serata_next_reason"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:paddingBottom="@dimen/space_4">
+                        android:layout_marginHorizontal="@dimen/space_16"
+                        android:layout_marginBottom="@dimen/space_8"
+                        android:fontFeatureSettings="tnum"
+                        android:textAppearance="@style/TextAppearance.App.Caption"
+                        android:visibility="gone" />
 
-                        <TextView
-                            android:id="@+id/serata_next_title"
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <View
+                            style="@style/Widget.App.Asta"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:accessibilityHeading="true"
-                            android:paddingHorizontal="@dimen/space_16"
-                            android:paddingTop="@dimen/space_16"
-                            android:textAppearance="@style/TextAppearance.App.SectionHeading" />
+                            android:layout_height="@dimen/asta_altezza"
+                            android:layout_marginTop="@dimen/asta_dall_alto" />
 
-                        <!-- Perche' queste coppie, solo quando e' lo spareggio dei quattro: la quarta rigioca la piu' combattuta. -->
-                        <TextView
-                            android:id="@+id/serata_next_reason"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:fontFeatureSettings="tnum"
-                            android:paddingHorizontal="@dimen/space_16"
-                            android:paddingTop="@dimen/space_4"
-                            android:textAppearance="@style/TextAppearance.App.Caption"
-                            android:visibility="gone" />
-
-                        <androidx.recyclerview.widget.RecyclerView
+                        <LinearLayout
                             android:id="@+id/serata_seats"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:nestedScrollingEnabled="false" />
+                            android:layout_marginHorizontal="@dimen/space_16"
+                            android:layout_marginTop="@dimen/fogli_dall_alto"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/serata_seats_hint"
+                            <LinearLayout
+                                android:id="@+id/serata_coppia1"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="@dimen/space_4"
+                                android:paddingTop="@dimen/foglio_appeso_padding"
+                                android:paddingBottom="@dimen/space_24">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:accessibilityHeading="true"
+                                    android:paddingHorizontal="@dimen/space_8"
+                                    android:text="@string/serata_pair_1"
+                                    android:textAppearance="@style/TextAppearance.App.Titolo.Medio" />
+
+                                <include
+                                    android:id="@+id/serata_posto0"
+                                    layout="@layout/item_serata_posto" />
+
+                                <include
+                                    android:id="@+id/serata_posto1"
+                                    layout="@layout/item_serata_posto" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/serata_coppia2"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_marginStart="@dimen/space_8"
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="@dimen/space_4"
+                                android:paddingTop="@dimen/foglio_appeso_padding"
+                                android:paddingBottom="@dimen/space_24">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:accessibilityHeading="true"
+                                    android:paddingHorizontal="@dimen/space_8"
+                                    android:text="@string/serata_pair_2"
+                                    android:textAppearance="@style/TextAppearance.App.Titolo.Medio" />
+
+                                <include
+                                    android:id="@+id/serata_posto2"
+                                    layout="@layout/item_serata_posto" />
+
+                                <include
+                                    android:id="@+id/serata_posto3"
+                                    layout="@layout/item_serata_posto" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <it.vantaggi.scoreboardessential.cartelli.AnelliView
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:paddingHorizontal="@dimen/space_16"
-                            android:paddingVertical="@dimen/space_8"
-                            android:text="@string/serata_seats_hint"
-                            android:textAppearance="@style/TextAppearance.App.Caption" />
+                            android:layout_height="@dimen/anelli_altezza"
+                            android:layout_marginHorizontal="@dimen/space_16"
+                            android:layout_marginTop="@dimen/anelli_dall_alto"
+                            app:coloreDegliAnelli="@color/text_secondary"
+                            app:fogli="2"
+                            app:staccoFraIFogli="@dimen/space_8" />
+                    </FrameLayout>
 
-                        <androidx.recyclerview.widget.RecyclerView
-                            android:id="@+id/serata_commands"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:nestedScrollingEnabled="false" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Panchina: chi c'e' e non gioca. Vuota, lo dice. -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/serata_bench_group"
-                    style="@style/Widget.App.Group"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_16"
-                    android:visibility="gone">
-
-                    <LinearLayout
+                    <TextView
+                        android:id="@+id/serata_seats_hint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:paddingBottom="@dimen/space_4">
+                        android:layout_marginHorizontal="@dimen/space_16"
+                        android:layout_marginTop="@dimen/space_12"
+                        android:text="@string/serata_seats_hint"
+                        android:textAppearance="@style/TextAppearance.App.Caption" />
 
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:accessibilityHeading="true"
-                            android:paddingHorizontal="@dimen/space_16"
-                            android:paddingTop="@dimen/space_16"
-                            android:paddingBottom="@dimen/space_4"
-                            android:text="@string/serata_bench_title"
-                            android:textAppearance="@style/TextAppearance.App.SectionHeading" />
+                    <it.vantaggi.scoreboardessential.ui.FilaOColonna
+                        android:id="@+id/serata_commands"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/space_16"
+                        android:layout_marginTop="@dimen/space_12"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/serata_bench_empty"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:paddingHorizontal="@dimen/space_16"
-                            android:paddingVertical="@dimen/space_8"
-                            android:text="@string/serata_bench_empty"
-                            android:textAppearance="@style/TextAppearance.App.Caption"
-                            android:visibility="gone" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/serata_ruota"
+                            style="@style/Widget.App.Button.Tonale"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:text="@string/serata_rotate" />
 
-                        <androidx.recyclerview.widget.RecyclerView
-                            android:id="@+id/serata_bench"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:nestedScrollingEnabled="false" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/serata_stesse"
+                            style="@style/Widget.App.Button.Tonale"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginStart="@dimen/space_8"
+                            android:layout_weight="1"
+                            android:text="@string/serata_same_pairs" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/serata_lati"
+                            style="@style/Widget.App.Button.Tonale"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginStart="@dimen/space_8"
+                            android:layout_weight="1"
+                            android:text="@string/serata_swap_sides" />
+                    </it.vantaggi.scoreboardessential.ui.FilaOColonna>
+                </LinearLayout>
+
+                <!-- Panchina: chi c'e' e non gioca. Vuota, lo dice. -->
+                <LinearLayout
+                    android:id="@+id/serata_bench_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        style="@style/Widget.App.TitoloDelGruppo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/serata_bench_title" />
+
+                    <TextView
+                        android:id="@+id/serata_bench_empty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/space_16"
+                        android:layout_marginTop="@dimen/space_4"
+                        android:text="@string/serata_bench_empty"
+                        android:textAppearance="@style/TextAppearance.App.Caption"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/serata_bench"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/space_16"
+                        app:chipSpacingHorizontal="@dimen/space_8"
+                        app:chipSpacingVertical="0dp" />
+                </LinearLayout>
 
                 <!--
                     Dalla dashboard: solo con l'accesso a Padel Elite e un gruppo scelto (senza, il gruppo non c'e').
@@ -189,105 +266,82 @@
                     dashboard ha salvato i gironi di quella serata, un girone per riga. Niente si scrive da solo: la
                     serata cambia al tocco e si puo' annullare. Sta sopra i presenti, perche' li riempie.
                 -->
-                <com.google.android.material.card.MaterialCardView
+                <LinearLayout
                     android:id="@+id/serata_dashboard_group"
-                    style="@style/Widget.App.Group"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_16"
+                    android:orientation="vertical"
                     android:visibility="gone">
 
-                    <LinearLayout
+                    <TextView
+                        style="@style/Widget.App.TitoloDelGruppo"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:paddingBottom="@dimen/space_4">
+                        android:text="@string/serata_dashboard_title" />
 
-                        <TextView
+                    <com.google.android.material.card.MaterialCardView
+                        style="@style/Widget.App.Group"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/space_16"
+                        android:layout_marginTop="@dimen/space_8">
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:accessibilityHeading="true"
-                            android:paddingHorizontal="@dimen/space_16"
-                            android:paddingTop="@dimen/space_16"
-                            android:paddingBottom="@dimen/space_4"
-                            android:text="@string/serata_dashboard_title"
-                            android:textAppearance="@style/TextAppearance.App.SectionHeading" />
+                            android:orientation="vertical"
+                            android:paddingVertical="@dimen/space_4">
 
-                        <TextView
-                            android:id="@+id/serata_dashboard_status"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:accessibilityLiveRegion="polite"
-                            android:paddingHorizontal="@dimen/space_16"
-                            android:paddingVertical="@dimen/space_8"
-                            android:textAppearance="@style/TextAppearance.App.Caption" />
+                            <TextView
+                                android:id="@+id/serata_dashboard_status"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:accessibilityLiveRegion="polite"
+                                android:paddingHorizontal="@dimen/space_16"
+                                android:paddingVertical="@dimen/space_8"
+                                android:textAppearance="@style/TextAppearance.App.Caption" />
 
-                        <androidx.recyclerview.widget.RecyclerView
-                            android:id="@+id/serata_dashboard_rows"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:nestedScrollingEnabled="false" />
+                            <androidx.recyclerview.widget.RecyclerView
+                                android:id="@+id/serata_dashboard_rows"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:nestedScrollingEnabled="false" />
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/serata_dashboard_action"
-                            style="@style/Widget.App.Button.Text"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginHorizontal="@dimen/space_8"
-                            android:visibility="gone" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/serata_dashboard_action"
+                                style="@style/Widget.App.Button.Text"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginHorizontal="@dimen/space_8"
+                                android:visibility="gone" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
 
                 <!-- Chi c'e': tutta la rosa, un tocco per far arrivare o andare via; l'ospite si scrive a mano. -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/serata_present_group"
-                    style="@style/Widget.App.Group"
+                <TextView
+                    android:id="@+id/serata_present_title"
+                    style="@style/Widget.App.TitoloDelGruppo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:id="@+id/serata_present_empty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_16">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:paddingBottom="@dimen/space_4">
-
-                        <TextView
-                            android:id="@+id/serata_present_title"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:accessibilityHeading="true"
-                            android:paddingHorizontal="@dimen/space_16"
-                            android:paddingTop="@dimen/space_16"
-                            android:paddingBottom="@dimen/space_4"
-                            android:textAppearance="@style/TextAppearance.App.SectionHeading" />
-
-                        <TextView
-                            android:id="@+id/serata_present_empty"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:paddingHorizontal="@dimen/space_16"
-                            android:paddingVertical="@dimen/space_8"
-                            android:text="@string/serata_roster_empty"
-                            android:textAppearance="@style/TextAppearance.App.Caption"
-                            android:visibility="gone" />
-
-                        <androidx.recyclerview.widget.RecyclerView
-                            android:id="@+id/serata_present"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:nestedScrollingEnabled="false" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/serata_close_button"
-                    style="@style/Widget.App.Button.Destructive"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_16"
-                    android:text="@string/serata_close"
+                    android:layout_marginHorizontal="@dimen/space_16"
+                    android:layout_marginTop="@dimen/space_4"
+                    android:text="@string/serata_roster_empty"
+                    android:textAppearance="@style/TextAppearance.App.Caption"
                     android:visibility="gone" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/serata_present"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/space_16"
+                    app:chipSpacingHorizontal="@dimen/space_8"
+                    app:chipSpacingVertical="0dp" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
@@ -305,15 +359,33 @@
                 android:id="@+id/serata_start_hint"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingBottom="@dimen/space_8"
-                android:textAppearance="@style/TextAppearance.App.Caption" />
+                android:paddingVertical="@dimen/space_8"
+                android:textAppearance="@style/TextAppearance.App.Caption"
+                android:textColor="@color/text_primary" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/serata_start_button"
-                style="@style/Widget.App.Button.Primary"
+            <it.vantaggi.scoreboardessential.ui.FilaOColonna
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/serata_start_match" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/serata_close_button"
+                    style="@style/Widget.App.Button.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/serata_close"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/serata_start_button"
+                    style="@style/Widget.App.Button.Primary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_8"
+                    android:layout_weight="1"
+                    android:text="@string/serata_start_match" />
+            </it.vantaggi.scoreboardessential.ui.FilaOColonna>
         </LinearLayout>
     </LinearLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
