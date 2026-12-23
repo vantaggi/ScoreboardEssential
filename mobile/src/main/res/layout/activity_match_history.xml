@@ -39,6 +39,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:visibility="gone"
+        app:emptyIcon="@drawable/ic_history"
         app:emptyAction="@string/empty_action_back_to_match"
         app:emptyReason="@string/history_empty_reason"
         app:emptyTitle="@string/no_matches_found"

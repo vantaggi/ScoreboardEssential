@@ -106,7 +106,7 @@ class SelettoreDelColoreTest {
             assertEquals(i == 3, cerchio.icon != null)
         }
         // Il primario e' uno solo e dice cosa fa; la ruota sta dietro "Altro colore".
-        assertEquals("Use this color", dialogo.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
+        assertEquals("Use", dialogo.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
         assertEquals("Other color…", dialogo.findViewById<MaterialButton>(R.id.team_color_other_button)!!.text.toString())
     }
 

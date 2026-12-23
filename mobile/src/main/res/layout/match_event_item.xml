@@ -1,56 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
+<!--
+    Una riga del registro: barretta della squadra, minuto e testo su una riga sola, con la barretta nello
+    stesso punto delle righe dei game (match_game_item). Prima il minuto stava sopra e il testo sotto, piu' a
+    destra: nel padel e nel tennis, senza minuto, restava una riga vuota sopra ogni testo.
+    Il minuto si adatta al testo (minWidth e non una colonna fissa: col carattere al 200% si spezzava); dove
+    lo sport non ha il tempo sparisce.
+-->
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingVertical="@dimen/space_8"
-    android:paddingHorizontal="@dimen/space_8"
-    android:minHeight="40dp">
+    android:baselineAligned="true"
+    android:minHeight="40dp"
+    android:orientation="horizontal"
+    android:paddingVertical="@dimen/space_8">
 
     <View
         android:id="@+id/team_indicator"
         android:layout_width="4dp"
-        android:layout_height="0dp"
+        android:layout_height="match_parent"
         android:layout_marginEnd="@dimen/space_8"
         android:background="?attr/colorPrimary"
-        android:visibility="gone"
-        app:layout_constraintTop_toTopOf="@id/event_timestamp"
-        app:layout_constraintBottom_toBottomOf="@id/event_description"
-        app:layout_constraintStart_toStartOf="parent"/>
+        android:importantForAccessibility="no"
+        android:visibility="invisible" />
 
-    <!--
-        Il minuto si adatta al testo: una colonna fissa da 50dp, coi caratteri al 200%,
-        spezzava il tempo su due righe. minWidth tiene allineate le righe nel caso normale.
-    -->
     <TextView
         android:id="@+id/event_timestamp"
         android:layout_width="wrap_content"
-        android:minWidth="40dp"
-        android:maxLines="1"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/space_16"
-        android:textAppearance="?attr/textAppearanceLabelSmall"
+        android:layout_marginEnd="@dimen/space_8"
         android:fontFamily="@font/inter"
         android:fontFeatureSettings="tnum"
-        android:textFontWeight="500"
         android:gravity="start"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"/>
+        android:maxLines="1"
+        android:minWidth="@dimen/space_24"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/text_secondary"
+        android:textFontWeight="500"
+        tools:text="12'" />
 
     <TextView
         android:id="@+id/event_description"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/space_12"
-        android:layout_marginEnd="@dimen/space_8"
-        android:layout_marginTop="@dimen/space_4"
-        tools:text="Gol di Rossi"
-        android:textAppearance="?attr/textAppearanceBodyLarge"
+        android:layout_weight="1"
+        android:breakStrategy="balanced"
         android:lineSpacingMultiplier="1.1"
-        app:layout_constraintTop_toBottomOf="@id/event_timestamp"
-        app:layout_constraintStart_toStartOf="@id/event_timestamp"
-        app:layout_constraintEnd_toEndOf="parent"/>
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+        android:textAppearance="?attr/textAppearanceBodyLarge"
+        tools:text="Gol di Rossi" />
+</LinearLayout>

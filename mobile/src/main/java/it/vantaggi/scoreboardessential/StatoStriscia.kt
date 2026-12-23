@@ -71,7 +71,10 @@ internal fun statoDellaStriscia(
         val coppia = if (display.servingSide == 2) nomeSquadra2 else nomeSquadra1
         val sigla = siglaDiChiServe(display, giocatori1, giocatori2)
         val testo =
-            if (sigla == null) {
+            // Nel singolare la coppia e' la sigla stessa: «Serve MAR · MAR» la diceva due volte.
+            if (sigla != null && sigla == coppia) {
+                context.getString(R.string.strip_serve_proposal_team, sigla)
+            } else if (sigla == null) {
                 context.getString(R.string.strip_serve_proposal_team, coppia)
             } else {
                 context.getString(R.string.strip_serve_proposal, sigla, coppia)

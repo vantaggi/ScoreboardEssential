@@ -180,12 +180,13 @@ class PlayersManagementViewModel(
             giocatori: List<PlayerWithRoles>,
             testo: String,
             conRuoli: Boolean,
+            nomeDelRuolo: (String) -> String = { it },
         ): List<PlayerWithRoles> {
             val chiave = testoPiano(testo.trim())
             if (chiave.isEmpty()) return giocatori
             return giocatori.filter { giocatore ->
                 testoPiano(giocatore.player.playerName).contains(chiave) ||
-                    (conRuoli && giocatore.roles.any { testoPiano(it.name).contains(chiave) })
+                    (conRuoli && giocatore.roles.any { testoPiano(nomeDelRuolo(it.name)).contains(chiave) })
             }
         }
     }

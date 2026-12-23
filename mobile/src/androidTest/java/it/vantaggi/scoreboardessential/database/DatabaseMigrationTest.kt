@@ -218,9 +218,31 @@ class DatabaseMigrationTest {
         db.close()
     }
 
+    /** La 16 -> 17 aggiunge il tempo del cronometro: una partita gia' chiusa resta com'era, senza tempo. */
     @Test
     @Throws(IOException::class)
-    fun laCatena11a16_arriva_in_fondo_in_un_colpo_solo() {
+    fun migrazione16a17_aggiunge_il_tempo_del_cronometro_lasciando_intatta_la_partita() {
+        helper.createDatabase(TEST_DB, 16).apply {
+            execSQL(
+                "INSERT INTO matches (matchId, team1Id, team2Id, team1Score, team2Score, timestamp, isActive, sportId, eventLog) " +
+                    "VALUES (3, 1, 2, 2, 1, 1790190240000, 0, 'football', '1|1@0,2@30000')",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 17, true, AppDatabase.MIGRATION_16_17)
+
+        db.query("SELECT eventLog, elapsedMillis FROM matches WHERE matchId = 3").use { c ->
+            assertTrue("la partita della v16 deve sopravvivere", c.moveToFirst())
+            assertEquals("1|1@0,2@30000", c.getString(0))
+            assertTrue("nessun tempo salvato", c.isNull(1))
+        }
+        db.close()
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun laCatena11a17_arriva_in_fondo_in_un_colpo_solo() {
         // E' il percorso che fa davvero un telefono rimasto indietro di tre versioni: Room
         // incatena le migrazioni da solo, e l'ordine in cui le applica non e' garantito da
         // nessun test che le provi una per una.
@@ -239,6 +261,7 @@ class DatabaseMigrationTest {
                 AppDatabase.MIGRATION_13_14,
                 AppDatabase.MIGRATION_14_15,
                 AppDatabase.MIGRATION_15_16,
+                AppDatabase.MIGRATION_16_17,
             )
 
         db.query("SELECT sportId, serveOrder, matchUuid FROM matches WHERE matchId = 1").use { c ->

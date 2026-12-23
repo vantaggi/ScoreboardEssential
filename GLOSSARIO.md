@@ -23,6 +23,7 @@ Regole:
 | La serata di padel con gironi e rotazione delle coppie | Serata | Evening | |
 | La partita pubblicata in tempo reale sulla dashboard | Diretta | Live | |
 | Il tempo del portiere nel calcio | Portiere | Keeper | |
+| Il posto in campo di un giocatore nel calcio | Ruolo; i nomi e le sigle sono in `role_*` (Portiere POR, Terzino sinistro TS) | Role (Goalkeeper GK, Left back LB) | Il nome salvato nel database, che e' sempre italiano |
 | Chi ha segnato un gol | Marcatore | Scorer | |
 | Il punto nel calcio | Gol | Goal | |
 | La sequenza delle azioni nel foglio Partita | Registro | Log | |

@@ -29,6 +29,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.IdRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -54,6 +55,7 @@ import it.vantaggi.scoreboardessential.core.ExportResult
 import it.vantaggi.scoreboardessential.core.MatchSummarizer
 import it.vantaggi.scoreboardessential.core.ReportLabels
 import it.vantaggi.scoreboardessential.core.ScoreDisplay
+import it.vantaggi.scoreboardessential.core.ScoringEvent
 import it.vantaggi.scoreboardessential.core.SportCapabilities
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.core.TeamInk
@@ -114,7 +116,10 @@ private const val PROVA_DI_MISURA = 100f
 private const val SEPARATORE_SET_GAME = " · "
 
 // Dalla scala dei caratteri in su le due formazioni del foglio vanno una sotto l'altra.
-private const val SCALA_FORMAZIONI_IMPILATE = 1.5f
+private const val SCALA_SQUADRE_IMPILATE = 1.5f
+
+// La larghezza dello schermo divisa per la scala del testo: sotto, un cognome lungo si spezza in mezza colonna.
+private const val LARGHEZZA_PER_AFFIANCARE = 260f
 
 // Il tempo piu' lungo che il pulsante del cronometro mostra: oltre i 99 minuti le cifre diventano sei.
 private const val TEMPO_PIU_LUNGO = "100:00"
@@ -304,13 +309,14 @@ class MainActivity :
             windowInsets
         }
 
-        // Il foglio sale fin sotto la barra di stato, ma il behavior non ne sposta il contenuto:
-        // l'inset in alto diventa padding del dettaglio, cosi' titolo e CHIUDI restano leggibili.
-        val dettagli = findViewById<View>(R.id.scoreboard_details)
-        val paddingTopDettagli = dettagli.paddingTop
-        ViewCompat.setOnApplyWindowInsetsListener(dettagli) { view, windowInsets ->
+        // Il foglio sale fin sotto la barra di stato, ma il behavior non ne sposta il contenuto: l'inset in
+        // alto diventa padding del foglio e non del dettaglio, cosi' anche scorrendo i testi si fermano sotto
+        // l'ora e le icone di sistema. Lo ascolta il dettaglio perche' il listener del foglio e' del behavior,
+        // che pero' in alto lascia il padding che trova.
+        val foglio = findViewById<View>(R.id.match_sheet)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.scoreboard_details)) { _, windowInsets ->
             val bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(view.paddingLeft, paddingTopDettagli + bars.top, view.paddingRight, view.paddingBottom)
+            foglio.setPadding(foglio.paddingLeft, bars.top, foglio.paddingRight, foglio.paddingBottom)
             windowInsets
         }
 
@@ -435,7 +441,9 @@ class MainActivity :
         team2FormationView = findViewById(R.id.team2_formation_view)
         team1FormationLabel = findViewById(R.id.team1_formation_label)
         team2FormationLabel = findViewById(R.id.team2_formation_label)
-        disponiLeFormazioni(findViewById(R.id.formations_row), resources.configuration.fontScale)
+        listOf(R.id.formations_row, R.id.rosters_row, R.id.pairs_row).forEach {
+            impilaLeSquadre(findViewById(it), resources.configuration.fontScale, resources.configuration.screenWidthDp)
+        }
     }
 
     private fun setupRecyclerViews() {
@@ -509,6 +517,7 @@ class MainActivity :
             aggiornaDescrizioni()
             aggiornaStriscia()
             aggiornaLeCoppie()
+            updateFormation(1, viewModel.team1Players.value.orEmpty())
         }
 
         viewModel.team2Name.observe(this) { name ->
@@ -517,6 +526,15 @@ class MainActivity :
             aggiornaDescrizioni()
             aggiornaStriscia()
             aggiornaLeCoppie()
+            updateFormation(2, viewModel.team2Players.value.orEmpty())
+        }
+
+        // Rose e coppie portano il nome scelto; senza, "Squadra 1": le sigle ripeterebbero i giocatori li' sotto.
+        viewModel.team1ChosenName.observe(this) { nome ->
+            intitolaLaSquadra(R.id.team1_roster_label, R.id.team1_pair_label, nome, R.string.label_team_1)
+        }
+        viewModel.team2ChosenName.observe(this) { nome ->
+            intitolaLaSquadra(R.id.team2_roster_label, R.id.team2_pair_label, nome, R.string.label_team_2)
         }
 
         viewModel.team1Color.observe(this) { color ->
@@ -564,6 +582,7 @@ class MainActivity :
         viewModel.team1Players.observe(this) { players ->
             team1RosterAdapter.submitList(players)
             updateFormation(1, players)
+            mostraLeFormazioni()
             aggiornaLeCoppie()
             // La proposta di chi serve porta le sigle dei giocatori.
             aggiornaStriscia()
@@ -572,6 +591,7 @@ class MainActivity :
         viewModel.team2Players.observe(this) { players ->
             team2RosterAdapter.submitList(players)
             updateFormation(2, players)
+            mostraLeFormazioni()
             aggiornaLeCoppie()
             aggiornaStriscia()
         }
@@ -703,7 +723,9 @@ class MainActivity :
         // spegneva insieme a loro, che invece sono davvero solo del calcio. Le coppie seguono i
         // giocatori per lato: ci sono nel padel e nel tennis in doppio, non nel calcio.
         rostersCard.visibility = View.VISIBLE
-        formationsCard.visibility = if (sportCapabilities.hasFormations) View.VISIBLE else View.GONE
+        mostraLeFormazioni()
+        team1RosterAdapter.mostraIRuoli = sportCapabilities.hasFormations
+        team2RosterAdapter.mostraIRuoli = sportCapabilities.hasFormations
         aggiornaLeCoppie()
         aggiornaLaSerata()
         aggiornaLaDiretta()
@@ -715,6 +737,15 @@ class MainActivity :
         aggiornaDescrizioni()
         aggiornaStriscia()
         dimensionaINumeri(if (sportASet) TOKEN_PIU_LARGO_RACCHETTA else TOKEN_PIU_LARGO_CALCIO)
+    }
+
+    /**
+     * Le formazioni ci sono nel calcio e dal primo giocatore in una rosa (scelta di Cioti, 23 dicembre 2026): due
+     * campi vuoti con «nessun modulo» tenevano mezzo foglio e spingevano il menu fuori dallo schermo.
+     */
+    private fun mostraLeFormazioni() {
+        val qualcuno = !viewModel.team1Players.value.isNullOrEmpty() || !viewModel.team2Players.value.isNullOrEmpty()
+        formationsCard.visibility = if (capabilities?.hasFormations == true && qualcuno) View.VISIBLE else View.GONE
     }
 
     /**
@@ -1349,11 +1380,14 @@ class MainActivity :
             // Nel padel e nel tennis un punto si rimette con un altro tocco: ANNULLA e' un tocco
             // solo. Il calcio tiene il dialogo, perche' un gol puo' portare un marcatore.
             if (annullaChiedeConferma(capabilities)) {
+                // L'ultima azione puo' essere un −1: annullarlo fa salire il punteggio, e il dialogo lo dice.
+                val correzione = viewModel.prossimaDaAnnullare() is ScoringEvent.Correction
                 MaterialAlertDialogBuilder(this)
-                    .setTitle(getString(R.string.undo_goal_title))
-                    .setMessage(getString(R.string.undo_goal_message))
-                    .setPositiveButton(getString(R.string.undo_goal_confirm)) { _, _ -> annullaEMostra() }
-                    .setNegativeButton(getString(R.string.undo_goal_keep), null)
+                    .setTitle(if (correzione) R.string.undo_correction_title else R.string.undo_goal_title)
+                    .setMessage(if (correzione) R.string.undo_correction_message else R.string.undo_goal_message)
+                    .setPositiveButton(if (correzione) R.string.undo_correction_confirm else R.string.undo_goal_confirm) { _, _ ->
+                        annullaEMostra()
+                    }.setNegativeButton(if (correzione) R.string.undo_correction_keep else R.string.undo_goal_keep, null)
                     .show()
             } else {
                 annullaEMostra()
@@ -1692,8 +1726,10 @@ class MainActivity :
 
     private fun mostraIGiocatoriDellApp(team: Int) {
         val allPlayers = viewModel.allPlayers.value ?: emptyList()
-        val teamPlayers = if (team == 1) viewModel.team1Players.value else viewModel.team2Players.value
-        val teamPlayerIds = teamPlayers?.map { it.player.playerId }?.toSet() ?: emptySet()
+        // Chi e' gia' in campo, da una parte o dall'altra: la partita salvata tiene un lato solo per giocatore, e chi
+        // stava in tutte e due le squadre ne perdeva una. L'elenco con la dashboard lo faceva gia'.
+        val teamPlayerIds =
+            (viewModel.team1Players.value.orEmpty() + viewModel.team2Players.value.orEmpty()).map { it.player.playerId }.toSet()
         val availablePlayers =
             allPlayers.filter { playerWithRoles ->
                 !teamPlayerIds.contains(playerWithRoles.player.playerId)
@@ -1960,9 +1996,12 @@ class MainActivity :
      * (G-9: la stessa scelta del polso, dove il conto che corre e' testo primario).
      */
     private fun updateKeeperTimerTextView(timeInMillis: Long) {
-        val conto = TimeUtils.formatTime(timeInMillis)
         val inCorso = timeInMillis > 0 && viewModel.isKeeperTimerRunning.value == true
         val stato = statoDelPortiere(inCorso, viewModel.isKeeperTimerExpired.value == true)
+        // Fermo dice da quanto parte. Il servizio, prima del primo conto, manda zero: con la durata predefinita lo slot
+        // diceva «00:00» (e TalkBack «fermo, 00:00») e con una scelta a mano «06:00».
+        val daMostrare = if (stato == StatoPortiere.FERMO && timeInMillis <= 0) viewModel.durataDelPortiere else timeInMillis
+        val conto = TimeUtils.formatTime(daMostrare)
         val scaduto = stato == StatoPortiere.SCADUTO
         // SCADUTO: slot pieno status_error con «CAMBIO» in background_canvas (5,08:1). L'errore e' un riempimento e
         // lo sfondo l'inchiostro, come nelle zone +; il conto in corso e' testo primario.
@@ -2041,6 +2080,17 @@ class MainActivity :
                 viewModel.resetMatchTimer()
             }.setNegativeButton(getString(R.string.cancel), null)
             .show()
+    }
+
+    private fun intitolaLaSquadra(
+        @IdRes rosa: Int,
+        @IdRes coppia: Int,
+        nome: String?,
+        @StringRes predefinito: Int,
+    ) {
+        val titolo = EtichettaSquadra.mostrato(nome, getString(predefinito))
+        findViewById<TextView>(rosa).text = titolo
+        findViewById<TextView>(coppia).text = titolo
     }
 
     // Da risorsa: "No formation" era cablato in inglese anche con l'app in italiano.
@@ -2188,16 +2238,18 @@ internal fun mostraGliSlotDelServizio(
 }
 
 /**
- * Le due formazioni del foglio PARTITA stanno affiancate; col testo dal 150% in su una sotto
- * l'altra, a tutta larghezza. Affiancate a 360dp col testo al 200% la colonna era piu' stretta di
+ * Le due squadre del foglio PARTITA (rose, coppie, formazioni) stanno affiancate; col testo dal 150% in su, o prima
+ * se lo schermo e' stretto (320dp al 130%), una sotto l'altra, a tutta larghezza. Affiancate a 360dp col testo al 200% la colonna era piu' stretta di
  * una parola sola («Squadra 1: nessuna formazione» andava a capo dentro «forma-zione»). Si decide
  * alla creazione, come la scala dei caratteri. Sta fuori dall'Activity per i test.
  */
-internal fun disponiLeFormazioni(
+internal fun impilaLeSquadre(
     riga: LinearLayout,
     scalaCaratteri: Float,
+    larghezzaDp: Int,
 ) {
-    if (scalaCaratteri < SCALA_FORMAZIONI_IMPILATE) return
+    val entranoAffiancate = scalaCaratteri < SCALA_SQUADRE_IMPILATE && larghezzaDp / scalaCaratteri >= LARGHEZZA_PER_AFFIANCARE
+    if (entranoAffiancate) return
     riga.orientation = LinearLayout.VERTICAL
     val stacco = riga.resources.getDimensionPixelSize(R.dimen.space_16)
     for (indice in 0 until riga.childCount) {

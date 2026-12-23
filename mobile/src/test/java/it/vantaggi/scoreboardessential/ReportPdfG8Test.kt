@@ -396,4 +396,22 @@ class ReportPdfG8Test {
             assertEquals(View.GONE, padel.findViewById<View>(id).visibility)
         }
     }
+
+    /** Rosso se la pagina non si rimpicciolisce: con 18 giocatori per parte la fine del report usciva dal foglio. */
+    @Test
+    fun `un report piu' lungo del foglio si rimpicciolisce e ci sta tutto`() {
+        fun altezza(dati: MatchReportData): Int {
+            val vista = pagina(dati)
+            vista.measure(
+                View.MeasureSpec.makeMeasureSpec(595, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(842, View.MeasureSpec.UNSPECIFIED),
+            )
+            return vista.measuredHeight
+        }
+        val normale = altezza(partita())
+        assertEquals("11 contro 11 ($normale punti) resta a grandezza vera", 1f, MatchReportUtils.scalaDellaPagina(normale, 842))
+        val lunga = altezza(partita(giocatori1 = 30, giocatori2 = 30))
+        assertTrue("il caso di prova non esce dal foglio: $lunga", lunga > 842)
+        assertTrue(lunga * MatchReportUtils.scalaDellaPagina(lunga, 842) <= 842.5f)
+    }
 }

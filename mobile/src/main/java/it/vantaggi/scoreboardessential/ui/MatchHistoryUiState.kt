@@ -1,5 +1,6 @@
 package it.vantaggi.scoreboardessential.ui
 
+import it.vantaggi.scoreboardessential.core.ClockMode
 import it.vantaggi.scoreboardessential.core.MatchLogCodec
 import it.vantaggi.scoreboardessential.core.RacketRules
 import it.vantaggi.scoreboardessential.core.SportRegistry
@@ -66,7 +67,9 @@ data class MatchHistoryUiState(
             }
 
     /**
-     * La durata in millisecondi: il tempo di gioco, cioe' l'ultimo tempo del registro (e' misurato
+     * La durata in millisecondi. Dove c'e' il cronometro (il calcio) e' il suo tempo, o niente se non e' mai
+     * partito: il tempo fra il primo e l'ultimo gol diceva 14 minuti col cronometro a 03:25 (scelta di Cioti,
+     * 23 dicembre 2026). Negli altri sport e' il tempo di gioco, cioe' l'ultimo tempo del registro (e' misurato
      * dal primo punto e non avanza mentre l'app e' chiusa, come nel riassunto). Solo per le righe
      * il cui registro non ha tempi si ripiega sulla distanza fra l'inizio e la chiusura, che per una
      * partita ripresa conterebbe le ore di pausa. Null quando non c'e' nessuna delle due, o non tornano.
@@ -74,6 +77,7 @@ data class MatchHistoryUiState(
     val durationMillis: Long?
         get() =
             matchWithTeams.match.let { match ->
+                if (SportRegistry.byId(match.sportId).capabilities.clock != ClockMode.NONE) return@let match.elapsedMillis
                 val tempoDiGioco = MatchLogCodec.decode(match.eventLog)?.mapNotNull { it.atMillis }
                 if (tempoDiGioco.isNullOrEmpty()) {
                     match.startedAt?.let { match.timestamp - it }?.takeIf { it > 0 }

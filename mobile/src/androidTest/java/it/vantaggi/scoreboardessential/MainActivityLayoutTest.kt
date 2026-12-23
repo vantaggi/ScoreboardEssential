@@ -289,7 +289,7 @@ class MainActivityLayoutTest {
 
             // 3. Conferma di ANNULLA: si spegne e non sparisce.
             onView(withId(R.id.undo_goal_button)).perform(click())
-            onView(withText(R.string.undo)).inRoot(isDialog()).perform(click())
+            onView(withText(R.string.undo_goal_confirm)).inRoot(isDialog()).perform(click())
             assertTrue(
                 "ANNULLA non si e' spento dopo la conferma",
                 aspettaCheAttivi(scenario) { !it.findViewById<View>(R.id.undo_goal_button).isEnabled },
@@ -646,7 +646,7 @@ class MainActivityLayoutTest {
                     it.findViewById<View>(R.id.undo_goal_button).isEnabled,
                 )
             }
-            onView(withText(R.string.undo)).inRoot(isDialog()).perform(click())
+            onView(withText(R.string.undo_goal_confirm)).inRoot(isDialog()).perform(click())
             assertTrue(
                 "ANNULLA non si e' spento dopo la conferma",
                 aspettaCheAttivi(scenario) { !it.findViewById<View>(R.id.undo_goal_button).isEnabled },

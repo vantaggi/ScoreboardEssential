@@ -48,7 +48,9 @@ internal fun foglioDellaCorrezione(
                     VoceDelServizio(context.getString(R.string.serve_correct_item, nome, nomi[lato - 1]), lato, i + 1)
                 }
             } else {
-                listOf(VoceDelServizio(nomi[lato - 1], lato, prossimo(lato) ?: 1))
+                // Nel singolare il nome intero del giocatore, come in doppio, e non la sua sigla.
+                val nome = rose.getOrNull(lato - 1)?.singleOrNull() ?: nomi[lato - 1]
+                listOf(VoceDelServizio(nome, lato, prossimo(lato) ?: 1))
             }
         }
     val spunta =

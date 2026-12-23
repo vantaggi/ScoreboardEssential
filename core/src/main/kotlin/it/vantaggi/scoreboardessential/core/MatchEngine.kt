@@ -115,6 +115,16 @@ class MatchEngine(
 
     fun canUndo(): Boolean = mutableLog.isNotEmpty()
 
+    /** L'ultimo evento che ha cambiato lo stato, cioe' quello che un annullamento toglie saltando gli inerti. Non tocca nulla. */
+    fun lastEffective(): ScoringEvent? =
+        mutableLog.indices
+            .reversed()
+            .firstOrNull {
+                derive(
+                    mutableLog.take(it),
+                ) != derive(mutableLog.take(it + 1))
+            }?.let { mutableLog[it].event }
+
     /** Su motore vuoto non lancia e non cambia nulla: [apply] e' totale, e anche questo lo e'. */
     fun undo(): ScoreState {
         if (mutableLog.isEmpty()) return state

@@ -31,8 +31,8 @@
         </shape>
     </item>
 
-    <!-- Center Circle (Optional, for realism) -->
-    <item android:width="60dp" android:height="60dp" android:gravity="center">
+    <!-- Il cerchio di centrocampo: FormationView lo toglie quando passerebbe dietro i nomi. -->
+    <item android:id="@+id/cerchio_di_centrocampo" android:width="@dimen/cerchio_di_centrocampo" android:height="@dimen/cerchio_di_centrocampo" android:gravity="center">
         <shape android:shape="oval">
             <stroke android:width="2dp" android:color="@color/border_strong" />
             <solid android:color="@android:color/transparent" />

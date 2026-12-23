@@ -1,9 +1,16 @@
 package it.vantaggi.scoreboardessential
 
+import android.content.Intent
+import android.os.Looper
 import android.widget.EditText
+import androidx.recyclerview.widget.RecyclerView
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.google.android.material.checkbox.MaterialCheckBox
 import it.vantaggi.scoreboardessential.database.AppDatabase
+import it.vantaggi.scoreboardessential.database.Player
+import it.vantaggi.scoreboardessential.database.Role
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -11,6 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class AddEditPlayerActivityTest {
@@ -110,5 +118,77 @@ class AddEditPlayerActivityTest {
             false,
             activity.findViewById<it.vantaggi.scoreboardessential.ui.ProgressButton>(R.id.save_player_button).isLoading,
         )
+    }
+
+    private fun aspetta(condizione: () -> Boolean) {
+        repeat(100) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (condizione()) return
+            Thread.sleep(20)
+        }
+    }
+
+    private fun ruoliScelti(activity: AddEditPlayerActivity): List<Int> =
+        (activity.findViewById<RecyclerView>(R.id.roles_recycler_view).adapter as RoleSelectionAdapter).getSelectedRoleIds()
+
+    /** Rosso se dopo la rotazione tornano il nome e i ruoli salvati al posto di quelli a meta'. */
+    @Test
+    fun `la rotazione tiene il nome scritto e i ruoli scelti`() {
+        val id =
+            runBlocking {
+                database.playerDao().insertRole(Role(roleId = 1, name = "Portiere", category = "PORTA"))
+                database.playerDao().insertRole(Role(roleId = 2, name = "Libero", category = "DIFESA"))
+                database.playerDao().insert(Player(playerName = "Mario", appearances = 0, goals = 0)).toInt()
+            }
+        val intent =
+            Intent(ApplicationProvider.getApplicationContext(), AddEditPlayerActivity::class.java)
+                .putExtra(AddEditPlayerActivity.EXTRA_PLAYER_ID, id)
+                .putExtra(AddEditPlayerActivity.EXTRA_PLAYER_NAME, "Mario")
+                .putIntegerArrayListExtra(AddEditPlayerActivity.EXTRA_SELECTED_ROLES, arrayListOf(1))
+        val controller = Robolectric.buildActivity(AddEditPlayerActivity::class.java, intent).setup()
+        val prima = controller.get()
+        val righe = prima.findViewById<RecyclerView>(R.id.roles_recycler_view)
+        aspetta { prima.findViewById<EditText>(R.id.player_name_input).text.isNotEmpty() && righe.adapter!!.itemCount == 4 }
+        prima.findViewById<EditText>(R.id.player_name_input).setText("Mario Rossi")
+        val libero = (0 until 4).first { righe.adapter!!.getItemViewType(it) == 1 && nomeDelRuolo(righe, it) == "Sweeper" }
+        riga(righe, libero).isChecked = true
+        assertEquals(setOf(1, 2), ruoliScelti(prima).toSet())
+
+        controller.recreate()
+
+        val dopo = controller.get()
+        aspetta { dopo.findViewById<RecyclerView>(R.id.roles_recycler_view).adapter!!.itemCount == 4 }
+        aspetta { false }
+        assertEquals("Mario Rossi", dopo.findViewById<EditText>(R.id.player_name_input).text.toString())
+        assertEquals(setOf(1, 2), ruoliScelti(dopo).toSet())
+    }
+
+    private fun riga(
+        righe: RecyclerView,
+        posizione: Int,
+    ): MaterialCheckBox {
+        val adapter = righe.adapter!!
+        val holder = adapter.createViewHolder(righe, adapter.getItemViewType(posizione))
+        adapter.bindViewHolder(holder, posizione)
+        return holder.itemView.findViewById(R.id.role_checkbox)
+    }
+
+    private fun nomeDelRuolo(
+        righe: RecyclerView,
+        posizione: Int,
+    ) = riga(righe, posizione).text.toString()
+
+    /** Rosso se la riga riciclata tiene l'ascoltatore di prima: scorrendo, i ruoli scelti si toglievano da soli. */
+    @Test
+    fun `una riga riciclata non toglie il ruolo che mostrava prima`() {
+        val contesto = android.view.ContextThemeWrapper(ApplicationProvider.getApplicationContext(), R.style.Theme_ScoreboardEssential)
+        val adapter = RoleSelectionAdapter { _, _ -> }
+        adapter.submitList(listOf(Role(1, "Libero", "DIFESA"), Role(2, "Terzino Destro", "DIFESA")), listOf(1))
+        val holder = adapter.onCreateViewHolder(android.widget.FrameLayout(contesto), adapter.getItemViewType(1))
+        adapter.onBindViewHolder(holder, 1)
+
+        adapter.onBindViewHolder(holder, 2)
+
+        assertEquals(listOf(1), adapter.getSelectedRoleIds())
     }
 }

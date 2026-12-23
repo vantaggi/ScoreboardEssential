@@ -171,7 +171,8 @@ class MatchSettingsActivity : AppCompatActivity() {
         val lingue = listOf("en" to "English", "it" to "Italiano")
         // La riga mostra la lingua che la schermata sta davvero usando, anche quando nessuno
         // l'ha scelta e viene dal sistema: non c'e' una seconda copia salvata che possa smentirla.
-        binding.languageValue.text = lingue.first { it.first == LocaleHelper.currentLanguage(this) }.second
+        // Su un telefono in una terza lingua i testi sono quelli inglesi (values/): la riga dice inglese.
+        binding.languageValue.text = (lingue.firstOrNull { it.first == LocaleHelper.currentLanguage(this) } ?: lingue.first()).second
 
         binding.languageRow.setOnClickListener {
             val corrente = lingue.indexOfFirst { it.first == LocaleHelper.currentLanguage(this) }
@@ -278,8 +279,9 @@ class MatchSettingsActivity : AppCompatActivity() {
             binding.sportValue.text = sportLabel(this, sportId)
             binding.sportRulesText.text = sportRulesLine(this, sportId, viewModel.deuceRule.value)
             // Il 40-40 esiste solo negli sport con racchetta.
-            binding.deuceRuleLayout.visibility =
-                if (SportRegistry.byId(sportId) is RacketRules) android.view.View.VISIBLE else android.view.View.GONE
+            val conIlQuaranta = if (SportRegistry.byId(sportId) is RacketRules) android.view.View.VISIBLE else android.view.View.GONE
+            binding.deuceRuleLayout.visibility = conIlQuaranta
+            binding.deuceRuleDivider.visibility = conIlQuaranta
             // Le stesse capacita' che la schermata principale usa per spegnere il cronometro:
             // nel padel non c'e' un portiere da cambiare, quindi non c'e' niente da impostare.
             // Prima il campo restava li' a chiedere un numero che nessuno avrebbe mai usato.
