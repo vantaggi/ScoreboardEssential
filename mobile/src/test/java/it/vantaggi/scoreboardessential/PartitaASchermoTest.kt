@@ -13,10 +13,12 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.graphics.Insets
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.database.AppDatabase
 import it.vantaggi.scoreboardessential.database.Player
@@ -44,6 +46,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 import java.time.Duration
+import org.junit.Assert.assertFalse
 
 /** La schermata della partita aperta davvero, com'e' nella versione pubblica: senza Padel Elite. */
 @RunWith(RobolectricTestRunner::class)
@@ -401,5 +404,49 @@ class PartitaASchermoTest {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
             activity.finish()
         }
+    }
+
+    private fun iconeScure(activity: MainActivity) =
+        WindowCompat.getInsetsController(activity.window, activity.window.decorView).isAppearanceLightStatusBars
+
+    private fun portaIlFoglio(
+        activity: MainActivity,
+        stato: Int,
+    ) {
+        BottomSheetBehavior.from(activity.findViewById<View>(R.id.match_sheet)).state = stato
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+    }
+
+    /** Rosso se col tema chiaro ora e batteria restano bianche sul foglio Partita aperto, o scure sul nero della partita. */
+    @Test
+    fun `le icone di stato diventano scure sul foglio chiaro e tornano chiare`() {
+        val (activity, _) = partitaDiCalcio()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertFalse(iconeScure(activity))
+
+        portaIlFoglio(activity, BottomSheetBehavior.STATE_EXPANDED)
+        val foglio = activity.findViewById<View>(R.id.match_sheet)
+        assertTrue("con le rose vuote il foglio e' corto e sopra resta il nero", foglio.top > 0)
+        assertFalse(iconeScure(activity))
+
+        // Le rose si riempiono a foglio aperto: cresce fino in cima senza che cambi stato.
+        activity.findViewById<View>(R.id.scoreboard_details).minimumHeight = activity.findViewById<View>(R.id.main_root).height
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertEquals(0, foglio.top)
+        assertTrue(iconeScure(activity))
+
+        portaIlFoglio(activity, BottomSheetBehavior.STATE_HIDDEN)
+        assertFalse(iconeScure(activity))
+    }
+
+    /** Rosso se le icone diventano scure anche sul foglio nero del tema scuro. */
+    @Test
+    fun `sul foglio scuro le icone di stato restano chiare`() {
+        preferenze("user_preferences").edit().putString("appearance", "dark").commit()
+        val (activity, _) = partitaDiCalcio()
+
+        portaIlFoglio(activity, BottomSheetBehavior.STATE_EXPANDED)
+
+        assertFalse(iconeScure(activity))
     }
 }

@@ -37,9 +37,11 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import androidx.core.view.doOnNextLayout
+import androidx.core.view.doOnPreDraw
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -103,6 +105,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import it.vantaggi.scoreboardessential.shared.R as SharedR
+import it.vantaggi.scoreboardessential.utils.Aspetto
 
 // Quanto scurisce la colonna di gioco a foglio PARTITA aperto: nero al 60%.
 private const val SCRIM_ALPHA = 0.6f
@@ -1168,9 +1171,14 @@ class MainActivity :
                     val inVista = (findViewById<View>(R.id.main_root).height - bottomSheet.top).coerceAtLeast(0)
                     val frazione = if (bottomSheet.height > 0) (inVista.toFloat() / bottomSheet.height).coerceIn(0f, 1f) else 0f
                     findViewById<View>(R.id.match_sheet_scrim).alpha = SCRIM_ALPHA * frazione
+                    aggiornaLeIconeDiStato()
                 }
             },
         )
+        // Un foglio che cresce o si accorcia da aperto cambia posizione senza passare dal callback.
+        findViewById<View>(R.id.match_sheet).let { foglio ->
+            foglio.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> foglio.doOnPreDraw { aggiornaLeIconeDiStato() } }
+        }
         findViewById<View>(R.id.match_sheet_scrim).setOnClickListener {
             matchSheet.state = BottomSheetBehavior.STATE_HIDDEN
         }
@@ -1210,6 +1218,21 @@ class MainActivity :
             } else {
                 View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             }
+        // Dopo una ricreazione lo stato arriva prima della posizione: si guarda a foglio disposto.
+        findViewById<View>(R.id.match_sheet).doOnPreDraw { aggiornaLeIconeDiStato() }
+    }
+
+    /**
+     * Ora e batteria stanno sul nero della partita e sono chiare; col tema chiaro il foglio Partita ci passa sotto e
+     * resterebbero bianche sul bianco. Diventano scure quando il foglio copre meta' della barra di stato.
+     */
+    private fun aggiornaLeIconeDiStato() {
+        val foglio = findViewById<View>(R.id.match_sheet)
+        val barra = ViewCompat.getRootWindowInsets(foglio)?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
+        val coperta = matchSheet.state != BottomSheetBehavior.STATE_HIDDEN && foglio.top <= barra / 2
+        val iconeScure = coperta && Aspetto.chiaro(this)
+        val barre = WindowCompat.getInsetsController(window, foglio)
+        if (barre.isAppearanceLightStatusBars != iconeScure) barre.isAppearanceLightStatusBars = iconeScure
     }
 
     /**
