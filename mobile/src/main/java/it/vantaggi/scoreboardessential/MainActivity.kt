@@ -320,6 +320,7 @@ class MainActivity :
 
         initializeViews()
         setupRecyclerViews()
+        viewModel.rileggiLaLingua()
         observeViewModel()
         setupImprovedViews() // Call new setup method
         requestNotificationPermission()
