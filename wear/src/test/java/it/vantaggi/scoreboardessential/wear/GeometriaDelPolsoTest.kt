@@ -283,6 +283,10 @@ class GeometriaDelPolsoTest {
             idle()
             val r = inchiostro(riga) ?: continue
             misurati++
+            // WO-V14: il testo che serve non scende sotto i 12, su nessuna forma.
+            if (dp(riga.textSize) < 12f - 0.01f) {
+                trovati += "$caso: la riga di stato \"$testo\" ($nome) scende a %.1fdp (il minimo e' 12)".format(dp(riga.textSize))
+            }
             val cornice = ariaDallaCornice(r)
             if (cornice < 8f - 0.01f) {
                 trovati += "$caso: la riga di stato \"$testo\" ($nome) a %.1fdp dalla cornice (ne servono 8)".format(cornice)
@@ -308,6 +312,7 @@ class GeometriaDelPolsoTest {
         fasce.requestLayout()
         idle()
         misura("padel con SERVE?, attivo")
+        capsulaLiberaDaiPuntini("padel con SERVE?")
         binding.chiCapsule.visibility = View.GONE
         val casi =
             listOf(
@@ -340,6 +345,17 @@ class GeometriaDelPolsoTest {
         idle()
     }
 
+    /** La capsula sta fra il dettaglio e i puntini del menu senza coprire nessuno dei due: 2dp d'aria sotto. */
+    private fun capsulaLiberaDaiPuntini(caso: String) {
+        val capsula = rettangolo(binding.chiCapsule)
+        val puntini = elementi().filter { it.first == "un puntino del menu" }.minOf { it.second.top }
+        misurati++
+        val aria = dp(puntini - capsula.bottom)
+        if (aria < 2f) trovati += "$caso: la capsula e' a %.1fdp dai puntini del menu (ne servono 2)".format(aria)
+        val dettaglio = inchiostro(binding.faceDetail)
+        if (dettaglio != null && RectF.intersects(dettaglio, capsula)) trovati += "$caso: la capsula tocca il dettaglio"
+    }
+
     private fun misuraTutto(forma: String) {
         apri()
         viewModel.applyStateV2(stato("88", "88", calcio = true))
@@ -351,6 +367,7 @@ class GeometriaDelPolsoTest {
         fasce.requestLayout()
         idle()
         misura("calcio con CHI?, attivo")
+        capsulaLiberaDaiPuntini("calcio con CHI?")
         binding.chiCapsule.visibility = View.GONE
         fasce.requestLayout()
         idle()

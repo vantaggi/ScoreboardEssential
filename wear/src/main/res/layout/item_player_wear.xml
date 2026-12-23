@@ -23,7 +23,8 @@
         android:layout_marginEnd="@dimen/space_8"
         android:importantForAccessibility="no" />
 
-    <TextView
+    <!-- TitoloIntero: un cognome lungo si stringe fino a 14sp invece di spezzarsi ("Wojciechowsk/i"). -->
+    <it.vantaggi.scoreboardessential.wear.TitoloIntero
         android:id="@+id/player_name"
         android:layout_width="0dp"
         android:layout_height="wrap_content"

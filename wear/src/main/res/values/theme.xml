@@ -70,9 +70,9 @@
         Il tema del quadrante di gioco: la finestra e' gia' nera, quindi il layout non dipinge un
         secondo fondo (lint Overdraw). Le schermate di contorno restano sul tema di sopra.
 
-        Niente chiusura con lo swipe verso destra: a meta' partita chiuderebbe il quadrante e con lui
-        il ViewModel, e si perderebbe cio' che il polso non ha ancora consegnato. Si esce col tasto.
-        Vale solo qui: le altre schermate tengono lo swipe come indietro.
+        Lo swipe verso destra lo gestisce il layout (SwipeDismissFrameLayout) e non il tema: a meta'
+        partita e' spento, perche' chiuderebbe il quadrante e con lui il ViewModel; fuori partita
+        chiude come nelle altre schermate.
     -->
     <style name="Theme.ScoreboardEssential.Face" parent="Theme.ScoreboardEssential">
         <item name="android:windowBackground">@color/background_watch</item>
@@ -109,7 +109,7 @@
         <item name="android:fontFamily">@font/inter</item>
     </style>
     <style name="TextAppearance.Face.Who" parent="android:TextAppearance">
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">@dimen/face_chi_text_size</item>
         <item name="android:textColor">@color/text_on_watch</item>
         <item name="android:fontFamily">@font/inter</item>
         <item name="android:textFontWeight">600</item>

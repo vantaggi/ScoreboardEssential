@@ -44,7 +44,8 @@
             android:layout_marginBottom="@dimen/space_8"
             android:accessibilityLiveRegion="polite"
             android:gravity="center"
-            android:maxLines="2"
+            android:maxLines="3"
+            android:paddingHorizontal="@dimen/lista_avviso_rientro"
             android:textColor="@color/text_secondary"
             android:textAppearance="@style/TextAppearance.Lista.Dettaglio" />
 

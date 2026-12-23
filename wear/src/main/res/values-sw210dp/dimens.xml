@@ -38,6 +38,8 @@
     <!-- Liste del polso: le stesse proporzioni del 192dp (5% ai lati), voci col rientro di sempre. -->
     <dimen name="lista_margine_lati">12dp</dimen>
     <dimen name="lista_margine_alto">19dp</dimen>
+    <dimen name="lista_titolo_rientro">36dp</dimen>
+    <dimen name="lista_avviso_rientro">19dp</dimen>
     <dimen name="lista_margine_basso">83dp</dimen>
     <dimen name="voce_padding_verticale">8dp</dimen>
     <bool name="voce_rientro_angolo">true</bool>

@@ -1,18 +1,25 @@
 package it.vantaggi.scoreboardessential.wear
 
 import android.content.Intent
+import android.os.Looper
 import android.util.TypedValue
 import android.view.View
 import android.view.View.MeasureSpec
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.recyclerview.widget.RecyclerView
+import it.vantaggi.scoreboardessential.shared.PlayerData
+import it.vantaggi.scoreboardessential.shared.communication.OptimizedWearDataSync
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -28,6 +35,11 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TitoliIntegriTest {
+    @After
+    fun rimetti() {
+        PlayerSelectionActivity.creaSync = { OptimizedWearDataSync(it) }
+    }
+
     private val base =
         InputMenu(
             inCoda = 0,
@@ -119,6 +131,80 @@ class TitoliIntegriTest {
     @Config(qualifiers = "en-w192dp-h192dp-round-notnight-xhdpi")
     fun `tondo da 192dp in inglese, End match va a capo solo sullo spazio`() {
         verificaMenu("End match")
+    }
+
+    /** Una domanda lunga si legge tutta: va a capo sugli spazi, nessuna riga tagliata, e sta dentro il cerchio. */
+    private fun verificaDomanda(correzione: Boolean) {
+        val app = RuntimeEnvironment.getApplication()
+        val rose = listOf(listOf("Rossi", "Bianchi"), listOf("Verdi", "Neri"))
+        val input = InputDelServizio(listOf("ROS/BIA", "VER/NER"), rose, 1, listOf(1, 1), 1, correzione)
+        val attivita =
+            Robolectric
+                .buildActivity(
+                    SceltaDelServizioActivity::class.java,
+                    SceltaDelServizioActivity.intent(app, input),
+                ).setup()
+                .get()
+        if (!correzione) attivita.findViewById<LinearLayout>(R.id.sport_voci).getChildAt(0).performClick()
+        impagina(attivita.window.decorView)
+        val titolo = attivita.findViewById<TextView>(R.id.sport_title)
+        val layout = titolo.layout
+        val testo = titolo.text
+        assertTrue("\"$testo\" non e' la domanda lunga", testo.length > 15)
+        assertEquals("\"$testo\" perde la fine", testo.length, layout.getLineEnd(minOf(layout.lineCount, titolo.maxLines) - 1))
+        val righe = (0 until layout.lineCount).map { testo.substring(layout.getLineStart(it), layout.getLineEnd(it)) }
+        righe.dropLast(1).forEach { assertTrue("\"$testo\" si spezza in $righe", it.last().isWhitespace()) }
+        val posto = IntArray(2).also { titolo.getLocationInWindow(it) }
+        val raggio = attivita.window.decorView.width / 2f
+        (0 until layout.lineCount).forEach { riga ->
+            val base = posto[1] + titolo.totalPaddingTop + layout.getLineBaseline(riga)
+            // L'alto delle maiuscole: 0,73 del corpo in Inter.
+            val alto = base - titolo.textSize * 0.73f
+            val corda = 2 * kotlin.math.sqrt(raggio * raggio - (raggio - alto) * (raggio - alto))
+            assertTrue("\"${righe[riga]}\" esce dal cerchio: ${layout.getLineMax(riga)} su $corda", layout.getLineMax(riga) <= corda)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "it-w192dp-h192dp-round-notnight-xhdpi")
+    fun `le domande di chi serve si leggono intere sul tondo piccolo in italiano`() {
+        verificaDomanda(correzione = true)
+        verificaDomanda(correzione = false)
+    }
+
+    @Test
+    @Config(qualifiers = "en-w227dp-h227dp-round-notnight-xhdpi")
+    fun `le domande di chi serve si leggono intere sul tondo grande in inglese`() {
+        verificaDomanda(correzione = true)
+        verificaDomanda(correzione = false)
+    }
+
+    /** Un cognome lungo si stringe invece di spezzarsi, anche col carattere di sistema piu' grande. */
+    @Test
+    @Config(qualifiers = "it-w180dp-h180dp-notround-notnight-xhdpi")
+    fun `un cognome lungo non si spezza nella scelta del marcatore`() {
+        for (scala in listOf(1f, 1.24f)) {
+            RuntimeEnvironment.setFontScale(scala)
+            PlayerSelectionActivity.creaSync = { Mockito.mock(OptimizedWearDataSync::class.java) }
+            val app = RuntimeEnvironment.getApplication()
+            val rosa = listOf(PlayerData(1, "Wojciechowski", emptyList()), PlayerData(2, "Mastrogiovanni Pierfrancesco", emptyList()))
+            val attivita =
+                Robolectric
+                    .buildActivity(PlayerSelectionActivity::class.java, PlayerSelectionActivity.intent(app, 1, rosa, -1, "3–2"))
+                    .setup()
+                    .get()
+            val lista = attivita.findViewById<RecyclerView>(R.id.player_list)
+            lista.scrollBy(0, lista.height)
+            shadowOf(Looper.getMainLooper()).idle()
+            val nomi = (0 until lista.childCount).mapNotNull { lista.getChildAt(it).findViewById<TextView>(R.id.player_name) }
+            assertTrue("nessun cognome lungo a schermo", nomi.any { it.text.length > 12 })
+            nomi.forEach { nome ->
+                val l = nome.layout
+                (0 until l.lineCount - 1).forEach { riga ->
+                    assertTrue("a scala $scala \"${nome.text}\" si spezza", nome.text[l.getLineEnd(riga) - 1].isWhitespace())
+                }
+            }
+        }
     }
 
     private fun verificaSelezione() {

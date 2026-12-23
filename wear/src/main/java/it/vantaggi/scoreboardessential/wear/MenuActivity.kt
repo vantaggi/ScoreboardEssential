@@ -535,7 +535,7 @@ internal fun SottotitoloVoce.testo(context: Context): String =
         }
 
         is SottotitoloVoce.ValoreBloccato -> {
-            "$valore · ${perche.testo(context)}"
+            "$valore\u00A0· ${perche.testo(context)}"
         }
 
         is SottotitoloVoce.Vibrazione -> {

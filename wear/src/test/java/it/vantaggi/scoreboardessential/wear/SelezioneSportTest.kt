@@ -55,7 +55,7 @@ class SelezioneSportTest {
         val titolo = attivita.findViewById<TextView>(R.id.sport_title)
 
         assertEquals(sp(attivita, 14f), titolo.textSize, 0.01f)
-        assertEquals(1, titolo.maxLines)
+        assertEquals(1, titolo.lineCount)
     }
 
     @Test
