@@ -100,8 +100,8 @@ class GiocatoriEStatisticheDelContornoTest {
         assertEquals("3 matches · 2 goals", vista.findViewById<TextView>(R.id.player_value).text.toString())
         val ruoli = vista.findViewById<ChipGroup>(R.id.player_roles_group)
         assertEquals(1, ruoli.childCount)
-        assertEquals("POR", (ruoli.getChildAt(0) as Chip).text.toString())
-        assertEquals("Portiere", ruoli.getChildAt(0).contentDescription.toString())
+        assertEquals("GK", (ruoli.getChildAt(0) as Chip).text.toString())
+        assertEquals("Goalkeeper", ruoli.getChildAt(0).contentDescription.toString())
         assertEquals(0, vista.resources.getIdentifier("player_avatar", "id", base.packageName))
     }
 

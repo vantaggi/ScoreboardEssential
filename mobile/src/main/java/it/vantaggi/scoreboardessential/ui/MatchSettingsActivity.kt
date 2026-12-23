@@ -155,7 +155,8 @@ class MatchSettingsActivity : AppCompatActivity() {
         val lingue = listOf("en" to "English", "it" to "Italiano")
         // La riga mostra la lingua che la schermata sta davvero usando, anche quando nessuno
         // l'ha scelta e viene dal sistema: non c'e' una seconda copia salvata che possa smentirla.
-        binding.languageValue.text = lingue.first { it.first == LocaleHelper.currentLanguage(this) }.second
+        // Su un telefono in una terza lingua i testi sono quelli inglesi (values/): la riga dice inglese.
+        binding.languageValue.text = (lingue.firstOrNull { it.first == LocaleHelper.currentLanguage(this) } ?: lingue.first()).second
 
         binding.languageRow.setOnClickListener {
             val corrente = lingue.indexOfFirst { it.first == LocaleHelper.currentLanguage(this) }

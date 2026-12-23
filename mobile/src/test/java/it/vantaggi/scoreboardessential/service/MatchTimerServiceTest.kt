@@ -311,4 +311,22 @@ class MatchTimerServiceTest {
         // Lo stesso numero di KEEPER_TIMER_EXPIRED_NOTIFICATION_ID, che e' privato nel service.
         const val KEEPER_TIMER_EXPIRED_NOTIFICATION_ID = 2
     }
+
+    /**
+     * Rosso se l'azzeramento a tempi fermi pubblica ancora la notifica: a fine partita ne restava una su «00:00», anche
+     * nel padel, e nessuno la toglieva.
+     */
+    @Test
+    fun `azzerare il cronometro fermo non lascia nessuna notifica`() {
+        shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val notifiche = shadowOf(service.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+        service.resetTimer()
+        assertEquals(0, notifiche.size())
+
+        service.startTimer()
+        passa(1_500)
+        assertTrue("col tempo che corre la notifica c'e'", notifiche.size() > 0)
+        service.resetTimer()
+        assertEquals(0, notifiche.size())
+    }
 }

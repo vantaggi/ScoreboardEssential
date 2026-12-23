@@ -129,7 +129,7 @@ class MatchLogAdapter(
 
                     event.type == MatchEventType.SCORE && event.playerId != null -> {
                         val roleInfo = if (event.playerRole?.isNotEmpty() == true) " (${event.playerRole})" else ""
-                        "Goal! ${event.player}$roleInfo"
+                        itemView.context.getString(R.string.log_goal_by, "${event.player}$roleInfo")
                     }
 
                     daAttribuire -> {

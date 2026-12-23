@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Scoreboard Essential</string>
-    <string name="channel_name">Scoreboard Channel</string>
+    <string name="channel_name">Scoreboard</string>
     <string name="channel_description">Notifications from Scoreboard Essential</string>
     <string name="appbar_scrolling_view_behavior" translatable="false">com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior</string>
     <string name="delete_match">Delete match</string>
@@ -435,4 +435,45 @@
     <string name="partita_in_corso_title">Match in progress</string>
     <string name="partita_in_corso_text">Scoreboard and watch stay in sync</string>
     <string name="partita_in_corso_special_use_description" translatable="false">Keeps the app running while a match is in progress so the watch always sees the current score, even with the phone in a pocket.</string>
+    <!-- Notifiche, registro e condivisione del report: prima erano scritti nel codice, in una lingua sola. -->
+    <string name="notification_dismiss">Dismiss</string>
+    <string name="match_timer_channel_description">The match time while it is running</string>
+    <string name="timer_alarm_channel">Keeper timer alarm</string>
+    <string name="timer_alarm_channel_description">Tells you when the keeper time is up</string>
+    <string name="log_goal_by">Goal! %1$s</string>
+    <string name="report_share_subject">Match report: %1$s vs %2$s</string>
+    <string name="report_share_text">Here is the report of the match between %1$s and %2$s.</string>
+    <!-- I ruoli del calcio: nel database stanno in italiano, a schermo nella lingua in uso (RoleUtils). -->
+    <string name="role_goalkeeper">Goalkeeper</string>
+    <string name="role_goalkeeper_short">GK</string>
+    <string name="role_centre_back">Centre back</string>
+    <string name="role_centre_back_short">CB</string>
+    <string name="role_left_back">Left back</string>
+    <string name="role_left_back_short">LB</string>
+    <string name="role_right_back">Right back</string>
+    <string name="role_right_back_short">RB</string>
+    <string name="role_sweeper">Sweeper</string>
+    <string name="role_sweeper_short">SW</string>
+    <string name="role_defensive_midfielder">Defensive midfielder</string>
+    <string name="role_defensive_midfielder_short">DM</string>
+    <string name="role_central_midfielder">Central midfielder</string>
+    <string name="role_central_midfielder_short">CM</string>
+    <string name="role_attacking_midfielder">Attacking midfielder</string>
+    <string name="role_attacking_midfielder_short">AM</string>
+    <string name="role_left_midfielder">Left midfielder</string>
+    <string name="role_left_midfielder_short">LM</string>
+    <string name="role_right_midfielder">Right midfielder</string>
+    <string name="role_right_midfielder_short">RM</string>
+    <string name="role_left_winger">Left winger</string>
+    <string name="role_left_winger_short">LW</string>
+    <string name="role_right_winger">Right winger</string>
+    <string name="role_right_winger_short">RW</string>
+    <string name="role_second_striker">Second striker</string>
+    <string name="role_second_striker_short">SS</string>
+    <string name="role_striker">Striker</string>
+    <string name="role_striker_short">ST</string>
+    <string name="role_category_goal">Goal</string>
+    <string name="role_category_defence">Defence</string>
+    <string name="role_category_midfield">Midfield</string>
+    <string name="role_category_attack">Attack</string>
 </resources>

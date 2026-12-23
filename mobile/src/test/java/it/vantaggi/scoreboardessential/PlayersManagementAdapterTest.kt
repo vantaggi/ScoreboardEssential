@@ -42,6 +42,6 @@ class PlayersManagementAdapterTest {
                 .toString(),
         )
         val roles = viewHolder.itemView.findViewById<com.google.android.material.chip.ChipGroup>(R.id.player_roles_group)
-        assertEquals("POR", (roles.getChildAt(0) as com.google.android.material.chip.Chip).text.toString())
+        assertEquals("GK", (roles.getChildAt(0) as com.google.android.material.chip.Chip).text.toString())
     }
 }

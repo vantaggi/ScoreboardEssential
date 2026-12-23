@@ -7,6 +7,7 @@
     android:padding="@dimen/space_24">
 
     <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/player_name_layout"
         style="@style/Widget.App.TextInputLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

@@ -92,4 +92,13 @@ class RigheDelleImpostazioniTest {
         assertEquals("l'etichetta deve poter andare a capo", Int.MAX_VALUE, etichetta.maxLines)
         assertNull("l'etichetta non deve avere i puntini", etichetta.ellipsize)
     }
+
+    /** Rosso se la pagina torna a cercare la lingua del telefono solo fra inglese e italiano: si chiudeva da sola. */
+    @Test
+    @Config(sdk = [34], qualifiers = "fr")
+    fun `su un telefono in francese le Impostazioni si aprono, in inglese`() {
+        val schermata = impostazioni()
+
+        assertEquals("English", schermata.findViewById<TextView>(R.id.languageValue).text.toString())
+    }
 }

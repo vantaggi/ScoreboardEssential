@@ -509,6 +509,7 @@ class MainActivity :
             aggiornaDescrizioni()
             aggiornaStriscia()
             aggiornaLeCoppie()
+            updateFormation(1, viewModel.team1Players.value.orEmpty())
         }
 
         viewModel.team2Name.observe(this) { name ->
@@ -517,6 +518,7 @@ class MainActivity :
             aggiornaDescrizioni()
             aggiornaStriscia()
             aggiornaLeCoppie()
+            updateFormation(2, viewModel.team2Players.value.orEmpty())
         }
 
         viewModel.team1Color.observe(this) { color ->
@@ -1686,8 +1688,10 @@ class MainActivity :
 
     private fun mostraIGiocatoriDellApp(team: Int) {
         val allPlayers = viewModel.allPlayers.value ?: emptyList()
-        val teamPlayers = if (team == 1) viewModel.team1Players.value else viewModel.team2Players.value
-        val teamPlayerIds = teamPlayers?.map { it.player.playerId }?.toSet() ?: emptySet()
+        // Chi e' gia' in campo, da una parte o dall'altra: la partita salvata tiene un lato solo per giocatore, e chi
+        // stava in tutte e due le squadre ne perdeva una. L'elenco con la dashboard lo faceva gia'.
+        val teamPlayerIds =
+            (viewModel.team1Players.value.orEmpty() + viewModel.team2Players.value.orEmpty()).map { it.player.playerId }.toSet()
         val availablePlayers =
             allPlayers.filter { playerWithRoles ->
                 !teamPlayerIds.contains(playerWithRoles.player.playerId)
@@ -1954,9 +1958,12 @@ class MainActivity :
      * (G-9: la stessa scelta del polso, dove il conto che corre e' testo primario).
      */
     private fun updateKeeperTimerTextView(timeInMillis: Long) {
-        val conto = TimeUtils.formatTime(timeInMillis)
         val inCorso = timeInMillis > 0 && viewModel.isKeeperTimerRunning.value == true
         val stato = statoDelPortiere(inCorso, viewModel.isKeeperTimerExpired.value == true)
+        // Fermo dice da quanto parte. Il servizio, prima del primo conto, manda zero: con la durata predefinita lo slot
+        // diceva «00:00» (e TalkBack «fermo, 00:00») e con una scelta a mano «06:00».
+        val daMostrare = if (stato == StatoPortiere.FERMO && timeInMillis <= 0) viewModel.durataDelPortiere else timeInMillis
+        val conto = TimeUtils.formatTime(daMostrare)
         val scaduto = stato == StatoPortiere.SCADUTO
         // SCADUTO: slot pieno status_error con «CAMBIO» in background_canvas (5,08:1). L'errore e' un riempimento e
         // lo sfondo l'inchiostro, come nelle zone +; il conto in corso e' testo primario.

@@ -7,6 +7,7 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.checkbox.MaterialCheckBox
 import it.vantaggi.scoreboardessential.database.Role
+import it.vantaggi.scoreboardessential.utils.RoleUtils
 
 private const val VIEW_TYPE_HEADER = 0
 private const val VIEW_TYPE_ROLE = 1
@@ -82,7 +83,7 @@ class RoleSelectionAdapter(
         private val title: TextView = itemView.findViewById(R.id.header_title)
 
         fun bind(category: String) {
-            title.text = category
+            title.text = RoleUtils.categoria(title.context, category)
         }
     }
 
@@ -96,7 +97,10 @@ class RoleSelectionAdapter(
             isSelected: Boolean,
             onToggle: (Int, Boolean) -> Unit,
         ) {
-            checkBox.text = role.name
+            checkBox.text = RoleUtils.nome(checkBox.context, role.name)
+            // La riga si ricicla: con l'ascoltatore di prima ancora attaccato, scrivere la spunta del ruolo
+            // nuovo toglieva dalla scelta quello vecchio, appena usciva dallo schermo.
+            checkBox.setOnCheckedChangeListener(null)
             checkBox.isChecked = isSelected
             checkBox.setOnCheckedChangeListener { _, isChecked ->
                 onToggle(role.roleId, isChecked)

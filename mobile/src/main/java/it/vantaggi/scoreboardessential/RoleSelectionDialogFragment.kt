@@ -2,6 +2,7 @@ package it.vantaggi.scoreboardessential
 
 import android.app.Dialog
 import android.os.Bundle
+import androidx.core.os.bundleOf
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
@@ -15,8 +16,20 @@ class RoleSelectionDialogFragment : DialogFragment() {
     private lateinit var rolesRecyclerView: RecyclerView
     private lateinit var roleAdapter: RoleSelectionAdapter
 
-    private var listener: ((List<Int>) -> Unit)? = null
+    /** Le scelte di adesso: quelle con cui si e' aperto, o quelle a meta' prima di una rotazione. */
     private var initialSelectedRoleIds: List<Int> = emptyList()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        initialSelectedRoleIds = (savedInstanceState ?: arguments)?.getIntArray(RUOLI)?.toList().orEmpty()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        // Coi ruoli non ancora arrivati la lista e' vuota: valgono le scelte di partenza.
+        val scelti = if (roleAdapter.itemCount > 0) roleAdapter.getSelectedRoleIds() else initialSelectedRoleIds
+        outState.putIntArray(RUOLI, scelti.toIntArray())
+    }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val inflater = requireActivity().layoutInflater
@@ -30,7 +43,7 @@ class RoleSelectionDialogFragment : DialogFragment() {
             .setTitle(R.string.select_roles_title)
             .setView(view)
             .setPositiveButton(android.R.string.ok) { _, _ ->
-                listener?.invoke(roleAdapter.getSelectedRoleIds())
+                parentFragmentManager.setFragmentResult(RISULTATO, bundleOf(RUOLI to roleAdapter.getSelectedRoleIds().toIntArray()))
             }.setNegativeButton(R.string.cancel, null)
             .create()
     }
@@ -40,7 +53,6 @@ class RoleSelectionDialogFragment : DialogFragment() {
         roleAdapter = RoleSelectionAdapter { _, _ -> }
         rolesRecyclerView.adapter = roleAdapter
         rolesRecyclerView.layoutManager = LinearLayoutManager(requireContext())
-        android.util.Log.d("RoleSelectionDialog", "RecyclerView setup completato")
     }
 
     private fun observeRoles() {
@@ -54,14 +66,14 @@ class RoleSelectionDialogFragment : DialogFragment() {
         }
     }
 
-    fun setOnRolesSelectedListener(listener: (List<Int>) -> Unit) {
-        this.listener = listener
-    }
-
     companion object {
+        /** La chiave del risultato, e dentro il risultato gli id dei ruoli scelti. */
+        const val RISULTATO = "ruoli_del_giocatore"
+        const val RUOLI = "ruoli"
+
         fun newInstance(selectedIds: List<Int> = emptyList()): RoleSelectionDialogFragment =
             RoleSelectionDialogFragment().apply {
-                initialSelectedRoleIds = selectedIds
+                arguments = bundleOf(RUOLI to selectedIds.toIntArray())
             }
     }
 }

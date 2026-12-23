@@ -16,8 +16,8 @@ fun ChipGroup.setRoles(roles: List<Role>) {
     val inflater = LayoutInflater.from(context)
     roles.forEach { role ->
         val chip = inflater.inflate(R.layout.view_role_chip, this, false) as Chip
-        chip.text = RoleUtils.getRoleAbbreviation(role.name)
-        chip.contentDescription = role.name
+        chip.text = RoleUtils.getRoleAbbreviation(context, role.name)
+        chip.contentDescription = RoleUtils.nome(context, role.name)
         addView(chip)
     }
 }

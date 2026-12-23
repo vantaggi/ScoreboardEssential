@@ -5192,4 +5192,99 @@ class MainViewModelTest {
             assertEquals("l'annullamento da solo no", 2, volte)
             viewModel.fineGame.removeObserver(osservatore)
         }
+
+    // --- Controllo prima di Google Play (23 dicembre 2026) ---
+
+    /** I gol di Mario nel database, dopo che le scritture del ViewModel sono finite. */
+    private suspend fun golDi(
+        db: AppDatabase,
+        id: Int,
+    ): Int =
+        db
+            .playerDao()
+            .getAllPlayers()
+            .first()
+            .single { it.player.playerId == id }
+            .player.goals
+
+    /** Rosso se SCARTA lascia nelle statistiche i gol di una partita che non esiste piu'. */
+    @Test
+    fun `scartare una partita toglie i gol che aveva contato`() =
+        runTest {
+            val db = databaseInMemoria()
+            try {
+                usaDao(playerDao = db.playerDao(), matchDao = db.matchDao())
+                val id = db.playerDao().insert(Player(playerName = "Mario", appearances = 2, goals = 5)).toInt()
+                val mario = PlayerWithRoles(Player(id, "Mario", 2, 5), emptyList())
+                viewModel.addPlayerToTeam(mario, 1)
+                viewModel.addScore(1)
+                viewModel.addScore(2)
+                advanceUntilIdle()
+                viewModel.attributeScorer(0, mario)
+                advanceUntilIdle()
+                assertEquals("il gol e' contato quando si sceglie il marcatore", 6, golDi(db, id))
+
+                assertEquals(true, viewModel.discardMatch())
+                advanceUntilIdle()
+
+                assertEquals(5, golDi(db, id))
+            } finally {
+                chiudiDatabase(db)
+            }
+        }
+
+    /**
+     * Rosso se l'arretrato rifa' tutte le righe invece di accodare le sue: i gol segnati al telefono prima comparivano
+     * due volte nel registro e nel report, e con il minuto della consegna.
+     */
+    @Test
+    fun `l'arretrato accoda le sue righe e non ripete quelle del telefono`() =
+        runTest {
+            rispondeAgliAck()
+            val osservatore = Observer<List<MatchEvent>> {}
+            viewModel.matchEvents.observeForever(osservatore)
+            viewModel.addScore(1)
+            advanceUntilIdle()
+            val primaRiga = righeDiPunto().single()
+
+            ricevi(arretratoConBase(voceDiArretrato(WearConstants.INTENT_POINT, 2, 1000), 4L, 91L, improntaDelMotore()))
+            advanceUntilIdle()
+
+            assertEquals(2, motore().log.size)
+            assertEquals(listOf(1, 0), righeDiPunto().map { it.engineIndex })
+            assertEquals("la riga del telefono e' quella di prima, col suo minuto", primaRiga, righeDiPunto().last())
+            assertEquals("quando e' stato segnato al polso il cronometro non lo dice", "", righeDiPunto().first().timestamp)
+            viewModel.matchEvents.removeObserver(osservatore)
+        }
+
+    /** Rosso se il gol tolto dal polso resta al suo marcatore, o se la sua riga resta nel registro. */
+    @Test
+    fun `un annullamento nell'arretrato toglie il gol al marcatore scelto sul telefono`() =
+        runTest {
+            val db = databaseInMemoria()
+            try {
+                usaDao(playerDao = db.playerDao(), matchDao = db.matchDao())
+                rispondeAgliAck()
+                val osservatore = Observer<List<MatchEvent>> {}
+                viewModel.matchEvents.observeForever(osservatore)
+                val id = db.playerDao().insert(Player(playerName = "Mario", appearances = 2, goals = 5)).toInt()
+                val mario = PlayerWithRoles(Player(id, "Mario", 2, 5), emptyList())
+                viewModel.addPlayerToTeam(mario, 1)
+                viewModel.addScore(1)
+                advanceUntilIdle()
+                viewModel.attributeScorer(0, mario)
+                advanceUntilIdle()
+                assertEquals(6, golDi(db, id))
+
+                ricevi(arretratoConBase(voceDiArretrato(WearConstants.INTENT_UNDO, 1, 1000), 4L, 92L, improntaDelMotore()))
+                advanceUntilIdle()
+
+                assertEquals(0, motore().log.size)
+                assertEquals(5, golDi(db, id))
+                assertEquals(emptyList<MatchEvent>(), righeDiPunto())
+                viewModel.matchEvents.removeObserver(osservatore)
+            } finally {
+                chiudiDatabase(db)
+            }
+        }
 }

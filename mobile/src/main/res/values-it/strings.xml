@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Scoreboard Essential</string>
-    <string name="channel_name">Scoreboard Channel</string>
+    <string name="channel_name">Tabellone</string>
     <string name="channel_description">Notifiche da Scoreboard Essential</string>
     <string name="appbar_scrolling_view_behavior" translatable="false">com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior</string>
     <string name="delete_match">Elimina partita</string>
@@ -348,7 +348,7 @@
     <string name="title_statistics">Statistiche</string>
     <string name="player_name_hint">Nome del giocatore</string>
     <string name="player_name_empty">Scrivi il nome del giocatore.</string>
-    <string name="player_name_too_long">Il nome e\' troppo lungo: al massimo %1$d caratteri.</string>
+    <string name="player_name_too_long">Il nome è troppo lungo: al massimo %1$d caratteri.</string>
     <string name="player_created">%1$s creato</string>
     <string name="create_player_title">Nuovo giocatore</string>
     <string name="label_roles">Ruoli</string>
@@ -439,4 +439,45 @@
     <string name="partita_in_corso_channel">Partita in corso</string>
     <string name="partita_in_corso_title">Partita in corso</string>
     <string name="partita_in_corso_text">Tabellone e orologio restano allineati</string>
+    <!-- Notifiche, registro e condivisione del report: prima erano scritti nel codice, in una lingua sola. -->
+    <string name="notification_dismiss">Chiudi</string>
+    <string name="match_timer_channel_description">Il tempo della partita mentre corre</string>
+    <string name="timer_alarm_channel">Avviso del portiere</string>
+    <string name="timer_alarm_channel_description">Avvisa quando il tempo del portiere è scaduto</string>
+    <string name="log_goal_by">Gol! %1$s</string>
+    <string name="report_share_subject">Report partita: %1$s - %2$s</string>
+    <string name="report_share_text">Ecco il report della partita tra %1$s e %2$s.</string>
+    <!-- I ruoli del calcio: nel database stanno in italiano, a schermo nella lingua in uso (RoleUtils). -->
+    <string name="role_goalkeeper">Portiere</string>
+    <string name="role_goalkeeper_short">POR</string>
+    <string name="role_centre_back">Difensore centrale</string>
+    <string name="role_centre_back_short">DC</string>
+    <string name="role_left_back">Terzino sinistro</string>
+    <string name="role_left_back_short">TS</string>
+    <string name="role_right_back">Terzino destro</string>
+    <string name="role_right_back_short">TD</string>
+    <string name="role_sweeper">Libero</string>
+    <string name="role_sweeper_short">LIB</string>
+    <string name="role_defensive_midfielder">Mediano</string>
+    <string name="role_defensive_midfielder_short">MED</string>
+    <string name="role_central_midfielder">Centrocampista centrale</string>
+    <string name="role_central_midfielder_short">CC</string>
+    <string name="role_attacking_midfielder">Trequartista</string>
+    <string name="role_attacking_midfielder_short">TRQ</string>
+    <string name="role_left_midfielder">Esterno sinistro</string>
+    <string name="role_left_midfielder_short">ES</string>
+    <string name="role_right_midfielder">Esterno destro</string>
+    <string name="role_right_midfielder_short">ED</string>
+    <string name="role_left_winger">Ala sinistra</string>
+    <string name="role_left_winger_short">AS</string>
+    <string name="role_right_winger">Ala destra</string>
+    <string name="role_right_winger_short">AD</string>
+    <string name="role_second_striker">Seconda punta</string>
+    <string name="role_second_striker_short">SP</string>
+    <string name="role_striker">Centravanti</string>
+    <string name="role_striker_short">ATT</string>
+    <string name="role_category_goal">Porta</string>
+    <string name="role_category_defence">Difesa</string>
+    <string name="role_category_midfield">Centrocampo</string>
+    <string name="role_category_attack">Attacco</string>
 </resources>
