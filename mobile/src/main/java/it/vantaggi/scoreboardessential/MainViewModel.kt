@@ -2560,12 +2560,7 @@ class MainViewModel(
         // Il conto in corso finisce com'era partito, sui due schermi: la durata nuova vale dal prossimo.
         if (!inCorso) _keeperTimerValue.value = keeperTimerDuration
         _keeperAttivo.value = seconds > 0
-        // Scaduto e poi cambiata la durata: il polso torna fermo sulla durata nuova, e il telefono restava su
-        // CAMBIO. Senza messaggio dal service, perche' lo manda gia' questa funzione qui sotto.
-        if (seconds > 0 && _isKeeperTimerExpired.value == true) {
-            _isKeeperTimerExpired.value = false
-            matchTimerService?.resetKeeperTimer(fromRemote = true)
-        }
+        // Scaduto resta scaduto, qui e al polso: cambiare la durata non vuol dire aver cambiato il portiere.
         // Spento: il conto in corso si ferma, non resta a girare dietro a uno slot nascosto.
         if (seconds <= 0 && isServiceBound) {
             _isKeeperTimerExpired.value = false

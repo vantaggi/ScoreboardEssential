@@ -27,7 +27,7 @@ Controllo dell'app del telefono prima di Google Play (23 dicembre 2026).
 - Riaperta l'app a partita in corso, i gol di prima tengono il loro minuto nel registro.
 - Il cerchio di centrocampo delle formazioni non passa piu' dietro i nomi.
 - Scorrendo il foglio Partita i testi non passano piu' sotto l'ora e le icone di sistema.
-- Cambiata la durata del portiere dopo la scadenza, telefono e orologio tornano tutti e due a fermo; a conto in corso il polso non si ferma piu'.
+- Cambiata la durata del portiere a conto in corso, il polso non si ferma piu': la durata nuova vale dal prossimo conto.
 - Nello Storico la durata del calcio e' il tempo del cronometro; se non e' partito non c'e' (migrazione Room 16 -> 17, additiva).
 - Le voci dei dialoghi a elenco non sembrano piu' spente. Rose, coppie e registro usano il nome della squadra.
 
