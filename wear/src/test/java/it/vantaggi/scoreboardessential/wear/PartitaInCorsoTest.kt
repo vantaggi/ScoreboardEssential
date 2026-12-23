@@ -221,6 +221,14 @@ class PartitaInCorsoTest {
     }
 
     @Test
+    fun `tornando in primo piano il menu sa se l'app sul telefono manca`() {
+        controller.get().cercaAppTelefono = { true }
+        controller.create().start().resume()
+        idle()
+        assertTrue(controller.get().inputMenu().appTelefonoManca)
+    }
+
+    @Test
     fun `lo swipe chiude il tabellone solo fuori dalla partita`() {
         controller.create().start().resume()
         idle()

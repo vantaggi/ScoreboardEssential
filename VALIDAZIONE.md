@@ -827,6 +827,6 @@ Moduli `:wear` e `:shared` e i messaggi dei tempi del telefono, riletti sul main
 | [bassa] In una lingua con cifre proprie il cronometro le usava, e i minuti si leggono da li' (dalla lettura, senza un test) | cifre fisse |
 | [bassa] La vibrazione della fine poteva essere scartata a schermo spento (dalla lettura, senza un test) | parte come sveglia |
 
-**Requisiti di Google per Wear OS** (letti il 23 dicembre 2026): corretti swipe (WO-V3), barra di scorrimento (WO-V8) e nomi tagliati (WO-V1), vedi `DESIGN.md`. A posto alla lettura: fondo nero, bersagli da 48dp, partita in corso sul quadrante di sistema. Da decidere: testi a 10sp (WO-V14) e invito a installare l'app del telefono.
+**Requisiti di Google per Wear OS** (letti il 23 dicembre 2026): corretti swipe (WO-V3), barra di scorrimento (WO-V8) e nomi tagliati (WO-V1), vedi `DESIGN.md`. A posto alla lettura: fondo nero, bersagli da 48dp, partita in corso sul quadrante di sistema. Aggiunto l'invito a installare l'app del telefono quando manca. Da decidere: testi a 10sp (WO-V14).
 
-**Da vedere su dispositivo:** la sveglia a polso abbassato per cinque minuti veri, una caduta breve del Bluetooth con un tocco in mezzo, avvio e pausa di cronometro e portiere dai due lati, un orologio appena installato senza telefono, swipe in partita e fuori.
+**Da vedere su dispositivo:** la sveglia a polso abbassato per cinque minuti veri, una caduta breve del Bluetooth con un tocco in mezzo, avvio e pausa di cronometro e portiere dai due lati, un orologio appena installato senza telefono, swipe in partita e fuori, invito a installare con un telefono collegato senza l'app (la pagina di Google Play esiste solo dopo la pubblicazione).

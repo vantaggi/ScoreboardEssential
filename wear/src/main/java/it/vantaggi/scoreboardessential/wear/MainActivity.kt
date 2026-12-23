@@ -32,6 +32,7 @@ import it.vantaggi.scoreboardessential.core.siglaDiChiServe
 import it.vantaggi.scoreboardessential.core.sigleDelleCoppie
 import it.vantaggi.scoreboardessential.shared.communication.ConnectionState
 import it.vantaggi.scoreboardessential.shared.communication.NodoLocale
+import it.vantaggi.scoreboardessential.shared.communication.PresenzaAppTelefono
 import it.vantaggi.scoreboardessential.shared.communication.WearConstants
 import it.vantaggi.scoreboardessential.wear.databinding.ActivityMainBinding
 import kotlinx.coroutines.delay
@@ -387,6 +388,7 @@ class MainActivity : ComponentActivity() {
         // Al risveglio la riga di stato deve dire com'e' il collegamento ADESSO, non com'era
         // all'avvio.
         viewModel.refreshConnection()
+        aggiornaAppTelefono()
         sincronizzaPartitaInCorso()
     }
 
@@ -678,8 +680,21 @@ class MainActivity : ComponentActivity() {
         if (!fine.attiva || !viewModel.chiudiPartita()) apriMenu()
     }
 
+    /**
+     * Se il telefono collegato non ha l'app. Si chiede a ogni ritorno in primo piano e a ogni cambio del
+     * collegamento, prima che il menu si apra: chiederlo all'apertura farebbe comparire la voce sotto il dito.
+     */
+    private var appTelefonoManca = false
+
+    /** Iniettabile: i test non hanno un Data Layer che risponda. */
+    internal var cercaAppTelefono: suspend () -> Boolean = { PresenzaAppTelefono.manca(this) }
+
+    private fun aggiornaAppTelefono() {
+        lifecycleScope.launch { appTelefonoManca = cercaAppTelefono() }
+    }
+
     /** I fatti su cui [MenuVoci] decide, letti adesso. */
-    private fun inputMenu(): InputMenu {
+    internal fun inputMenu(): InputMenu {
         val stato = viewModel.scoreState.value
         // Senza v2 il punteggio e' quello che il polso ha contato da solo.
         val risultato =
@@ -710,6 +725,7 @@ class MainActivity : ComponentActivity() {
             schermoAcceso = PreferenzeDelPolso(this).schermoAcceso,
             tempoAvviato = viewModel.tempoAvviato,
             chiServe = chiServeAdesso(stato),
+            appTelefonoManca = appTelefonoManca,
         )
     }
 
@@ -1466,6 +1482,7 @@ class MainActivity : ComponentActivity() {
                         if (state is it.vantaggi.scoreboardessential.shared.communication.ConnectionState.Connected) {
                             viewModel.flushPending(collegatoDiNuovo = true)
                         }
+                        aggiornaAppTelefono()
                     }
                 }
             }
