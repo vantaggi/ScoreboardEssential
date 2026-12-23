@@ -2490,6 +2490,9 @@ class MainViewModel(
         return evento
     }
 
+    /** Che cosa toglierebbe adesso [annullaUltimaAzione], per dirlo prima di chiedere conferma. */
+    fun prossimaDaAnnullare(): ScoringEvent? = engine.lastEffective()
+
     /** Vero solo se ha tolto davvero un evento (vedi [annullaUltimaAzione]). */
     fun undoLastGoal(): Boolean = annullaUltimaAzione() != null
 

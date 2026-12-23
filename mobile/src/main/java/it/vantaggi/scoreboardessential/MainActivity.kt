@@ -55,6 +55,7 @@ import it.vantaggi.scoreboardessential.core.ExportResult
 import it.vantaggi.scoreboardessential.core.MatchSummarizer
 import it.vantaggi.scoreboardessential.core.ReportLabels
 import it.vantaggi.scoreboardessential.core.ScoreDisplay
+import it.vantaggi.scoreboardessential.core.ScoringEvent
 import it.vantaggi.scoreboardessential.core.SportCapabilities
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.core.TeamInk
@@ -1378,11 +1379,14 @@ class MainActivity :
             // Nel padel e nel tennis un punto si rimette con un altro tocco: ANNULLA e' un tocco
             // solo. Il calcio tiene il dialogo, perche' un gol puo' portare un marcatore.
             if (annullaChiedeConferma(capabilities)) {
+                // L'ultima azione puo' essere un −1: annullarlo fa salire il punteggio, e il dialogo lo dice.
+                val correzione = viewModel.prossimaDaAnnullare() is ScoringEvent.Correction
                 MaterialAlertDialogBuilder(this)
-                    .setTitle(getString(R.string.undo_goal_title))
-                    .setMessage(getString(R.string.undo_goal_message))
-                    .setPositiveButton(getString(R.string.undo_goal_confirm)) { _, _ -> annullaEMostra() }
-                    .setNegativeButton(getString(R.string.undo_goal_keep), null)
+                    .setTitle(if (correzione) R.string.undo_correction_title else R.string.undo_goal_title)
+                    .setMessage(if (correzione) R.string.undo_correction_message else R.string.undo_goal_message)
+                    .setPositiveButton(if (correzione) R.string.undo_correction_confirm else R.string.undo_goal_confirm) { _, _ ->
+                        annullaEMostra()
+                    }.setNegativeButton(if (correzione) R.string.undo_correction_keep else R.string.undo_goal_keep, null)
                     .show()
             } else {
                 annullaEMostra()

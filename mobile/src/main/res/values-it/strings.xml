@@ -80,6 +80,10 @@
     <string name="undo">Annulla</string>
     <string name="undo_goal_confirm">Annulla il gol</string>
     <string name="undo_goal_keep">Tieni il gol</string>
+    <string name="undo_correction_title">Annullare la correzione?</string>
+    <string name="undo_correction_message">Il punteggio risale di un gol e la correzione sparisce dal registro.</string>
+    <string name="undo_correction_confirm">Annulla la correzione</string>
+    <string name="undo_correction_keep">Tieni la correzione</string>
     <string name="no_available_players">Nessun giocatore disponibile. Crea nuovi giocatori in Giocatori.</string>
     <string name="manage">Gestisci</string>
     <string name="add_player_title">Aggiungi alla squadra %d</string>
