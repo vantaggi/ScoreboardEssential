@@ -156,3 +156,18 @@ keyPassword=...
   release nel canale "solo Wear OS". Ha una revisione separata: se si ferma, il telefono esce lo stesso.
 - Le versioni installate da Google Play hanno una firma diversa da quella di prova: sul telefono e
   sull'orologio di prova bisogna **disinstallare** quella vecchia, e i suoi dati si perdono.
+
+## 7. Prima di accendere lo sblocco a pagamento
+
+Da rifare **prima** di pubblicare l'aggiornamento che vende qualcosa. La 1.0 non ha acquisti e non ne parla: app,
+testi della scheda e informativa ricontrollati il 23 dicembre 2026.
+
+1. **Un'ora con un commercialista** (partita IVA, tasse sulle vendite), prima di incassare.
+2. **Dichiarazione "trader"**: la aggiorna il proprietario in Dettagli account, "About you" (secondo la pagina di aiuto di
+   Google 17594752 si puo' cambiare in qualsiasi momento). Da venditore, indirizzo e telefono diventano pubblici.
+   Anche la prima risposta va data pensando che Google conta pure l'**intenzione** di guadagnare: decide lui.
+3. **Profilo pagamenti** di Google: lo crea il proprietario, coi suoi dati bancari.
+4. **L'app resta gratuita** e lo sblocco e' un acquisto dentro l'app: un'app gratuita non puo' diventare a pagamento.
+5. **Moduli da rifare**: classificazione dei contenuti (acquisti: si'), sicurezza dei dati (la libreria dei
+   pagamenti e gli eventuali dati degli acquisti) e informativa, in italiano e in inglese.
+6. **Scheda**: dire quali funzioni sono a pagamento. `controllaPlay` va rivisto se la libreria aggiunge permessi.
