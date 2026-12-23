@@ -29,6 +29,7 @@ import com.google.android.material.textfield.TextInputLayout
 import it.vantaggi.scoreboardessential.R
 import it.vantaggi.scoreboardessential.ScoreboardEssentialApplication
 import it.vantaggi.scoreboardessential.ui.EmptyStateView
+import it.vantaggi.scoreboardessential.ui.aggiungiMattonella
 import kotlinx.coroutines.launch
 
 /**
@@ -285,10 +286,15 @@ class PadelEliteActivity : AppCompatActivity() {
         gruppoCollegati.isVisible = titoloCollegati.isVisible
         sezioneDaCollegare.isVisible = vista != null && vista.totaleDaCollegare > 0
         stessiNomi.isVisible = pronta != null && pronta.proposals > 0
+        val numeri = findViewById<LinearLayout>(R.id.rosa_numeri)
+        numeri.isVisible = vista != null
+        numeri.removeAllViews()
         if (pronta == null || vista == null) return
+        numeri.aggiungiMattonella(vista.collegati.size.toString(), getString(R.string.padel_elite_rosa_linked_header))
+        numeri.aggiungiMattonella(vista.totaleDaCollegare.toString(), getString(R.string.padel_elite_rosa_to_link_header))
 
-        titoloCollegati.text = getString(R.string.padel_elite_rosa_linked_header, vista.collegati.size)
-        titoloDaCollegare.text = getString(R.string.padel_elite_rosa_to_link_header, vista.totaleDaCollegare)
+        titoloCollegati.text = getString(R.string.padel_elite_rosa_linked_header)
+        titoloDaCollegare.text = getString(R.string.padel_elite_rosa_to_link_header)
         stessiNomi.text = getString(R.string.padel_elite_rosa_same_names, pronta.proposals)
         vista.collegati.forEach { aggiungiRiga(collegati, it, pronta.freeLocals) }
         vista.daCollegare.forEach { aggiungiRiga(daCollegare, it, pronta.freeLocals) }

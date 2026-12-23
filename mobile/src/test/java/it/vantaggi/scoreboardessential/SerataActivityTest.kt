@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.ChipGroup
 import it.vantaggi.scoreboardessential.core.PresenteDellaDashboard.Collegato
 import it.vantaggi.scoreboardessential.core.PresenteDellaDashboard.Ospite
 import it.vantaggi.scoreboardessential.core.Risultato
@@ -85,7 +86,12 @@ class SerataActivityTest {
                 Intent(contesto, SerataActivity::class.java).putExtra(SerataActivity.EXTRA_PARTITA_IN_CORSO, inCorso),
             ).setup()
 
-    private fun Activity.righe(id: Int) = findViewById<RecyclerView>(id).adapter!!.itemCount
+    /** Quante voci mostra una lista: righe della RecyclerView o etichette del gruppo che va a capo. */
+    private fun Activity.righe(id: Int): Int =
+        when (val lista = findViewById<View>(id)) {
+            is RecyclerView -> lista.adapter!!.itemCount
+            else -> (lista as ChipGroup).childCount
+        }
 
     @Test
     fun `senza serata c'e' solo la rosa, l'ospite, e il primario spento che dice quanti ne mancano`() {
@@ -102,20 +108,29 @@ class SerataActivityTest {
     }
 
     @Test
-    fun `con cinque presenti si vedono quattro posti con le intestazioni, tre comandi e una panchina`() {
+    fun `con cinque presenti si vedono i due fogli con quattro posti, tre comandi e una panchina`() {
         val ids = giocatori("A", "B", "C", "D", "E")
         SerataPrefsStore(contesto.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)).save(Serata.nuova(ids))
         val attivita = apri().get()
         shadowOf(android.os.Looper.getMainLooper()).idle()
 
         assertEquals(View.VISIBLE, attivita.findViewById<View>(R.id.serata_next_group).visibility)
-        assertEquals("due intestazioni e quattro posti", 6, attivita.righe(R.id.serata_seats))
-        assertEquals(3, attivita.righe(R.id.serata_commands))
+        // I nomi stanno sui due fogli, nell'ordine della prossima partita: nessuno vuoto e nessuno due volte.
+        val nomi =
+            listOf(R.id.serata_posto0, R.id.serata_posto1, R.id.serata_posto2, R.id.serata_posto3).map {
+                attivita.findViewById<View>(it).findViewById<TextView>(R.id.posto_nome).text.toString()
+            }
+        assertEquals(setOf("A", "B", "C", "D"), nomi.toSet())
+        assertEquals(
+            "senza partite giocate Stesse coppie e' spento",
+            listOf(true, false, true),
+            listOf(R.id.serata_ruota, R.id.serata_stesse, R.id.serata_lati).map { attivita.findViewById<View>(it).isEnabled },
+        )
         assertEquals(1, attivita.righe(R.id.serata_bench))
         assertEquals(View.GONE, attivita.findViewById<View>(R.id.serata_bench_empty).visibility)
         val avvio = attivita.findViewById<MaterialButton>(R.id.serata_start_button)
         assertTrue(avvio.isEnabled)
-        assertEquals("Partita 1", attivita.findViewById<android.widget.TextView>(R.id.serata_next_title).text)
+        assertEquals("Partita 1", attivita.title.toString())
         assertEquals(View.VISIBLE, attivita.findViewById<View>(R.id.serata_close_button).visibility)
 
         avvio.performClick()
@@ -152,7 +167,7 @@ class SerataActivityTest {
         val attivita = apri().get()
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals("Partita 4", attivita.findViewById<TextView>(R.id.serata_next_title).text)
+        assertEquals("Partita 4", attivita.title.toString())
         val motivo = attivita.findViewById<TextView>(R.id.serata_next_reason)
         assertEquals(View.VISIBLE, motivo.visibility)
         assertEquals("Spareggio: si rigioca la partita 2, la più combattuta (6-5 in game).", motivo.text.toString())

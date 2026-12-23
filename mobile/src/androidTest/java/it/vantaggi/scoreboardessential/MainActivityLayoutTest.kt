@@ -1158,8 +1158,8 @@ class MainActivityLayoutTest {
                 onView(withId(R.id.match_sheet_button)).perform(click())
                 assertEquals(BottomSheetBehavior.STATE_EXPANDED, aspettaStato(scenario, BottomSheetBehavior.STATE_EXPANDED))
                 assertTrue(
-                    "la card COPPIE deve comparire nel padel",
-                    aspettaCheAttivi(scenario) { it.findViewById<View>(R.id.pairs_card).visibility == View.VISIBLE },
+                    "i posti delle coppie devono comparire nel padel",
+                    aspettaCheAttivi(scenario) { it.findViewById<View>(R.id.team1_pair).visibility == View.VISIBLE },
                 )
                 assertEquals("Marco C.", testoDi(scenario, R.id.team1_slot1_name))
                 assertEquals("Luca C.", testoDi(scenario, R.id.team1_slot2_name))

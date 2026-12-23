@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Il fondo di una mattonella: lo stesso del gruppo tonale. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/background_surface" />
+    <stroke
+        android:width="@dimen/border_width"
+        android:color="@color/border_group" />
+    <corners android:radius="@dimen/radius_surface" />
+</shape>

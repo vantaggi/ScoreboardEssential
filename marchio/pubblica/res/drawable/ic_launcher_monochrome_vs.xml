@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    L'icona a tema: Android ne prende solo la sagoma, quindi i fogli sono pieni e le cifre sono un buco. Tutto sta
+    nel cerchio sicuro di raggio 33, perche' qui i bordi dei fogli fanno parte del segno.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M29.8 33.32H78.2V36.84H29.8z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:fillType="evenOdd"
+        android:pathData="M32 39.48H52.24V74.68H35.3a3.3 3.3 0 0 1 -3.3 -3.3zM35.68 68.08V66.86Q35.68 64.96 36.27 63.45Q36.86 61.93 37.78 60.63Q38.71 59.34 39.74 58.09Q40.74 56.87 41.65 55.59Q42.56 54.3 43.13 52.8Q43.7 51.3 43.7 49.43Q43.7 48.53 43.43 47.89Q43.16 47.24 42.32 47.24Q41.05 47.24 41.05 49.52V52.64H35.68Q35.67 52.3 35.64 51.88Q35.62 51.46 35.62 51.07Q35.62 48.31 36.2 46.39Q36.78 44.47 38.26 43.46Q39.73 42.46 42.4 42.46Q45.57 42.46 47.33 44.24Q49.1 46.02 49.1 49.33Q49.1 51.58 48.52 53.27Q47.94 54.96 46.98 56.34Q46.02 57.73 44.88 59.1Q44.06 60.07 43.3 61.09Q42.54 62.11 41.96 63.27H48.92V68.08Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:fillType="evenOdd"
+        android:pathData="M55.76 39.48H76V71.38a3.3 3.3 0 0 1 -3.3 3.3H55.76zM64.5 68.08V48.42Q63.97 49.04 63.06 49.42Q62.15 49.81 61.33 49.81V45.73Q62.1 45.62 62.99 45.23Q63.87 44.85 64.63 44.17Q65.39 43.5 65.8 42.54H69.9V68.08Z" />
+</vector>

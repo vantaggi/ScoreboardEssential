@@ -5,10 +5,9 @@ import androidx.core.content.ContextCompat
 import it.vantaggi.scoreboardessential.R
 
 /**
- * I colori predefiniti delle due squadre: lime (lato 1) e ciano (lato 2), come la Cronaca e la
- * dashboard di Padel Elite (UI Constitution, G-6). Valgono solo finche' l'utente non sceglie un
- * colore: le preferenze salvano la scelta e mai il predefinito, quindi chi non ha mai scelto passa ai
- * nuovi da solo e chi ha scelto (anche il vecchio giallo o verde) li tiene.
+ * I colori predefiniti delle due squadre: arancio (lato 1) e celeste (lato 2), i due cartelli dell'icona. Valgono solo
+ * finche' l'utente non sceglie un colore: le preferenze salvano la scelta e mai il predefinito, quindi chi non ha mai
+ * scelto passa ai nuovi da solo e chi ha scelto (anche i vecchi lime e ciano) li tiene.
  */
 class ColorRepository(
     private val context: Context,

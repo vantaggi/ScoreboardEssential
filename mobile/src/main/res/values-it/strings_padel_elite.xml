@@ -76,8 +76,8 @@
     <string name="padel_elite_rosa_create_local">Crea %1$s nell\'app</string>
     <string name="padel_elite_rosa_unlink">Scollega da %1$s</string>
     <string name="padel_elite_refresh">Aggiorna</string>
-    <string name="padel_elite_rosa_linked_header">Collegati · %1$d</string>
-    <string name="padel_elite_rosa_to_link_header">Da collegare · %1$d</string>
+    <string name="padel_elite_rosa_linked_header">Collegati</string>
+    <string name="padel_elite_rosa_to_link_header">Da collegare</string>
     <string name="padel_elite_rosa_search">Cerca un giocatore</string>
     <string name="padel_elite_rosa_no_match">Nessun giocatore da collegare con questo nome.</string>
 

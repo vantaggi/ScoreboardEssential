@@ -2,6 +2,7 @@ package it.vantaggi.scoreboardessential.cartelli
 
 import android.content.Context
 import android.util.TypedValue
+import android.widget.TextView
 import androidx.annotation.AttrRes
 import androidx.annotation.DimenRes
 import androidx.core.content.ContextCompat
@@ -51,6 +52,18 @@ class Cartelli(
         when {
             bordoDelTema > 0f -> coloreDelBordo to bordoDelTema
             buio(squadra) -> ferro to misura(R.dimen.foglio_filo)
+            else -> null to 0f
+        }
+
+    /**
+     * Lo stesso filo fuori dalla schermata di gioco, dove dietro c'e' il fondo della pagina: serve ai colori chiari
+     * (bianco) sul fondo chiaro e a quelli scuri (blu notte) su quello scuro.
+     */
+    private fun contornoSullaPagina(squadra: Int): Pair<Int?, Float> =
+        when {
+            bordoDelTema > 0f -> coloreDelBordo to bordoDelTema
+            TeamInk.contrast(squadra, colore(R.attr.colorBackgroundCanvas)) < CONTRASTO_SULLA_PAGINA -> ferro to misura(R.dimen.foglio_filo)
+            !pieni && buio(squadra) -> ferro to misura(R.dimen.foglio_filo)
             else -> null to 0f
         }
 
@@ -116,36 +129,52 @@ class Cartelli(
             else -> bianco
         }
 
-    /** Un foglio appeso fuori dal gioco (rose, coppie, nome della squadra): stesso segno, meno alto. */
+    /**
+     * Un foglio fuori dal gioco (rose, coppie, nome della squadra): stesso segno, meno alto. Senza asta niente fori.
+     * [scala] rimpicciolisce il disegno (testata, fascia, angoli) con il foglio: le miniature delle Impostazioni.
+     */
     fun foglioAppeso(
         squadra: Int,
         lato: Int,
+        appeso: Boolean = true,
+        scala: Float = 1f,
     ): FondoDelFoglio {
-        val inFondo = misura(R.dimen.foglio_fascia_dal_basso)
-        val fascia = misura(R.dimen.foglio_fascia)
+        val inFondo = misura(R.dimen.foglio_fascia_dal_basso) * scala
+        val fascia = misura(R.dimen.foglio_fascia) * scala
         val fasce =
             buildList {
-                if (!pieni) add(Fascia(0f, misura(R.dimen.foglio_testata_appeso), squadra))
+                if (!pieni) add(Fascia(0f, misura(R.dimen.foglio_testata_appeso) * scala, squadra))
                 if (lato == 2) add(Fascia(inFondo, fascia, if (pieni) TeamInk.on(squadra) else segno(squadra), dalBasso = true))
             }
-        val (colore, spessore) = contorno(squadra)
+        val (colore, spessore) = contornoSullaPagina(squadra)
         return FondoDelFoglio(
             corpo = if (pieni) squadra else foglioNero,
             fasce = fasce,
-            raggioInAlto = misura(R.dimen.foglio_raggio_alto),
-            raggioInBasso = misura(R.dimen.foglio_raggio_basso),
+            raggioInAlto = misura(R.dimen.foglio_raggio_alto) * scala,
+            raggioInBasso = misura(R.dimen.foglio_raggio_basso) * scala,
             contorno = colore,
             spessoreDelContorno = spessore,
-            fori = fori(colore(R.attr.colorBackgroundCanvas)),
+            fori = if (appeso) fori(colore(R.attr.colorBackgroundCanvas)) else null,
         )
     }
+
+    /** Un foglio appeso senza colore: lo storico vuoto. */
+    fun foglioSenzaSquadra(): FondoDelFoglio =
+        FondoDelFoglio(
+            corpo = colore(R.attr.colorBackgroundElevated),
+            raggioInAlto = misura(R.dimen.foglio_raggio_alto),
+            raggioInBasso = misura(R.dimen.foglio_raggio_basso),
+            contorno = if (bordoDelTema > 0f) coloreDelBordo else colore(R.attr.colorBorderSubtle),
+            spessoreDelContorno = maxOf(bordoDelTema, misura(R.dimen.border_width)),
+            fori = fori(colore(R.attr.colorBackgroundCanvas)),
+        )
 
     /** Un cartellino con un numero (storico, registro, sport, Cronaca): pieno del colore in ogni tema. */
     fun cartellino(
         squadra: Int,
         lato: Int,
     ): FondoDelFoglio {
-        val (colore, spessore) = contorno(squadra)
+        val (colore, spessore) = contornoSullaPagina(squadra)
         return FondoDelFoglio(
             corpo = squadra,
             fasce =
@@ -168,6 +197,26 @@ class Cartelli(
         )
     }
 
+    /** La barra col colore di una squadra davanti a una riga: spezzata per il lato 2. */
+    fun barra(
+        squadra: Int,
+        lato: Int,
+    ): BarraDiSquadra {
+        val (colore, spessore) = contornoSullaPagina(squadra)
+        val filo = minOf(spessore, misura(R.dimen.border_width))
+        return BarraDiSquadra(squadra, spezzata = lato == 2, misura(R.dimen.cartellino_fascia), colore, filo)
+    }
+
+    /** La testata di un foglio da sola, in cima a un dialogo: il colore della squadra e il segno del lato 2. */
+    fun testata(
+        squadra: Int,
+        lato: Int,
+    ): FondoDelFoglio {
+        val segno = Fascia(misura(R.dimen.cartellino_fascia_dal_basso), misura(R.dimen.cartellino_fascia), TeamInk.on(squadra), dalBasso = true)
+        val (colore, spessore) = contornoSullaPagina(squadra)
+        return FondoDelFoglio(squadra, if (lato == 2) listOf(segno) else emptyList(), raggioInAlto = misura(R.dimen.radius_overlay), contorno = colore, spessoreDelContorno = spessore)
+    }
+
     /** Il cartellino di chi non ha vinto, o di chi non e' ancora successo niente: neutro. */
     fun cartellinoSpento(): FondoDelFoglio =
         FondoDelFoglio(
@@ -184,5 +233,17 @@ class Cartelli(
 
     private companion object {
         const val CONTRASTO_SUL_NERO = 3.0
+        const val CONTRASTO_SULLA_PAGINA = 1.3
     }
+}
+
+/** Una cifra su un cartellino: pieno del colore della squadra, o neutro se quel lato non ha vinto ([spento]). */
+fun TextView.vesti(
+    cartelli: Cartelli,
+    squadra: Int,
+    lato: Int,
+    spento: Boolean,
+) {
+    background = if (spento) cartelli.cartellinoSpento() else cartelli.cartellino(squadra, lato)
+    setTextColor(if (spento) context.getColor(R.color.text_primary) else TeamInk.on(squadra))
 }

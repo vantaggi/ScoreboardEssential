@@ -1,7 +1,6 @@
 <resources>
-    <string name="app_name">Scoreboard Essential</string>
     <string name="channel_name">Tabellone</string>
-    <string name="channel_description">Notifiche da Scoreboard Essential</string>
+    <string name="channel_description">Le notifiche del tabellone</string>
     <string name="appbar_scrolling_view_behavior" translatable="false">com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior</string>
     <string name="delete_match">Elimina partita</string>
     <string name="match_timer">Timer partita</string>
@@ -50,15 +49,18 @@
 
     <!-- Settings -->
     <string name="choose_team_color">Colore della squadra %d</string>
-    <string name="team_palette_name_1">Lime</string>
-    <string name="team_palette_name_2">Ciano</string>
-    <string name="team_palette_name_3">Blu</string>
-    <string name="team_palette_name_4">Arancio</string>
-    <string name="team_palette_name_5">Rosa</string>
-    <string name="team_palette_name_6">Ambra</string>
-    <string name="team_palette_name_7">Viola</string>
+    <string name="team_palette_name_1">Arancio</string>
+    <string name="team_palette_name_2">Celeste</string>
+    <string name="team_palette_name_3">Rosso</string>
+    <string name="team_palette_name_4">Giallo</string>
+    <string name="team_palette_name_5">Verde</string>
+    <string name="team_palette_name_6">Blu</string>
+    <string name="team_palette_name_7">Rosa</string>
     <string name="team_palette_name_8">Bianco</string>
     <string name="team_color_other">Altro colore…</string>
+    <string name="team_color_title">Colore</string>
+    <string name="team_color_used">%1$s, colore della squadra %2$d</string>
+    <string name="choice_in_use">In uso</string>
     <string name="team_color_use">Usa</string>
     <string name="cancel">Annulla</string>
     <string name="language">Lingua</string>
@@ -176,17 +178,24 @@
     <string name="formation_label">%1$s: %2$s</string>
     <string name="formation_none">%1$s: nessun modulo</string>
     <string name="select_scorer_title">Chi ha segnato?</string>
+    <string name="scorer_skip">Salta</string>
+    <plurals name="scorer_goals_description">
+        <item quantity="one">%1$d gol in questa partita</item>
+        <item quantity="many">%1$d gol in questa partita</item>
+        <item quantity="other">%1$d gol in questa partita</item>
+    </plurals>
+    <string name="report_pdf_teams">%1$s, %2$s</string>
     <string name="label_add_player">Aggiungi giocatore</string>
     <string name="label_team_1">Squadra 1</string>
     <string name="label_team_2">Squadra 2</string>
-    <string name="team_name_dialog_title">Rinomina squadra %1$d</string>
+    <string name="team_name_dialog_title">Squadra %1$d</string>
     <string name="save">Salva</string>
     <string name="cd_match_over">Partita finita</string>
     <string name="btn_discard_match">Scarta</string>
     <string name="match_discarded">Partita scartata</string>
     <string name="log_goal_unattributed">Gol! %1$s\u00A0· chi ha segnato?</string>
     <string name="log_point">Punto - %1$s</string>
-    <string name="log_game">Game %1$s · %2$s</string>
+    <string name="log_game">Game %1$s</string>
     <string name="log_game_held">Tenuto</string>
     <string name="log_game_break">Break</string>
     <string name="log_game_tiebreak">Tie-break %1$s</string>
@@ -216,8 +225,7 @@
     <string name="report_best_run">Serie migliore</string>
     <string name="report_wins">Vince</string>
     <string name="report_scorers">Marcatori</string>
-    <string name="report_pdf_title">Report partita</string>
-    <string name="report_pdf_scorers_title">Tabellino marcatori</string>
+    <string name="report_pdf_scorers_title">Marcatori</string>
     <string name="report_pdf_no_scorers">Nessun marcatore</string>
     <string name="report_pdf_no_players">Nessun giocatore</string>
     <string name="report_pdf_failed">Impossibile creare il report PDF</string>
@@ -247,7 +255,6 @@
     <string name="rules_stopwatch">Cronometro</string>
     <string name="rules_keeper_change">cambio portiere</string>
     <!-- Anteprima del colore di squadra: un punteggio di esempio e il nome -->
-    <string name="color_preview_text">12\n%1$s</string>
     <!-- Cronologia -->
     <string name="history_players">Giocatori: %1$s</string>
     <string name="history_meta">%1$s · %2$s</string>
@@ -284,10 +291,10 @@
     <string name="chronicle_section_times">Tempi</string>
     <string name="chronicle_section_moments">Momenti chiave</string>
     <string name="chronicle_interrupted">Interrotta</string>
-    <string name="chronicle_totals">Punti vinti %1$d-%2$d · Game %3$d-%4$d</string>
+    <string name="chronicle_totals">Punti vinti %1$d – %2$d · Game %3$d – %4$d</string>
     <string name="chronicle_no_points">Nessun punto registrato</string>
     <string name="chronicle_no_points_reason">La Cronaca si ricava dai punti. Questa partita è stata salvata senza, per esempio perché si è segnato a game: con i punti segnati uno a uno si riempie.</string>
-    <string name="chronicle_momentum_caption">Punti vinti in più, punto per punto. Il numero accanto al nome è il suo vantaggio massimo; le linee tratteggiate chiudono i set.</string>
+    <string name="chronicle_momentum_caption">Punti vinti in più, punto per punto. I tratteggi dividono i set.</string>
     <string name="chronicle_momentum_description">Punti vinti, punto per punto. Vantaggio massimo: %1$s +%2$d, %3$s +%4$d.</string>
     <string name="chronicle_set">%1$d° set</string>
     <string name="chronicle_set_open">%1$d° set (in corso)</string>
@@ -295,8 +302,8 @@
     <string name="chronicle_break_mark">B</string>
     <string name="chronicle_game_cd">%1$s, game a %2$s</string>
     <string name="chronicle_game_cd_break">%1$s, game a %2$s, break</string>
-    <string name="chronicle_games_legend">La barretta dice chi ha vinto il game: %1$s a sinistra, %2$s a destra. Il numero è il punteggio dopo il game.</string>
-    <string name="chronicle_games_legend_breaks">La barretta dice chi ha vinto il game: %1$s a sinistra, %2$s a destra. Il numero è il punteggio dopo il game. B = break: il game lo ha vinto chi riceveva.</string>
+    <string name="chronicle_games_legend">Il colore dice chi ha vinto il game: %1$s o, con la riga in fondo, %2$s.</string>
+    <string name="chronicle_games_legend_breaks">Il colore dice chi ha vinto il game: %1$s o, con la riga in fondo, %2$s. B è un break.</string>
     <string name="chronicle_serve_unknown_reason">Con due giocatori per squadra nelle rose prima del primo punto, qui vedrai punti e game vinti al servizio da ciascuno.</string>
     <string name="chronicle_serve_unknown_singles_reason">Questa partita non ne ha, per esempio perché si è segnato a game. Con i punti segnati uno a uno compaiono.</string>
     <string name="chronicle_serve_header_player">Al servizio</string>
@@ -312,7 +319,7 @@
     <string name="chronicle_not_recorded_times">tempi</string>
     <string name="chronicle_times_total">Durata</string>
     <string name="chronicle_times_set">%1$d° set (%2$d-%3$d)</string>
-    <string name="chronicle_times_point">Tra un punto e l\'altro</string>
+    <string name="chronicle_times_point">Fra due punti</string>
     <string name="chronicle_times_game">Game medio</string>
     <plurals name="chronicle_times_longest">
         <item quantity="one">Il game più lungo: %1$s e %2$d punto nel %3$d° set, vinto da %4$s (%5$d-%6$d).</item>
@@ -322,6 +329,10 @@
     <string name="chronicle_duration_seconds">%1$d s</string>
     <string name="chronicle_duration_minutes">%1$d min</string>
     <string name="chronicle_duration_hours">%1$d h %2$02d min</string>
+    <string name="chronicle_duration_hours_short">%1$d h %2$02d</string>
+    <string name="chronicle_out_of">%1$d su %2$d</string>
+    <string name="chronicle_back">Torna allo storico</string>
+    <string name="chronicle_times_set_line">%1$s: %2$s</string>
     <string name="chronicle_no_value">—</string>
     <plurals name="chronicle_moment_match_points">
         <item quantity="one">%1$s annullano un match point</item>
@@ -410,7 +421,6 @@
     <string name="sheet_matches">Partite</string>
     <string name="sheet_won">Vinte</string>
     <string name="sheet_goals">Gol</string>
-    <string name="sheet_row_description">%1$s: %2$d</string>
     <string name="sheet_empty_title">Nessuna partita</string>
     <string name="sheet_empty_hint">Le partite si contano dalle partite chiuse con i giocatori in campo. Salva una partita con le coppie per vederle qui.</string>
     <string name="stats_wins_heading">Partite vinte</string>
@@ -489,4 +499,12 @@
     <string name="role_category_defence">Difesa</string>
     <string name="role_category_midfield">Centrocampo</string>
     <string name="role_category_attack">Attacco</string>
+    <plurals name="player_goals_in_match">
+        <item quantity="one">%d gol in questa partita</item>
+        <item quantity="many">%d gol in questa partita</item>
+        <item quantity="other">%d gol in questa partita</item>
+    </plurals>
+    <string name="log_with_score">%1$s. Punteggio %2$d a %3$d</string>
+    <string name="tile_description">%1$s: %2$s</string>
+    <string name="stats_out_of">su %1$d</string>
 </resources>

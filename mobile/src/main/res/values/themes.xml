@@ -83,6 +83,7 @@
         <item name="colorOnBackground">?attr/colorTextPrimary</item>
         <item name="colorPrimaryContainer">?attr/colorBackgroundElevated</item>
         <item name="colorOnPrimaryContainer">?attr/colorTextPrimary</item>
+        <item name="android:textColorHighlight">@color/testo_selezionato</item>
         <item name="colorSecondaryContainer">?attr/colorBackgroundElevated</item>
         <item name="colorOnSecondaryContainer">?attr/colorTextPrimary</item>
         <!-- Terzo accento: non esiste in Padel Elite, il ruolo segue il testo primario. -->
@@ -415,6 +416,28 @@
         <item name="android:textSize">32sp</item>
         <item name="android:textColor">@color/text_primary</item>
     </style>
+    <!-- Il titolo nella barra di una pagina: un poco piu' piccolo, accanto alla freccia. -->
+    <style name="TextAppearance.App.Titolo.Barra">
+        <item name="android:textSize">28sp</item>
+    </style>
+    <style name="TextAppearance.App.TitoloDelGruppo" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+    <style name="TextAppearance.App.Mattonella" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textFontWeight">500</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+    <!-- Il nome di chi apre la sua scheda, e il titolo del benvenuto. -->
+    <style name="TextAppearance.App.Titolo.Grande">
+        <item name="android:textSize">44sp</item>
+    </style>
+    <!-- Il nome della squadra sul suo foglio in mostra: in dp, sta in un foglio alto fisso. -->
+    <style name="TextAppearance.App.Titolo.DiFoglio">
+        <item name="android:textSize">56dp</item>
+    </style>
     <!-- Il titolo in un dialogo o nel riquadro di una squadra. -->
     <style name="TextAppearance.App.Titolo.Medio">
         <item name="android:textSize">24sp</item>
@@ -436,12 +459,6 @@
     <!-- La didascalia a 16sp: la spiegazione di uno stato vuoto o di un passo, i giocatori dello storico. -->
     <style name="TextAppearance.App.Caption.Ampia">
         <item name="android:textSize">16sp</item>
-    </style>
-    <!-- L'anteprima del colore di squadra: numero e nome sul colore scelto. -->
-    <style name="TextAppearance.App.Anteprima" parent="android:TextAppearance">
-        <item name="android:textSize">16sp</item>
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textFontWeight">600</item>
     </style>
     <!-- Il segnaposto di un giocatore nella formazione: l'iniziale nel tondo e il nome sotto. -->
     <style name="TextAppearance.App.Formazione.Iniziale" parent="android:TextAppearance">
@@ -469,8 +486,23 @@
     <style name="TextAppearance.App.Punteggio.Grande">
         <item name="android:textSize">32sp</item>
     </style>
+    <!-- Il numero di una mattonella e quello in testa a una riga. -->
+    <style name="TextAppearance.App.Punteggio.DiMattonella">
+        <item name="android:textSize">40sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+    <style name="TextAppearance.App.Punteggio.DiRiga">
+        <item name="android:textSize">26sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
     <style name="TextAppearance.App.Punteggio.Medio">
         <item name="android:textSize">16sp</item>
+    </style>
+    <!-- La B del break, nell'angolo di un cartellino della Cronaca. -->
+    <style name="TextAppearance.App.Cronaca.Break" parent="android:TextAppearance">
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:textSize">10sp</item>
     </style>
     <style name="TextAppearance.App.Punteggio.Piccolo">
         <item name="android:textSize">14sp</item>
@@ -495,11 +527,6 @@
     <style name="ShapeAppearance.App.Badge" parent="ShapeAppearance.Material3.SmallComponent">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">@dimen/radius_badge</item>
-    </style>
-    <!-- Il campione di un colore (squadra): un cerchio, che non si confonde coi bottoni rettangolari. -->
-    <style name="ShapeAppearance.App.Swatch" parent="ShapeAppearance.Material3.SmallComponent">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">50%</item>
     </style>
     <!-- La zona +: il fondo del cartello, tondo solo in basso. -->
     <style name="ShapeAppearance.App.Zona" parent="ShapeAppearance.Material3.MediumComponent">
@@ -624,6 +651,7 @@
         <item name="elevationOverlayEnabled">false</item>
         <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.App.Overlay</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.App.Dialog</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.App.Titolo</item>
         <!-- Le voci da scegliere sono comandi attivi: testo primario, non il grigio di Material, e l'accento su quella scelta. -->
         <item name="alertDialogStyle">@style/MaterialAlertDialog.App</item>
         <item name="android:checkedTextViewStyle">@style/Widget.App.CheckedTextView</item>
@@ -639,6 +667,12 @@
     <!-- Gli elenchi dei dialoghi: Material scrive le voci come il testo del messaggio, in grigio. -->
     <style name="MaterialAlertDialog.App" parent="MaterialAlertDialog.Material3">
         <item name="listItemLayout">@layout/item_dialog_choice</item>
+    </style>
+
+    <!-- Il titolo del dialogo nel carattere dei cartelli. -->
+    <style name="MaterialAlertDialog.App.Titolo" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textAppearance">@style/TextAppearance.App.Titolo.Medio</item>
+        <item name="android:maxLines">3</item>
     </style>
 
     <style name="Widget.App.CheckedTextView" parent="Widget.Material3.CheckedTextView">

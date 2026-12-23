@@ -2,11 +2,12 @@ package it.vantaggi.scoreboardessential
 
 import android.content.Context
 import android.os.Looper
+import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.room.Room
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.shape.MaterialShapeDrawable
+import it.vantaggi.scoreboardessential.cartelli.Cartelli
 import it.vantaggi.scoreboardessential.core.TeamInk
 import it.vantaggi.scoreboardessential.database.AppDatabase
 import it.vantaggi.scoreboardessential.ui.MatchSettingsActivity
@@ -75,7 +76,7 @@ class SelettoreDelColoreTest {
     private fun apriIlColoreDellaSquadra1(colore: Int?): AlertDialog {
         if (colore != null) preferenze.edit().putInt("team1_color", colore).commit()
         val impostazioni = Robolectric.buildActivity(MatchSettingsActivity::class.java).setup().get()
-        val pulsante = impostazioni.findViewById<MaterialButton>(R.id.team1ColorButton)
+        val pulsante = impostazioni.findViewById<TextView>(R.id.team1ColorButton)
         colore?.let { atteso ->
             attendi("il colore della squadra non e' arrivato al pulsante") { pulsante.currentTextColor == TeamInk.on(atteso) }
         }
@@ -85,7 +86,7 @@ class SelettoreDelColoreTest {
         return ShadowDialog.getLatestDialog() as AlertDialog
     }
 
-    private fun cerchi(dialogo: AlertDialog) = TavolozzaDiSquadra.cerchi.map { dialogo.findViewById<MaterialButton>(it)!! }
+    private fun caselle(dialogo: AlertDialog) = TavolozzaDiSquadra.caselle.map { dialogo.findViewById<View>(it)!! }
 
     private fun attendiIlSalvataggio() {
         shadowOf(Looper.getMainLooper()).idle()
@@ -93,17 +94,19 @@ class SelettoreDelColoreTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** Passo 7: otto colori gia' provati al posto della ruota, con la spunta su quello in uso. */
+    /** Passo 7: otto colori gia' provati al posto della ruota, con il numero su quello in uso. */
     @Test
     fun `il dialogo propone otto colori e segna quello della squadra`() {
-        val dialogo = apriIlColoreDellaSquadra1(0xFFFF7A59.toInt())
+        val dialogo = apriIlColoreDellaSquadra1(0xFFFFC21A.toInt())
 
-        val tutti = cerchi(dialogo)
+        val tutti = caselle(dialogo)
         assertEquals(8, tutti.size)
         assertEquals(listOf(false, false, false, true, false, false, false, false), tutti.map { it.isSelected })
-        tutti.forEachIndexed { i, cerchio ->
-            assertNotNull("il cerchio $i non ha il nome per TalkBack", cerchio.contentDescription)
-            assertEquals(i == 3, cerchio.icon != null)
+        tutti.forEachIndexed { i, casella ->
+            assertNotNull("il colore $i non ha il nome per TalkBack", casella.contentDescription)
+            val numero = casella.findViewById<TextView>(R.id.colore_campione).text.toString()
+            // La squadra 2 usa il celeste predefinito: la sua casella lo dice, cosi' non si prende per sbaglio.
+            assertEquals(mapOf(1 to "2", 3 to "1")[i].orEmpty(), numero)
         }
         // Il primario e' uno solo e dice cosa fa; la ruota sta dietro "Altro colore".
         assertEquals("Use", dialogo.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
@@ -114,61 +117,37 @@ class SelettoreDelColoreTest {
     fun `scegliere un colore e usarlo lo salva`() {
         val dialogo = apriIlColoreDellaSquadra1(null)
 
-        cerchi(dialogo)[5].performClick()
-        assertEquals(listOf(5), cerchi(dialogo).withIndex().filter { it.value.isSelected }.map { it.index })
+        caselle(dialogo)[5].performClick()
+        assertEquals(listOf(5), caselle(dialogo).withIndex().filter { it.value.isSelected }.map { it.index })
         dialogo.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         attendiIlSalvataggio()
 
         assertEquals(RuntimeEnvironment.getApplication().getColor(R.color.user_6), preferenze.getInt("team1_color", 0))
     }
 
-    /** Un colore preso dalla ruota non e' nella tavolozza: nessun cerchio segnato, e "Usa" lo conferma com'e'. */
+    /** Un colore preso dalla ruota non e' nella tavolozza: nessuna casella segnata, e "Usa" lo conferma com'e'. */
     @Test
-    fun `un colore della ruota resta com'e' e nessun cerchio e' segnato`() {
+    fun `un colore della ruota resta com'e' e nessuna casella e' segnata`() {
         val dialogo = apriIlColoreDellaSquadra1(bluNotte)
 
-        assertEquals(emptyList<Boolean>(), cerchi(dialogo).map { it.isSelected }.filter { it })
+        assertEquals(emptyList<Boolean>(), caselle(dialogo).map { it.isSelected }.filter { it })
         dialogo.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         attendiIlSalvataggio()
         assertEquals(bluNotte, preferenze.getInt("team1_color", 0))
     }
 
-    @Test
-    fun `i colori della tavolozza si staccano dal nero e dalle superfici`() {
-        val app = RuntimeEnvironment.getApplication()
-        val fondi =
-            listOf(
-                R.color.background_watch_standard,
-                R.color.background_surface,
-                R.color.background_elevated,
-            ).map { app.getColor(it) }
-        TavolozzaDiSquadra.colori.forEach { id ->
-            fondi.forEach { fondo ->
-                val contrasto =
-                    androidx.core.graphics.ColorUtils
-                        .calculateContrast(app.getColor(id), fondo)
-                assertTrue("${app.resources.getResourceEntryName(id)}: $contrasto:1 sotto 3:1", contrasto >= 3.0)
-            }
-        }
-    }
-
     /**
-     * PR 6 della UI Constitution, bozza B: i colori user-1..user-8 del sistema, nel suo ordine, con
-     * i due predefiniti dei lati davanti (lime e ciano al posto del verde acqua). Rosso se la tavolozza
-     * torna a quella del passo 7 o se cambia un valore senza aggiornare DESIGN.md.
+     * La tavolozza dei cartelli (DESIGN.md, "I cartelli"), coi predefiniti dei due lati davanti. Rosso se cambia un
+     * valore senza aggiornare DESIGN.md, o se un colore non regge il suo inchiostro.
      */
     @Test
-    fun `la tavolozza e' quella del sistema con i due lati davanti`() {
+    fun `la tavolozza e' quella dei cartelli con i due lati davanti`() {
         val app = RuntimeEnvironment.getApplication()
-        val attesi = listOf(0xC8F135, 0x00E5FF, 0x4DA3FF, 0xFF7A59, 0xF15BB5, 0xFFBE0B, 0xA78BFA, 0xF2F2F2)
+        val attesi = listOf(0xFF8A1F, 0x86CDF2, 0xE5383B, 0xFFC21A, 0x3FBF6B, 0x3D6FE0, 0xF07ABF, 0xFFFFFF)
         assertEquals(attesi, TavolozzaDiSquadra.colori.map { app.getColor(it) and 0xFFFFFF })
-        // Testo scuro sopra ogni cerchio (on-accent): almeno 4,5:1, come vuole UserColors.
-        val inchiostro = app.getColor(R.color.background_watch_standard)
-        TavolozzaDiSquadra.colori.forEach { id ->
-            val contrasto =
-                androidx.core.graphics.ColorUtils
-                    .calculateContrast(inchiostro, app.getColor(id))
-            assertTrue("${app.resources.getResourceEntryName(id)}: $contrasto:1 sotto 4,5:1", contrasto >= 4.5)
+        TavolozzaDiSquadra.colori.map { app.getColor(it) }.forEach { colore ->
+            assertTrue(TeamInk.contrast(TeamInk.on(colore), colore) >= 4.5)
+            assertTrue("sul nero del gioco il foglio non si vede", TeamInk.contrast(colore, TeamInk.NERO) >= 3.0)
         }
     }
 
@@ -179,9 +158,8 @@ class SelettoreDelColoreTest {
         shadowOf(Looper.getMainLooper()).idle()
 
         val ruota = ShadowDialog.getLatestDialog() as AlertDialog
-        val anteprima = ruota.findViewById<TextView>(R.id.colorPreview)
-        assertNotNull(anteprima)
-        assertEquals(bluNotte, (anteprima!!.background as MaterialShapeDrawable).fillColor?.defaultColor)
+        val foglio = ruota.findViewById<TextView>(R.id.foglio_nome)
+        assertEquals(Cartelli(foglio!!.context).inchiostroDelTesto(bluNotte), foglio.currentTextColor)
 
         // "Usa questo colore" senza toccare la ruota non cambia il colore.
         ruota.getButton(AlertDialog.BUTTON_POSITIVE).performClick()

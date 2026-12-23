@@ -14,6 +14,8 @@ import com.google.android.material.appbar.MaterialToolbar
 import it.vantaggi.scoreboardessential.R
 import it.vantaggi.scoreboardessential.database.AppDatabase
 import it.vantaggi.scoreboardessential.sportLabel
+import it.vantaggi.scoreboardessential.ui.aggiungiMattonella
+import it.vantaggi.scoreboardessential.utils.RoleUtils
 import it.vantaggi.scoreboardessential.utils.enableEdgeToEdgeConAspetto
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -45,15 +47,23 @@ class SchedaGiocatoreActivity : AppCompatActivity() {
                     database.playerDao().getPlayerWithRoles(playerId),
                     database.matchDao().getPlayerSportCounts(),
                 ) { giocatore, conteggi ->
-                    giocatore?.player to giocatore?.let { SchedaDelGiocatore.blocchi(it.player, conteggi) }.orEmpty()
+                    giocatore to giocatore?.let { SchedaDelGiocatore.blocchi(it.player, conteggi) }.orEmpty()
                 }
-            scheda.collect { (player, blocchi) ->
-                if (player == null) {
+            scheda.collect { (giocatore, blocchi) ->
+                if (giocatore == null) {
                     // Il giocatore e' stato cancellato mentre la scheda era aperta: non c'e' piu' niente da mostrare.
                     finish()
                     return@collect
                 }
-                supportActionBar?.title = player.playerName
+                // Il nome sta grande in testa alla pagina: la barra ha solo la freccia, e TalkBack annuncia il titolo.
+                title = giocatore.player.playerName
+                supportActionBar?.setDisplayShowTitleEnabled(false)
+                findViewById<TextView>(R.id.sheet_name).text = giocatore.player.playerName
+                val ruoli = giocatore.roles.takeIf { blocchi.any { it.gol != null } }.orEmpty().joinToString(", ") { RoleUtils.nome(this@SchedaGiocatoreActivity, it.name) }
+                findViewById<TextView>(R.id.sheet_roles).apply {
+                    text = ruoli
+                    visibility = if (ruoli.isEmpty()) View.GONE else View.VISIBLE
+                }
                 mostra(blocchi)
             }
         }
@@ -81,29 +91,8 @@ class SchedaGiocatoreActivity : AppCompatActivity() {
                 getString(R.string.sheet_won) to blocco.vinte,
                 blocco.gol?.let { getString(R.string.sheet_goals) to it },
             )
-        valori.forEachIndexed { i, (nome, valore) ->
-            val riga = inflater.inflate(R.layout.item_player_stat, righe, false)
-            riga.findViewById<TextView>(R.id.text_player_name).text = nome
-            riga.findViewById<TextView>(R.id.text_goals).text = valore.toString()
-            riga.contentDescription = getString(R.string.sheet_row_description, nome, valore)
-            righe.addView(riga)
-            if (i < valori.lastIndex) righe.addView(linea())
-        }
+        valori.forEach { (nome, valore) -> righe.aggiungiMattonella(valore.toString(), nome) }
         return vista
-    }
-
-    /** La linea sottile fra le righe, rientrata fino al testo come quella delle liste ([InsetDividerDecoration]). */
-    private fun linea(): View {
-        val parametri =
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                resources.getDimensionPixelSize(R.dimen.border_width),
-            )
-        parametri.marginStart = resources.getDimensionPixelSize(R.dimen.space_16)
-        return View(this).apply {
-            setBackgroundColor(getColor(R.color.border_subtle))
-            layoutParams = parametri
-        }
     }
 
     companion object {

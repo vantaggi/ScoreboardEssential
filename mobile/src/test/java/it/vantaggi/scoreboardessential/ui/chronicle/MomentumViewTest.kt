@@ -67,22 +67,21 @@ class MomentumViewTest {
     }
 
     @Test
-    fun `il lato 1 e' lime sopra lo zero e il lato 2 e' ciano sotto`() {
+    fun `l'area del lato 1 sta sopra lo zero e quella del lato 2 sotto, ognuna del suo colore`() {
         val v = vista()
         assertEquals(lime to ciano, v.sideColors)
         assertTrue(latoSopraELatoSotto(disegna(v), lime, ciano))
-        // Falsificazione: coi colori scambiati il lato 1 e' sempre sopra, ma non piu' lime: la prova lo vede.
+        // Falsificazione: coi colori scambiati il lato 1 e' sempre sopra, ma non piu' del suo colore: la prova lo vede.
         val scambiato = vista(c1 = ciano, c2 = lime)
         assertFalse(latoSopraELatoSotto(disegna(scambiato), lime, ciano))
     }
 
+    /** Un colore chiaro sulla carta non si vedrebbe: la forma la disegna la linea d'inchiostro, in ogni tema. */
     @Test
-    fun `lime e ciano reggono 3 a 1 sul gruppo`() {
-        val gruppo = ctx.getColor(R.color.background_surface)
-        assertTrue(TeamInk.contrast(lime, gruppo) >= 3.0)
-        assertTrue(TeamInk.contrast(ciano, gruppo) >= 3.0)
-        assertEquals(lime, ctx.getColor(R.color.accent_default_standard))
-        assertEquals(ciano, ctx.getColor(R.color.chart_2))
+    fun `la linea d'inchiostro si legge sulla pagina`() {
+        val inchiostro = ctx.getColor(R.color.text_primary)
+        assertTrue(TeamInk.contrast(inchiostro, ctx.getColor(R.color.background_canvas)) >= 4.5)
+        assertTrue(righeCon(disegna(vista(c1 = TeamInk.BIANCO, c2 = TeamInk.BIANCO)), inchiostro).size > 20)
     }
 
     /** Il secondo segno oltre al colore: il nome di ciascun lato, con il suo vantaggio massimo se c'e'. */

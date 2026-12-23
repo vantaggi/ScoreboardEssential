@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fondo del bottone primario: lime; disattivo, superficie rialzata (nessun lime senza azione). -->
+<!-- Fondo del bottone primario: l'inchiostro pieno; disattivo, lo stesso inchiostro al 12% (nessun nero senza azione). -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="?attr/colorBackgroundElevated" android:state_enabled="false" />
+    <item android:alpha="@dimen/velo_di_inchiostro" android:color="?attr/colorTextPrimary" android:state_enabled="false" />
     <item android:color="?attr/colorAccentDefault" />
 </selector>

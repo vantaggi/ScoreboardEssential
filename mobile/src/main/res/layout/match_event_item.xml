@@ -11,19 +11,11 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:baselineAligned="true"
-    android:minHeight="40dp"
+    android:gravity="center_vertical"
+    android:baselineAligned="false"
+    android:minHeight="@dimen/control_touch"
     android:orientation="horizontal"
     android:paddingVertical="@dimen/space_8">
-
-    <View
-        android:id="@+id/team_indicator"
-        android:layout_width="4dp"
-        android:layout_height="match_parent"
-        android:layout_marginEnd="@dimen/space_8"
-        android:background="?attr/colorPrimary"
-        android:importantForAccessibility="no"
-        android:visibility="invisible" />
 
     <TextView
         android:id="@+id/event_timestamp"
@@ -49,4 +41,21 @@
         android:lineSpacingMultiplier="1.1"
         android:textAppearance="?attr/textAppearanceBodyLarge"
         tools:text="Gol di Rossi" />
+
+    <!-- Il punteggio dopo questa riga, in due cartellini: colorato quello di chi ha segnato. -->
+    <TextView
+        android:id="@+id/cartellino_1"
+        style="@style/Widget.App.Cartellino.Piccolo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_8"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:id="@+id/cartellino_2"
+        style="@style/Widget.App.Cartellino.Piccolo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_4"
+        android:importantForAccessibility="no" />
 </LinearLayout>

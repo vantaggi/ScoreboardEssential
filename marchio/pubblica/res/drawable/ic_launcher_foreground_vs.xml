@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icona della versione pubblica, "2 | 1": due fogli del segnapunti appesi agli anelli, coi colori di partenza
+    delle due squadre e le cifre in Anton. Il disegno riempie tutto il quadrato: le cifre stanno nel cerchio
+    sicuro di raggio 33 attorno a (54,54), i fogli e l'asta li taglia la maschera del launcher.
+    Colori pieni e non del tema: il launcher non ha il tema dell'app.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/icona_lato_1"
+        android:pathData="M0 33H52.2V108H0z" />
+    <path
+        android:fillColor="@color/icona_lato_2"
+        android:pathData="M55.8 33H108V108H55.8z" />
+    <path
+        android:fillColor="@color/icona_inchiostro"
+        android:pathData="M29.26 76.5V74.94Q29.26 72.51 30.01 70.57Q30.76 68.63 31.95 66.97Q33.14 65.31 34.46 63.72Q35.74 62.16 36.9 60.52Q38.06 58.87 38.79 56.95Q39.52 55.03 39.52 52.64Q39.52 51.49 39.18 50.66Q38.84 49.84 37.76 49.84Q36.13 49.84 36.13 52.75V56.74H29.26Q29.24 56.31 29.22 55.77Q29.19 55.24 29.19 54.74Q29.19 51.21 29.93 48.75Q30.67 46.29 32.56 45Q34.44 43.71 37.85 43.71Q41.92 43.71 44.17 46Q46.42 48.28 46.42 52.51Q46.42 55.38 45.68 57.55Q44.94 59.71 43.72 61.48Q42.49 63.25 41.03 65.01Q39.99 66.26 39.01 67.56Q38.04 68.86 37.3 70.34H46.2V76.5Z" />
+    <path
+        android:fillColor="@color/icona_inchiostro"
+        android:pathData="M68.73 76.5V51.34Q68.06 52.14 66.89 52.63Q65.72 53.12 64.68 53.12V47.91Q65.67 47.76 66.8 47.27Q67.93 46.78 68.9 45.91Q69.88 45.05 70.4 43.83H75.65V76.5Z" />
+    <path
+        android:pathData="M0 27H108"
+        android:strokeColor="@color/icona_ferro"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="@color/icona_fondo"
+        android:pathData="M33.4 38a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0z" />
+    <path
+        android:pathData="M36 38V26"
+        android:strokeColor="@color/icona_ferro"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="@color/icona_fondo"
+        android:pathData="M69.4 38a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0z" />
+    <path
+        android:pathData="M72 38V26"
+        android:strokeColor="@color/icona_ferro"
+        android:strokeWidth="3"
+        android:strokeLineCap="round" />
+</vector>

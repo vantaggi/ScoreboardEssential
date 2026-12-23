@@ -169,10 +169,8 @@ class ChiaroTest {
     }
 
     @Test
-    fun `fondo, gruppo e testo del tema chiaro sono quelli della carta del report`() {
+    fun `il testo del tema chiaro e' quello della carta del report`() {
         val c = chiaro()
-        assertEquals(c.getColor(R.color.background_canvas_print), c.getColor(R.color.background_canvas))
-        assertEquals(c.getColor(R.color.background_surface_print), c.getColor(R.color.background_surface))
         assertEquals(c.getColor(R.color.text_primary_print), c.getColor(R.color.text_primary))
         assertEquals(c.getColor(R.color.text_secondary_print), c.getColor(R.color.text_secondary))
     }

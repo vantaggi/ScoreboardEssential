@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Un numero su una mattonella e sotto la sua parola (scheda del giocatore, tempi della Cronaca, Padel Elite). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/fondo_mattonella"
+    android:orientation="vertical"
+    android:padding="@dimen/space_12"
+    android:screenReaderFocusable="true">
+
+    <it.vantaggi.scoreboardessential.ui.TestoCheSiStringe
+        android:id="@+id/tile_number"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:importantForAccessibility="no"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textAppearance="@style/TextAppearance.App.Punteggio.DiMattonella"
+        app:minimo="20dp"
+        tools:text="12" />
+
+    <TextView
+        android:id="@+id/tile_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_4"
+        android:importantForAccessibility="no"
+        android:textAppearance="@style/TextAppearance.App.Caption"
+        tools:text="Partite" />
+</LinearLayout>

@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Una riga della classifica: il nome e il valore che conta (i gol). Sta dentro un gruppo, non e' una card.
-    Nelle Statistiche si tocca per aprire la scheda del giocatore e la freccia lo dice; nella scheda la
-    stessa riga e' solo nome e valore, senza freccia.
+    Una riga della classifica: il numero che conta (gol o partite vinte) grande in testa, il nome, e a destra
+    su quante partite. Si tocca per aprire la scheda del giocatore, e la freccia lo dice.
 -->
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/card_player_stat"
@@ -12,49 +11,44 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:foreground="@drawable/bg_focus_ring"
+    android:gravity="center_vertical"
     android:minHeight="56dp"
-    android:paddingStart="@dimen/space_16"
-    android:paddingEnd="@dimen/space_16"
+    android:orientation="horizontal"
+    android:paddingHorizontal="@dimen/space_16"
     android:paddingVertical="@dimen/space_8">
+
+    <TextView
+        android:id="@+id/text_goals"
+        style="@style/Widget.App.NumeroDiRiga"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        tools:text="12" />
 
     <TextView
         android:id="@+id/text_player_name"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="@dimen/space_16"
+        android:layout_marginEnd="@dimen/space_12"
+        android:layout_weight="1"
         android:ellipsize="end"
-        android:maxLines="1"
+        android:maxLines="2"
         android:textAppearance="@style/TextAppearance.App.RowTitle"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/text_goals"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
         tools:text="Mario Rossi" />
 
     <TextView
-        android:id="@+id/text_goals"
+        android:id="@+id/text_su_quante"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="@dimen/space_8"
-        android:textAppearance="@style/TextAppearance.App.Punteggio.Medio"
-        android:textColor="@color/text_primary"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/stat_chevron"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_goneMarginEnd="0dp"
-        tools:text="12 gol" />
+        android:textAppearance="@style/TextAppearance.App.Caption"
+        tools:text="su 5" />
 
-    <!-- Decorativa: la riga intera e' il comando, e TalkBack la legge come tale. Solo nelle Statistiche. -->
+    <!-- Decorativa: la riga intera e' il comando, e TalkBack la legge come tale. -->
     <ImageView
         android:id="@+id/stat_chevron"
         android:layout_width="@dimen/icon_standard"
         android:layout_height="@dimen/icon_standard"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_chevron_right"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
         app:tint="@color/text_secondary" />
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+</LinearLayout>

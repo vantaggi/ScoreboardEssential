@@ -140,7 +140,7 @@ class StatisticsActivity : AppCompatActivity() {
     /** Il calcio: le schede che valgono e i gol di chi ha giocato a calcio. */
     private suspend fun observeGoals() {
         coroutineScope {
-            binding.statsHeading.visibility = View.GONE
+            binding.statsHeading.text = getString(R.string.sheet_goals)
             binding.emptyState.setMessage(getString(R.string.stats_empty_title), getString(R.string.stats_empty_hint))
             binding.recyclerStats.adapter = goalsAdapter
             launch { viewModel.schede.collect(::mostraLeSchede) }
@@ -148,6 +148,7 @@ class StatisticsActivity : AppCompatActivity() {
                 // Una classifica di soli zeri non e' una classifica: lo stato vuoto e basta.
                 val vuota = Classifica.eVuota(stats.map { it.goals })
                 binding.statsGroup.visibility = if (vuota) View.GONE else View.VISIBLE
+                binding.statsHeading.visibility = binding.statsGroup.visibility
                 binding.emptyState.visibility = if (vuota) View.VISIBLE else View.GONE
                 if (!vuota) goalsAdapter.submitList(stats)
                 val filtro = viewModel.filtro.value
@@ -205,13 +206,13 @@ class StatisticsActivity : AppCompatActivity() {
     private suspend fun observeWins() {
         filtroMostrato = null
         binding.tabLayout.visibility = View.GONE
-        binding.statsHeading.visibility = View.VISIBLE
         binding.statsHeading.text = getString(R.string.stats_wins_heading)
         binding.emptyState.setMessage(getString(R.string.stats_empty_title), getString(R.string.stats_wins_empty_hint))
         binding.recyclerStats.adapter = winsAdapter
         viewModel.records.collect { righe ->
             val vuota = Classifica.eVuota(righe.map { it.won })
             binding.statsGroup.visibility = if (vuota) View.GONE else View.VISIBLE
+            binding.statsHeading.visibility = binding.statsGroup.visibility
             binding.emptyState.visibility = if (vuota) View.VISIBLE else View.GONE
             if (!vuota) winsAdapter.submitList(righe)
         }

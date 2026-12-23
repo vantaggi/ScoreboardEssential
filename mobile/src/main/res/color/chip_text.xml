@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Chip: testo primario, lime se selezionato, disattivo con text-disabled. -->
+<!-- Chip: testo primario; selezionato, il testo che va sull'inchiostro. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:color="?attr/colorTextDisabled" android:state_enabled="false" />
-    <item android:color="?attr/colorAccentDefault" android:state_checked="true" />
+    <item android:color="?attr/colorOnAccent" android:state_checked="true" />
     <item android:color="?attr/colorTextPrimary" />
 </selector>

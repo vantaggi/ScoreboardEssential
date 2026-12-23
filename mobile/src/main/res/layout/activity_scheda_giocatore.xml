@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     La scheda di un giocatore (bozza B delle Statistiche per sport): un blocco per ogni sport che ha
-    giocato, con il titolo dello sport e un gruppo tonale di righe nome e valore (Partite, Vinte, e Gol
-    dove si contano). I blocchi si aggiungono da codice; senza partite c'e' lo stato vuoto.
+    giocato, con il titolo dello sport e una mattonella per numero (Partite, Vinte, e Gol
+    dove si contano). In testa il nome, grande, e i suoi ruoli. I blocchi si aggiungono da codice; senza partite c'e' lo stato vuoto.
 -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -28,11 +28,39 @@
         app:layout_constraintTop_toBottomOf="@id/toolbar">
 
         <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <it.vantaggi.scoreboardessential.ui.TestoCheSiStringe
+                android:id="@+id/sheet_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/space_16"
+                android:accessibilityHeading="true"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.App.Titolo.Grande"
+                app:aCapoSeNonBasta="true"
+                app:massimoADueRighe="44dp"
+                app:minimo="28dp" />
+
+            <TextView
+                android:id="@+id/sheet_roles"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/space_16"
+                android:layout_marginTop="@dimen/space_4"
+                android:textAppearance="@style/TextAppearance.App.Caption.Ampia"
+                android:visibility="gone" />
+
+        <LinearLayout
             android:id="@+id/sheet_content"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingBottom="@dimen/space_16" />
+        </LinearLayout>
     </ScrollView>
 
     <it.vantaggi.scoreboardessential.ui.EmptyStateView
@@ -46,6 +74,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/toolbar" />
+        app:layout_constraintTop_toBottomOf="@id/toolbar"
+            app:layout_constraintVertical_bias="0" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -4,10 +4,8 @@ import android.content.res.Resources
 import it.vantaggi.scoreboardessential.core.KeyMoment
 import it.vantaggi.scoreboardessential.core.SetComeback
 import it.vantaggi.scoreboardessential.core.Streak
-import it.vantaggi.scoreboardessential.core.TeamInk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -79,24 +77,14 @@ class ChronicleTextTest {
         assertNull(ChronicleText.side(KeyMoment.DecidingPoints(2, listOf(1, 1), leader = null)))
     }
 
-    /**
-     * Barrette e linea dell'andamento stanno sul gruppo #161618 (background_surface), non sul nero: il
-     * blu notte va schiarito fino a 3:1 contro il gruppo; il giallo, il lime e il ciano, che li'
-     * hanno gia' contrasto, restano i loro.
-     */
+    /** Nelle mattonelle l'ora perde la parola dei minuti; sotto l'ora e' la durata di sempre, anche all'arrotondamento. */
     @Test
-    fun `il colore di squadra come grafica regge sul gruppo`() {
-        val card = 0xFF161618.toInt()
-        val bluNotte = 0xFF1A237E.toInt()
-        val giallo = 0xFFFFD600.toInt()
-
-        val schiarito = ChronicleText.graphicOn(bluNotte, card)
-
-        assertTrue("contrasto ${TeamInk.contrast(schiarito, card)}", TeamInk.contrast(schiarito, card) >= 3.0)
-        assertEquals(giallo, ChronicleText.graphicOn(giallo, card))
-        // I predefiniti dei lati (chart-1 e chart-2) non si toccano.
-        assertEquals(0xFFC8F135.toInt(), ChronicleText.graphicOn(0xFFC8F135.toInt(), card))
-        assertEquals(0xFF00E5FF.toInt(), ChronicleText.graphicOn(0xFF00E5FF.toInt(), card))
+    fun `la durata corta di una mattonella`() {
+        assertEquals("1 h 24", ChronicleText.shortDuration(res, 84 * 60_000L))
+        assertEquals("1 h 00", ChronicleText.shortDuration(res, 59 * 60_000L + 40_000L))
+        assertEquals("38 min", ChronicleText.shortDuration(res, 38 * 60_000L))
+        assertEquals("27 s", ChronicleText.shortDuration(res, 27_000L))
+        assertEquals("—", ChronicleText.shortDuration(res, null))
     }
 
     /** Arrotondate come `formatDuration` della dashboard. */

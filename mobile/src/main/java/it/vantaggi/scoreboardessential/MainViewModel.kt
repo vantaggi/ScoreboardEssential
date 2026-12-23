@@ -761,9 +761,8 @@ class MainViewModel(
             val righe = matchEventLog.toList()
             _matchEvents.postValue(righe)
             tieniIMinuti(righe)
-            _registroDelFoglio.postValue(
-                registroAGame(righe, MatchNarrative.of(engine), team1Name.value.orEmpty(), team2Name.value.orEmpty()),
-            )
+            val aGame = registroAGame(righe, MatchNarrative.of(engine), team1Name.value.orEmpty(), team2Name.value.orEmpty())
+            _registroDelFoglio.postValue(if (engine.rules.capabilities.attributesScorer) conIlRisultato(aGame, engine.punteggi()) else aGame)
         }
     }
 
@@ -3073,6 +3072,9 @@ class MainViewModel(
                 team2Color = _team2Color.value,
                 team2Players = _team2Players.value ?: emptyList(),
                 matchEvents = _matchEvents.value ?: emptyList(),
+                sportId = sportRules.id,
+                startedAt = matchStartedAt ?: matchClock.startEpoch,
+                elapsedMillis = _matchTimerValue.value?.takeIf { it > 0L },
             )
         shareMatchReportData.postValue(data)
     }

@@ -49,13 +49,30 @@
     <!-- Il bordo del foglio che si alza. -->
     <dimen name="foglio_in_volo_bordo">2dp</dimen>
     <item name="foglio_in_volo_ombra" format="float" type="dimen">0.4</item>
+    <!-- Un velo di inchiostro: il bottone primario spento e il testo selezionato. -->
+    <item name="velo_di_inchiostro" format="float" type="dimen">0.12</item>
     <!-- I fogli appesi fuori dal gioco e i cartellini coi numeri. -->
+    <!-- I fogli del benvenuto: quanto possono crescere e quanto stringersi quando il testo e' grande. -->
+    <dimen name="benvenuto_fogli_max">440dp</dimen>
+    <dimen name="benvenuto_fogli_min">160dp</dimen>
+    <dimen name="foglio_appeso_padding">36dp</dimen>
     <dimen name="foglio_testata_appeso">26dp</dimen>
     <dimen name="foglio_fascia">6dp</dimen>
     <dimen name="foglio_fascia_dal_basso">10dp</dimen>
+    <dimen name="numero_di_riga">32dp</dimen>
     <dimen name="cartellino_raggio">2dp</dimen>
-    <dimen name="cartellino_fascia">4dp</dimen>
-    <dimen name="cartellino_fascia_dal_basso">5dp</dimen>
+    <dimen name="cartellino_fascia">3dp</dimen>
+    <dimen name="cartellino_fascia_dal_basso">4dp</dimen>
+    <!-- La Cronaca: la barra di squadra del tabellone, il cartellino di un game e il grafico dell'andamento. -->
+    <dimen name="cronaca_barra">12dp</dimen>
+    <dimen name="cronaca_barra_altezza">44dp</dimen>
+    <dimen name="cronaca_cifra">36dp</dimen>
+    <dimen name="cronaca_game_altezza">40dp</dimen>
+    <dimen name="cronaca_game_minimo">12dp</dimen>
+    <dimen name="cronaca_grafico">160dp</dimen>
+    <!-- I fogli del risultato nel report PDF (un dp e' un punto), e quanto sotto l'asta sta il nome. -->
+    <dimen name="pdf_fogli">220dp</dimen>
+    <dimen name="pdf_nome_dall_alto">56dp</dimen>
     <!--
         Movimento fra le pagine (04-transitions, N1 e N2). shift-axis del sistema e' 32dp; le animazioni
         di finestra non accettano i dp, quindi e' una parte della larghezza: 8% sono 32dp su un telefono
@@ -98,7 +115,6 @@
     <dimen name="icon_standard">20dp</dimen>
     <dimen name="icon_prominent">24dp</dimen>
     <!-- L'icona del benvenuto fa da illustrazione, non da comando (scelta di Cioti, 23 dicembre 2026). -->
-    <dimen name="icon_welcome">64dp</dimen>
     <!-- Spazio sotto una lista per il comando che galleggia (FAB da 56dp piu' il suo margine di 16dp). -->
     <dimen name="floating_action_clearance">72dp</dimen>
     <!-- Spessore del bordo di gruppi, card, campi e chip; il fuoco (focus-ring) e' di 2dp. -->

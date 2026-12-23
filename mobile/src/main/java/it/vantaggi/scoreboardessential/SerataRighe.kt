@@ -9,7 +9,11 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.ViewCompat
+import androidx.core.view.children
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -23,7 +27,7 @@ import java.time.format.DateTimeFormatter
  * Una riga della schermata Serata, come la vede l'adapter: tutto cio' che serve a disegnarla e niente
  * che serva a farla funzionare ([chiave] dice quale riga e' stata toccata, e basta).
  *
- * [intestazione] e' una riga che non si tocca (la coppia). [selezionata] ha sempre un secondo segno oltre
+ * [selezionata] ha sempre un secondo segno oltre
  * al tono (spunta e peso). [attiva] false spegne la riga (testo disattivo, icona a 0,5) senza toglierla.
  * [titoloIntero] lascia andare a capo il titolo senza limite: un elenco di nomi tagliato non si legge.
  */
@@ -31,7 +35,6 @@ data class RigaSerata(
     val chiave: String,
     val titolo: String,
     val descrizione: String = titolo,
-    val intestazione: Boolean = false,
     val lead: String? = null,
     val nota: String? = null,
     @DrawableRes val icona: Int? = null,
@@ -41,45 +44,25 @@ data class RigaSerata(
     val titoloIntero: Boolean = false,
 )
 
-/** Le righe di un gruppo della schermata Serata: posti, comandi, panchina, presenti. */
+/** Le righe di "Dalla dashboard": i presenti e i gironi da usare. */
 class SerataRigheAdapter(
     private val alTocco: (String) -> Unit,
-) : ListAdapter<RigaSerata, RecyclerView.ViewHolder>(Confronto) {
-    override fun getItemViewType(position: Int): Int = if (getItem(position).intestazione) TIPO_INTESTAZIONE else TIPO_RIGA
-
+) : ListAdapter<RigaSerata, SerataRigheAdapter.RigaHolder>(Confronto) {
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int,
-    ): RecyclerView.ViewHolder {
-        val inflater = LayoutInflater.from(parent.context)
-        return if (viewType == TIPO_INTESTAZIONE) {
-            IntestazioneHolder(inflater.inflate(R.layout.item_serata_header, parent, false) as TextView)
-        } else {
-            RigaHolder(inflater.inflate(R.layout.item_serata_row, parent, false), alTocco)
-        }
-    }
+    ): RigaHolder = RigaHolder(LayoutInflater.from(parent.context).inflate(R.layout.item_serata_row, parent, false), alTocco)
 
     override fun onBindViewHolder(
-        holder: RecyclerView.ViewHolder,
+        holder: RigaHolder,
         position: Int,
-    ) {
-        val riga = getItem(position)
-        when (holder) {
-            is IntestazioneHolder -> holder.testo.text = riga.titolo
-            is RigaHolder -> holder.lega(riga)
-        }
-    }
+    ) = holder.lega(getItem(position))
 
-    private class IntestazioneHolder(
-        val testo: TextView,
-    ) : RecyclerView.ViewHolder(testo)
-
-    private class RigaHolder(
+    class RigaHolder(
         vista: View,
         private val alTocco: (String) -> Unit,
     ) : RecyclerView.ViewHolder(vista) {
         private val icona = vista.findViewById<ImageView>(R.id.serata_row_icon)
-        private val lead = vista.findViewById<TextView>(R.id.serata_row_lead)
         private val titolo = vista.findViewById<TextView>(R.id.serata_row_title)
         private val nota = vista.findViewById<TextView>(R.id.serata_row_note)
         private val spunta = vista.findViewById<ImageView>(R.id.serata_row_check)
@@ -89,8 +72,6 @@ class SerataRigheAdapter(
             icona.visibility = if (riga.icona != null) View.VISIBLE else View.GONE
             riga.icona?.let { icona.setImageResource(it) }
             icona.alpha = if (riga.attiva) 1f else ALPHA_DISATTIVO
-            lead.visibility = if (riga.lead != null) View.VISIBLE else View.GONE
-            lead.text = riga.lead
             titolo.text = riga.titolo
             titolo.maxLines = if (riga.titoloIntero) Int.MAX_VALUE else RIGHE_DEL_TITOLO
             titolo.ellipsize = if (riga.titoloIntero) null else TextUtils.TruncateAt.END
@@ -126,10 +107,41 @@ class SerataRigheAdapter(
     }
 
     private companion object {
-        const val TIPO_INTESTAZIONE = 0
-        const val TIPO_RIGA = 1
         const val ALPHA_DISATTIVO = 0.5f
         const val RIGHE_DEL_TITOLO = 2
+    }
+}
+
+/**
+ * Le righe come etichette che vanno a capo (panchina e presenti): piena chi e' scelto, col contorno chi no. Se le
+ * persone sono le stesse le etichette restano e cambiano solo stato, cosi' TalkBack non perde il segno.
+ */
+internal fun ChipGroup.mostraLeRighe(
+    righe: List<RigaSerata>,
+    alTocco: (String) -> Unit,
+) {
+    if (children.map { it.tag }.toList() != righe.map { it.chiave }) {
+        removeAllViews()
+        righe.forEach { riga ->
+            val etichetta = LayoutInflater.from(context).inflate(R.layout.item_serata_etichetta, this, false) as Chip
+            etichetta.id = View.generateViewId()
+            etichetta.tag = riga.chiave
+            etichetta.setOnClickListener { alTocco(riga.chiave) }
+            addView(etichetta)
+        }
+    }
+    righe.forEachIndexed { indice, riga ->
+        (getChildAt(indice) as Chip).apply {
+            text = listOfNotNull(riga.titolo, riga.nota).joinToString(" · ")
+            contentDescription = riga.descrizione
+            isCheckable = riga.icona == null
+            isChecked = riga.selezionata
+            isEnabled = riga.attiva
+            chipIcon = riga.icona?.let { AppCompatResources.getDrawable(context, it) }
+            // Il tocco lo decide lo stato della serata, non l'etichetta: se non cambia, torna com'era.
+            setOnCheckedChangeListener { _, _ -> if (isChecked != riga.selezionata) isChecked = riga.selezionata }
+            ViewCompat.setStateDescription(this, if (riga.selezionata) context.getString(R.string.state_selected) else null)
+        }
     }
 }
 
@@ -167,7 +179,7 @@ object ChiaviSerata {
  * (per le stringhe): la schermata le prova senza disegnare niente.
  */
 object RigheDellaSerata {
-    /** I due gruppi di posti: intestazione di ogni coppia e i suoi due posti. Vuoto se non c'e' una bozza. */
+    /** I quattro posti: i due della coppia 1, poi i due della coppia 2. Vuoto se non c'e' una bozza. */
     fun posti(
         contesto: Context,
         stato: StatoDellaSerata,
@@ -176,13 +188,6 @@ object RigheDellaSerata {
         val selezionato = (stato.selezione as? SelezioneSerata.Posto)?.posto
         return buildList {
             for (coppia in 1..2) {
-                add(
-                    RigaSerata(
-                        chiave = "coppia:$coppia",
-                        titolo = contesto.getString(R.string.serata_pair_title, coppia),
-                        intestazione = true,
-                    ),
-                )
                 for (posto in 1..2) {
                     val indice = (coppia - 1) * 2 + (posto - 1)
                     val nome = stato.nome(bozza.posti[indice])

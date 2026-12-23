@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Il nero della schermata di gioco, dietro ai fogli in piccolo. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/background_watch" />
+    <corners android:radius="@dimen/radius_control" />
+</shape>

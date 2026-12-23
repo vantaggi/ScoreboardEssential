@@ -16,6 +16,7 @@ import it.vantaggi.scoreboardessential.core.EtichettaSquadra
 import it.vantaggi.scoreboardessential.database.MatchWithTeams
 import it.vantaggi.scoreboardessential.ui.EmptyStateView
 import it.vantaggi.scoreboardessential.ui.GiorniDelloStorico
+import it.vantaggi.scoreboardessential.ui.InsetDividerDecoration
 import it.vantaggi.scoreboardessential.ui.MatchHistoryViewModel
 import it.vantaggi.scoreboardessential.ui.MatchHistoryViewModelFactory
 import it.vantaggi.scoreboardessential.ui.chronicle.ChronicleActivity
@@ -74,6 +75,7 @@ class MatchHistoryActivity : AppCompatActivity() {
             )
         recyclerView.adapter = adapter
         recyclerView.layoutManager = LinearLayoutManager(this)
+        recyclerView.addItemDecoration(InsetDividerDecoration(this))
 
         // L'accesso o il gruppo di Padel Elite possono cambiare nella sua schermata: al ritorno
         // "Invia di nuovo" si riconsidera (senza accesso non c'e').

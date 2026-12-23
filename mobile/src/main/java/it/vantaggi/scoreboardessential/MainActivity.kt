@@ -25,6 +25,10 @@ import android.view.animation.AnimationUtils
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
+import it.vantaggi.scoreboardessential.cartelli.AnelliView
+import androidx.core.view.children
+import androidx.core.graphics.ColorUtils
+import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -424,8 +428,12 @@ class MainActivity :
         team2FormationView = findViewById(R.id.team2_formation_view)
         team1FormationLabel = findViewById(R.id.team1_formation_label)
         team2FormationLabel = findViewById(R.id.team2_formation_label)
-        listOf(R.id.formations_row, R.id.rosters_row, R.id.pairs_row).forEach {
+        listOf(R.id.formations_row, R.id.rosters_row).forEach {
             impilaLeSquadre(findViewById(it), resources.configuration.fontScale, resources.configuration.screenWidthDp)
+        }
+        // Una sotto l'altra le rose non stanno piu' tutte all'asta: solo la prima ha gli anelli.
+        if (findViewById<LinearLayout>(R.id.rosters_row).orientation == LinearLayout.VERTICAL) {
+            findViewById<AnelliView>(R.id.anelli_delle_rose).fogli = 1
         }
     }
 
@@ -507,20 +515,15 @@ class MainActivity :
 
         // Rose e coppie portano il nome scelto; senza, "Squadra 1": le sigle ripeterebbero i giocatori li' sotto.
         viewModel.team1ChosenName.observe(this) { nome ->
-            intitolaLaSquadra(R.id.team1_roster_label, R.id.team1_pair_label, nome, R.string.label_team_1)
+            intitolaLaSquadra(R.id.team1_roster_label, nome, R.string.label_team_1)
         }
         viewModel.team2ChosenName.observe(this) { nome ->
-            intitolaLaSquadra(R.id.team2_roster_label, R.id.team2_pair_label, nome, R.string.label_team_2)
+            intitolaLaSquadra(R.id.team2_roster_label, nome, R.string.label_team_2)
         }
 
         viewModel.team1Color.observe(this) { color ->
             aggiornaZona(1, color)
-            // Nel riquadro delle rose la squadra aveva il colore del TEMA (rosa o ciano)
-            // mentre la sua card sopra aveva quello scelto dall'utente: le stesse due
-            // squadre con due coppie di colori diverse sulla stessa schermata. Rose e
-            // formazioni portano il colore come riempimento del tag, mai come testo.
-            findViewById<TextView>(R.id.team1_roster_label).etichettaConBarretta(color)
-            findViewById<TextView>(R.id.team1_pair_label).etichettaConBarretta(color)
+            dipingiLaRosa(findViewById(R.id.team1_roster_sheet), team1RosterAdapter, 1, color)
             team1FormationLabel.etichettaConBarretta(color)
             matchLogAdapter.team1Color = color
             matchLogAdapter.notifyDataSetChanged()
@@ -528,8 +531,7 @@ class MainActivity :
 
         viewModel.team2Color.observe(this) { color ->
             aggiornaZona(2, color)
-            findViewById<TextView>(R.id.team2_roster_label).etichettaConBarretta(color)
-            findViewById<TextView>(R.id.team2_pair_label).etichettaConBarretta(color)
+            dipingiLaRosa(findViewById(R.id.team2_roster_sheet), team2RosterAdapter, 2, color)
             team2FormationLabel.etichettaConBarretta(color)
             matchLogAdapter.team2Color = color
             matchLogAdapter.notifyDataSetChanged()
@@ -556,7 +558,6 @@ class MainActivity :
         }
 
         viewModel.team1Players.observe(this) { players ->
-            team1RosterAdapter.submitList(players)
             updateFormation(1, players)
             mostraLeFormazioni()
             aggiornaLeCoppie()
@@ -565,7 +566,6 @@ class MainActivity :
         }
 
         viewModel.team2Players.observe(this) { players ->
-            team2RosterAdapter.submitList(players)
             updateFormation(2, players)
             mostraLeFormazioni()
             aggiornaLeCoppie()
@@ -595,6 +595,10 @@ class MainActivity :
         // acceso leggono invece le righe dei punti, che stanno in matchEvents.
         viewModel.registroDelFoglio.observe(this) { righe ->
             matchLogAdapter.submitList(righe)
+            // Vuoto dove non si attribuisce il marcatore: le righe non hanno un giocatore.
+            val gol = righe.filter { it.type == MatchEventType.SCORE }.mapNotNull { it.playerId }.groupingBy { it }.eachCount()
+            team1RosterAdapter.gol = gol
+            team2RosterAdapter.gol = gol
         }
 
         viewModel.matchEvents.observe(this) {
@@ -723,6 +727,7 @@ class MainActivity :
     private fun mostraLeFormazioni() {
         val qualcuno = !viewModel.team1Players.value.isNullOrEmpty() || !viewModel.team2Players.value.isNullOrEmpty()
         formationsCard.visibility = if (capabilities?.hasFormations == true && qualcuno) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.formations_title).visibility = formationsCard.visibility
     }
 
     /**
@@ -825,7 +830,7 @@ class MainActivity :
     }
 
     /**
-     * La card COPPIE segue le capacita' (giocatori per lato), le rose e il registro: lo scambio
+     * I posti delle coppie seguono le capacita' (giocatori per lato), le rose e il registro: lo scambio
      * si spegne dal primo punto, come l'ordine di servizio che non cambia a partita iniziata.
      */
     private fun aggiornaLeCoppie() {
@@ -841,6 +846,17 @@ class MainActivity :
             ),
             viewModel.canUndo.value == true,
         )
+        // Nei posti numerati stanno i primi due: sotto resta solo chi e' in piu'.
+        val inCoppia = capabilities?.playersPerSide == 2
+        listOf(rosa1 to team1RosterAdapter, rosa2 to team2RosterAdapter).forEachIndexed { indice, (rosa, adapter) ->
+            adapter.submitList(if (inCoppia) rosa.drop(2) else rosa)
+            for (posto in 1..2) {
+                val giocatore = rosa.getOrNull(posto - 1)
+                findViewById<View>(slotId(indice + 1, posto)).setOnClickListener {
+                    if (giocatore == null) showAddPlayerToTeamDialog(indice + 1) else showRemovePlayerDialog(giocatore, indice + 1)
+                }
+            }
+        }
     }
 
     /**
@@ -1014,7 +1030,19 @@ class MainActivity :
             snackbarSopraLaStriscia(getString(R.string.no_players_to_attribute), Snackbar.LENGTH_LONG).show()
         } else {
             mostraDialogo(
-                SelectScorerDialogFragment.newInstance(rosa, evento.team ?: 1, indice),
+                SelectScorerDialogFragment.newInstance(
+                    rosa,
+                    evento.team ?: 1,
+                    indice,
+                    colore = (if (evento.team == 2) viewModel.team2Color else viewModel.team1Color).value ?: 0,
+                    gol =
+                        viewModel.matchEvents.value
+                            .orEmpty()
+                            .filter { it.type == MatchEventType.SCORE }
+                            .mapNotNull { it.playerId }
+                            .groupingBy { it }
+                            .eachCount(),
+                ),
                 SelectScorerDialogFragment.TAG,
             )
         }
@@ -2078,13 +2106,10 @@ class MainActivity :
 
     private fun intitolaLaSquadra(
         @IdRes rosa: Int,
-        @IdRes coppia: Int,
         nome: String?,
         @StringRes predefinito: Int,
     ) {
-        val titolo = EtichettaSquadra.mostrato(nome, getString(predefinito))
-        findViewById<TextView>(rosa).text = titolo
-        findViewById<TextView>(coppia).text = titolo
+        findViewById<TextView>(rosa).text = EtichettaSquadra.mostrato(nome, getString(predefinito))
     }
 
     // Da risorsa: "No formation" era cablato in inglese anche con l'app in italiano.
@@ -2325,6 +2350,7 @@ internal fun impilaLeSquadre(
         val figlio = riga.getChildAt(indice)
         val parametri = figlio.layoutParams as LinearLayout.LayoutParams
         parametri.width = LinearLayout.LayoutParams.MATCH_PARENT
+        parametri.height = LinearLayout.LayoutParams.WRAP_CONTENT
         parametri.weight = 0f
         parametri.marginStart = 0
         parametri.marginEnd = 0
@@ -2528,8 +2554,63 @@ internal fun togliChiServe(
     }
 }
 
-/** La riga Statistiche del foglio con la sua linea: ci sono solo con le [FunzioniExtra]. Sta fuori dall'Activity per i test. */
-internal fun mostraLeStatistiche(gruppo: View) {
-    val visibile = if (FunzioniExtra.attive) View.VISIBLE else View.GONE
-    listOf(R.id.statistics_divider, R.id.statistics_button).forEach { gruppo.findViewById<View>(it).visibility = visibile }
+/**
+ * La mattonella Statistiche c'e' solo con le [FunzioniExtra]. Senza, le altre tre stanno su una riga; col testo grande
+ * Impostazioni resta sotto, a tutta larghezza. Sta fuori dall'Activity per i test.
+ */
+internal fun mostraLeStatistiche(gruppo: ViewGroup) {
+    val statistiche = gruppo.findViewById<View>(R.id.statistics_button)
+    statistiche.visibility = if (FunzioniExtra.attive) View.VISIBLE else View.GONE
+    if (FunzioniExtra.attive || gruppo.resources.configuration.fontScale > SCALA_TRE_MATTONELLE) return
+    val impostazioni = gruppo.findViewById<View>(R.id.sheet_settings_button)
+    val sotto = impostazioni.parent as ViewGroup
+    if (sotto === gruppo.getChildAt(0)) return
+    sotto.removeView(impostazioni)
+    sotto.visibility = View.GONE
+    (impostazioni.layoutParams as ViewGroup.MarginLayoutParams).marginStart = gruppo.resources.getDimensionPixelSize(R.dimen.space_8)
+    (gruppo.getChildAt(0) as ViewGroup).addView(impostazioni)
+}
+
+private const val SCALA_TRE_MATTONELLE = 1.15f
+
+/**
+ * Il foglio di una rosa: il fondo di [Cartelli.foglioAppeso] e un solo inchiostro per tutto quello che ci sta scritto.
+ * Sta fuori dall'Activity per i test.
+ */
+internal fun dipingiLaRosa(
+    foglio: LinearLayout,
+    rosa: TeamRosterAdapter,
+    lato: Int,
+    colore: Int,
+) {
+    val cartelli = Cartelli(foglio.context)
+    val inchiostro = cartelli.inchiostroDelTesto(colore)
+    val spento = ColorUtils.setAlphaComponent(inchiostro, ALPHA_INCHIOSTRO_SPENTO)
+    val stati = ColorStateList(arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()), intArrayOf(spento, inchiostro))
+    val impilato = (foglio.parent as? LinearLayout)?.orientation == LinearLayout.VERTICAL
+    foglio.background = cartelli.foglioAppeso(colore, lato, appeso = lato == 1 || !impilato)
+    rosa.inchiostro = inchiostro
+    foglio.vistePerTipo<TextView>().forEach {
+        it.setTextColor(stati)
+        if (it is MaterialButton) it.iconTint = stati
+    }
+    val giocatori = foglio.vistePerTipo<RecyclerView>().first()
+    for (indice in 0 until giocatori.itemDecorationCount) {
+        (giocatori.getItemDecorationAt(indice) as? InsetDividerDecoration)?.colore = ColorUtils.setAlphaComponent(inchiostro, ALPHA_LINEA)
+    }
+}
+
+private const val ALPHA_INCHIOSTRO_SPENTO = 0x99
+private const val ALPHA_LINEA = 0x33
+
+/** Le viste di un tipo dentro questa, senza entrare nelle liste (le loro righe si colorano da sole). */
+private inline fun <reified T : View> ViewGroup.vistePerTipo(): List<T> {
+    val trovate = mutableListOf<T>()
+    val daGuardare = ArrayDeque<View>(children.toList())
+    while (daGuardare.isNotEmpty()) {
+        val vista = daGuardare.removeFirst()
+        if (vista is T) trovate += vista
+        if (vista is ViewGroup && vista !is RecyclerView) daGuardare.addAll(vista.children)
+    }
+    return trovate
 }

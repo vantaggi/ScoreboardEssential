@@ -35,6 +35,9 @@ class MatchEngine(
     val events: List<ScoringEvent>
         get() = mutableLog.map { it.event }
 
+    /** Il punteggio subito dopo ogni evento della storia, nello stesso ordine: il fold, passo per passo. */
+    fun punteggi(): List<Pair<Int, Int>> = events.runningFold(rules.initial(), rules::apply).drop(1).map { it.headline() }
+
     /**
      * Stato memorizzato, non ricalcolato a ogni accesso.
      *

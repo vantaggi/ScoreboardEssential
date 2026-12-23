@@ -3,22 +3,30 @@ package it.vantaggi.scoreboardessential.utils
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.util.DisplayMetrics
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.FileProvider
 import it.vantaggi.scoreboardessential.R
+import it.vantaggi.scoreboardessential.cartelli.Cartelli
+import it.vantaggi.scoreboardessential.cartelli.FogliInMostra
 import it.vantaggi.scoreboardessential.domain.models.MatchEvent
 import it.vantaggi.scoreboardessential.domain.models.MatchEventType
 import it.vantaggi.scoreboardessential.domain.models.MatchReportData
+import it.vantaggi.scoreboardessential.sportLabel
+import it.vantaggi.scoreboardessential.ui.chronicle.ChronicleText
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.OutputStream
+import java.text.DateFormat
+import java.util.Date
 
 object MatchReportUtils {
     /**
@@ -103,12 +111,16 @@ object MatchReportUtils {
 
     /**
      * Marcature per giocatore. Contano solo quelle attribuite: [MatchEvent.player] da solo non
-     * basta, perche' quando il marcatore manca contiene il nome della squadra.
+     * basta, perche' quando il marcatore manca contiene il nome della squadra. Con [team] solo quelle di un lato.
      */
-    internal fun countScorers(events: List<MatchEvent>): Map<String, Int> {
+    internal fun countScorers(
+        events: List<MatchEvent>,
+        team: Int? = null,
+    ): Map<String, Int> {
         val scorers = mutableMapOf<String, Int>()
         events.forEach { event ->
-            if (event.type == MatchEventType.SCORE && event.playerId != null && event.player != null) {
+            val delLato = team == null || event.team == team
+            if (delLato && event.type == MatchEventType.SCORE && event.playerId != null && event.player != null) {
                 scorers[event.player] = (scorers[event.player] ?: 0) + 1
             }
         }
@@ -120,7 +132,8 @@ object MatchReportUtils {
      * pagina A4 e' larga 595 punti e `view.draw` disegna un pixel per punto: con la densita' del
      * telefono (2,6 su un Pixel) 16sp diventavano 42 punti e la pagina conteneva venti caratteri per
      * riga. A densita' 1 un dp e' un punto, i corpi sono quelli della scala (16sp = 16pt), e il
-     * carattere ingrandito del telefono non cambia un foglio che si stampa.
+     * carattere ingrandito del telefono non cambia un foglio che si stampa. Il tema e' quello chiaro, sempre:
+     * i fogli sono pieni del colore anche se l'app e' scura o in alto contrasto.
      */
     private fun contestoDellaPagina(context: Context): Context {
         val configurazione =
@@ -128,11 +141,13 @@ object MatchReportUtils {
                 densityDpi = DisplayMetrics.DENSITY_MEDIUM
                 fontScale = 1f
             }
-        return ContextThemeWrapper(context.createConfigurationContext(configurazione), R.style.Theme_ScoreboardEssential)
+        return ContextThemeWrapper(context.createConfigurationContext(configurazione), R.style.Theme_ScoreboardEssential).apply {
+            theme.applyStyle(R.style.ThemeOverlay_App_Chiaro, true)
+        }
     }
 
     /**
-     * Una riga di testo di un gruppo: Inter 400 a 14sp con cifre tabulari, spaziata dal suo vicino.
+     * Una riga di testo di un gruppo: Inter 400 a 14sp con cifre tabulari.
      * Il colore e' sempre quello dell'inchiostro della carta, mai quello della squadra.
      */
     private fun riga(
@@ -145,23 +160,50 @@ object MatchReportUtils {
             setTextAppearance(R.style.TextAppearance_App_BodyMedium)
             setTextColor(colore)
             fontFeatureSettings = CIFRE_TABULARI
-            val spazio = resources.getDimensionPixelSize(R.dimen.space_4)
-            setPadding(0, spazio, 0, spazio)
         }
 
-    /** I nomi di una squadra, uno per riga; senza nessuno, lo stato vuoto in testo secondario. */
+    /** I nomi di una squadra, uno per riga; senza nessuno, lo stato vuoto [vuoto] in testo secondario. */
     private fun riempiLaColonna(
         context: Context,
         colonna: LinearLayout,
         nomi: List<String>,
+        vuoto: Int = R.string.report_pdf_no_players,
     ) {
         if (nomi.isEmpty()) {
-            val vuoto = context.getString(R.string.report_pdf_no_players)
-            colonna.addView(riga(context, vuoto, context.getColor(R.color.text_secondary_print)))
+            colonna.addView(riga(context, context.getString(vuoto), context.getColor(R.color.text_secondary_print)))
             return
         }
         nomi.forEach { colonna.addView(riga(context, it, context.getColor(R.color.text_primary_print))) }
     }
+
+    /** I marcatori di un lato: il nome e, in fondo alla riga, quanti gol. */
+    private fun riempiIMarcatori(
+        context: Context,
+        colonna: LinearLayout,
+        marcatori: Map<String, Int>,
+    ) {
+        if (marcatori.isEmpty()) return riempiLaColonna(context, colonna, emptyList(), R.string.report_pdf_no_scorers)
+        marcatori.forEach { (nome, gol) ->
+            val fila = LinearLayout(context)
+            val inchiostro = context.getColor(R.color.text_primary_print)
+            fila.addView(riga(context, nome, inchiostro), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            fila.addView(riga(context, gol.toString(), inchiostro).apply { typeface = Typeface.create(typeface, PESO_DEI_GOL, false) })
+            colonna.addView(fila)
+        }
+    }
+
+    /** «Calcio · 1 novembre 2026, 18:00 · 1 h 02 min»: solo quello che si sa. */
+    private fun sottotitolo(
+        context: Context,
+        data: MatchReportData,
+    ): String =
+        listOfNotNull(
+            data.sportId?.let { sportLabel(context, it) },
+            data.startedAt?.let {
+                DateFormat.getDateTimeInstance(DateFormat.LONG, DateFormat.SHORT, context.resources.configuration.locales[0]).format(Date(it))
+            },
+            data.elapsedMillis?.let { ChronicleText.duration(context.resources, it) },
+        ).joinToString(" · ")
 
     /** La pagina del report, gia' riempita ma non ancora misurata ne' disegnata. */
     internal fun buildReportView(
@@ -170,74 +212,62 @@ object MatchReportUtils {
         attributesScorer: Boolean,
     ): View {
         val pagina = contestoDellaPagina(context)
-        val inflater = pagina.getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater
-        val view = inflater.inflate(R.layout.pdf_match_report, null)
+        val view = LayoutInflater.from(pagina).inflate(R.layout.pdf_match_report, null)
 
-        // Get Views
-        val team1NameTextView = view.findViewById<TextView>(R.id.pdf_team1_name)
-        val team1ScoreTextView = view.findViewById<TextView>(R.id.pdf_team1_score)
-        val team2NameTextView = view.findViewById<TextView>(R.id.pdf_team2_name)
-        val team2ScoreTextView = view.findViewById<TextView>(R.id.pdf_team2_score)
-        val team1PlayersTitle = view.findViewById<TextView>(R.id.pdf_team1_players_title)
-        val team2PlayersTitle = view.findViewById<TextView>(R.id.pdf_team2_players_title)
-        val team1PlayersList = view.findViewById<LinearLayout>(R.id.pdf_team1_players_list)
-        val team2PlayersList = view.findViewById<LinearLayout>(R.id.pdf_team2_players_list)
-        val scorersList = view.findViewById<LinearLayout>(R.id.pdf_scorers_list)
+        view.findViewById<TextView>(R.id.pdf_title).text =
+            pagina.getString(R.string.report_pdf_teams, data.team1Name, data.team2Name)
+        view.findViewById<TextView>(R.id.pdf_subtitle).apply {
+            text = sottotitolo(pagina, data)
+            visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
+        }
 
-        // Set Header Info
-        team1NameTextView.text = data.team1Name
-        team1ScoreTextView.text = data.team1Score.toString()
-        team2NameTextView.text = data.team2Name
-        team2ScoreTextView.text = data.team2Score.toString()
-        team1PlayersTitle.text = data.team1Name
-        team2PlayersTitle.text = data.team2Name
-
-        // Il colore di squadra e' solo la barretta accanto al nome, come nella Cronaca: il colore con
-        // cui si e' giocato (lime e ciano se la squadra non l'ha cambiato), scurito da TeamInk fino a
-        // 3:1 sul gruppo perche' la pagina e' chiara. Il testo resta nell'inchiostro della carta, quindi
-        // non dipende dal colore scelto. Senza colore si ripiega sui predefiniti dei lati.
-        val gruppo = pagina.getColor(R.color.background_surface_print)
+        // Il colore con cui si e' giocato riempie il foglio; senza, i predefiniti dei lati. Nome e cifre hanno
+        // l'inchiostro che regge su quel colore (TeamInk).
+        val cartelli = Cartelli(pagina)
         val colore1 = data.team1Color ?: pagina.getColor(R.color.team_side_1)
         val colore2 = data.team2Color ?: pagina.getColor(R.color.team_side_2)
-        val primario = pagina.getColor(R.color.text_primary_print)
-        val secondario = pagina.getColor(R.color.text_secondary_print)
-        team1NameTextView.etichettaConBarretta(colore1, gruppo, primario, sfondoChiaro = true)
-        team2NameTextView.etichettaConBarretta(colore2, gruppo, primario, sfondoChiaro = true)
-        team1PlayersTitle.etichettaConBarretta(colore1, gruppo, secondario, sfondoChiaro = true)
-        team2PlayersTitle.etichettaConBarretta(colore2, gruppo, secondario, sfondoChiaro = true)
+        val fogli = view.findViewById<FogliInMostra>(R.id.pdf_fogli)
+        fogli.mostra(
+            fogli.faccia(1, data.team1Score.toString(), cartelli, colore1),
+            fogli.faccia(2, data.team2Score.toString(), cartelli, colore2),
+        )
 
-        // Populate Formations
-        riempiLaColonna(pagina, team1PlayersList, data.team1Players.map { it.player.playerName })
-        riempiLaColonna(pagina, team2PlayersList, data.team2Players.map { it.player.playerName })
+        fun lato(
+            numero: Int,
+            nome: String,
+            colore: Int,
+            nomeSulFoglio: Int,
+            titoli: List<Int>,
+        ) {
+            view.findViewById<TextView>(nomeSulFoglio).apply {
+                text = nome
+                setTextColor(cartelli.inchiostroDelTesto(colore))
+            }
+            titoli.forEach { id ->
+                view.findViewById<TextView>(id).apply {
+                    text = nome
+                    val barra = cartelli.barra(colore, numero)
+                    barra.setBounds(0, 0, resources.getDimensionPixelSize(R.dimen.space_4), resources.getDimensionPixelSize(R.dimen.space_24))
+                    setCompoundDrawables(barra, null, null, null)
+                }
+            }
+        }
+        lato(1, data.team1Name, colore1, R.id.pdf_team1_name, listOf(R.id.pdf_team1_players_title, R.id.pdf_team1_scorers_title))
+        lato(2, data.team2Name, colore2, R.id.pdf_team2_name, listOf(R.id.pdf_team2_players_title, R.id.pdf_team2_scorers_title))
 
         if (!attributesScorer) {
-            view.findViewById<View>(R.id.pdf_formations_title).visibility = View.GONE
-            view.findViewById<View>(R.id.pdf_formations).visibility = View.GONE
-            view.findViewById<View>(R.id.pdf_scorers_title).visibility = View.GONE
-            scorersList.visibility = View.GONE
+            listOf(R.id.pdf_formations_title, R.id.pdf_formations, R.id.pdf_scorers_title, R.id.pdf_scorers)
+                .forEach { view.findViewById<View>(it).visibility = View.GONE }
             return view
         }
 
-        // Populate Scorers
-        val scorers = countScorers(data.matchEvents)
-
-        if (scorers.isNotEmpty()) {
-            val sb = StringBuilder()
-            scorers.forEach { (playerName, goalCount) ->
-                sb.setLength(0)
-                sb
-                    .append(playerName)
-                    .append(" (")
-                    .append(goalCount)
-                    .append(")")
-                scorersList.addView(riga(pagina, sb.toString(), primario))
-            }
-        } else {
-            scorersList.addView(riga(pagina, pagina.getString(R.string.report_pdf_no_scorers), secondario))
-        }
-
+        riempiLaColonna(pagina, view.findViewById(R.id.pdf_team1_players_list), data.team1Players.map { it.player.playerName })
+        riempiLaColonna(pagina, view.findViewById(R.id.pdf_team2_players_list), data.team2Players.map { it.player.playerName })
+        riempiIMarcatori(pagina, view.findViewById(R.id.pdf_team1_scorers_list), countScorers(data.matchEvents, team = 1))
+        riempiIMarcatori(pagina, view.findViewById(R.id.pdf_team2_scorers_list), countScorers(data.matchEvents, team = 2))
         return view
     }
 
     private const val CIFRE_TABULARI = "tnum"
+    private const val PESO_DEI_GOL = 600
 }

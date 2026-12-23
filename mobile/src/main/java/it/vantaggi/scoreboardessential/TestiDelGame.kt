@@ -7,8 +7,7 @@ import it.vantaggi.scoreboardessential.core.GameOutcome
 /**
  * I testi della riga di un game: tre righe a schermo e una frase sola per TalkBack.
  *
- * @property titolo «Game Rossi · 3-2»: chi ha vinto il game e i game del set, lato 1 per primo come
- *   il tabellone.
+ * @property titolo «Game Rossi»: chi ha vinto il game. I game del set stanno accanto, nei due cartellini.
  * @property dettaglio «Tenuto», «Break» o «Tie-break 7-5»; null quando non si sa chi serviva.
  * @property chiusura «Set Rossi · 6-4» se il game chiude il set, «Partita Rossi» se chiude la
  *   partita; null per un game qualsiasi.
@@ -76,7 +75,7 @@ internal fun testiDelGame(
         }
 
     return TestiDelGame(
-        titolo = context.getString(R.string.log_game, nomeVincitore, inGame),
+        titolo = context.getString(R.string.log_game, nomeVincitore),
         dettaglio = dettaglio,
         chiusura = chiusura,
         descrizione = frasi.joinToString(". "),
