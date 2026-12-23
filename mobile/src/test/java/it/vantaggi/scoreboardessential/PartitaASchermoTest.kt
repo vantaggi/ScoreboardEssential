@@ -9,7 +9,9 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.graphics.Insets
+import androidx.core.os.LocaleListCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
@@ -24,6 +26,7 @@ import it.vantaggi.scoreboardessential.padelelite.PadelEliteConfig
 import it.vantaggi.scoreboardessential.service.MatchTimerService
 import it.vantaggi.scoreboardessential.shared.cartelli.FoglioCheGira
 import it.vantaggi.scoreboardessential.ui.scegliDaElenco
+import it.vantaggi.scoreboardessential.utils.LocaleHelper
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -374,5 +377,29 @@ class PartitaASchermoTest {
         looper.idleFor(Duration.ofSeconds(1))
         nuova.performClick()
         assertNotNull(ShadowDialog.getLatestDialog())
+    }
+
+    /**
+     * Rosso se il tabellone tiene i nomi predefiniti nella lingua di prima: il modello vive piu' della schermata, e diceva
+     * "Team 1" con le impostazioni che dicevano "Squadra 1". Non prova la lingua dell'applicazione fino ad Android 12
+     * (`testo` nel ViewModel): in Robolectric schermata e applicazione hanno le stesse risorse.
+     */
+    @Test
+    @Config(sdk = [30], qualifiers = "en-w411dp-h923dp-xxhdpi")
+    fun `cambiata la lingua nell'app il tabellone dice Squadra 1`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        assertEquals("Team 1", viewModel.team1Name.value)
+        try {
+            LocaleHelper.apply("it")
+            shadowOf(Looper.getMainLooper()).idle()
+            val riaperta = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertEquals("Squadra 1", viewModel.team1Name.value)
+            assertEquals("Squadra 1", riaperta.findViewById<TextView>(R.id.team1_name_textview).text.toString())
+        } finally {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+            activity.finish()
+        }
     }
 }
