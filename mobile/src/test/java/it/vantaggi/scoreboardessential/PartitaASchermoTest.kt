@@ -251,4 +251,31 @@ class PartitaASchermoTest {
         viewModel.removePlayerFromTeam(bruno, 2)
         attendi("le formazioni restano") { formazioni.visibility == View.GONE }
     }
+
+    /** Rosso se annullando un −1 il dialogo parla di un gol e di un punteggio che scende: invece risale. */
+    @Test
+    fun `il dialogo di Annulla dice se toglie un gol o una correzione`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        viewModel.addScore(1)
+        viewModel.addScore(1)
+
+        fun titoloDelDialogo(): String {
+            shadowOf(Looper.getMainLooper()).idle()
+            activity.findViewById<View>(R.id.undo_goal_button).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            val dialogo = ShadowDialog.getLatestDialog() as AlertDialog
+            val testi =
+                listOf(
+                    dialogo.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.text,
+                    dialogo.getButton(AlertDialog.BUTTON_POSITIVE).text,
+                    dialogo.getButton(AlertDialog.BUTTON_NEGATIVE).text,
+                )
+            dialogo.dismiss()
+            return testi.joinToString(" | ")
+        }
+        assertEquals("Annullare il gol appena segnato? | Annulla il gol | Tieni il gol", titoloDelDialogo())
+
+        viewModel.subtractScore(1)
+        assertEquals("Annullare la correzione? | Annulla la correzione | Tieni la correzione", titoloDelDialogo())
+    }
 }

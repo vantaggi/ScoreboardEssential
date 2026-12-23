@@ -23,6 +23,7 @@ Controllo dell'app del telefono prima di Google Play (23 dicembre 2026).
 - Nomi lunghi interi nelle rose, nelle coppie e fra i giocatori; a carattere grande le due squadre vanno una sotto l'altra.
 - Nelle formazioni il difensore non copre piu' il portiere. Nel padel e nel tennis le rose non mostrano i ruoli del calcio.
 - Il foglio Partita non mostra le formazioni finche' nessuno e' in rosa; la schermata di benvenuto e' centrata.
+- Nel calcio, Annulla dopo un -1 dice che si annulla la correzione e che il punteggio risale.
 - Le voci dei dialoghi a elenco non sembrano piu' spente. Rose, coppie e registro usano il nome della squadra.
 
 ## [1.0.0] - 2026-11-05
