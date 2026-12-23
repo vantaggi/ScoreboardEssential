@@ -580,6 +580,7 @@ class MainActivity :
         viewModel.team1Players.observe(this) { players ->
             team1RosterAdapter.submitList(players)
             updateFormation(1, players)
+            mostraLeFormazioni()
             aggiornaLeCoppie()
             // La proposta di chi serve porta le sigle dei giocatori.
             aggiornaStriscia()
@@ -588,6 +589,7 @@ class MainActivity :
         viewModel.team2Players.observe(this) { players ->
             team2RosterAdapter.submitList(players)
             updateFormation(2, players)
+            mostraLeFormazioni()
             aggiornaLeCoppie()
             aggiornaStriscia()
         }
@@ -719,7 +721,7 @@ class MainActivity :
         // spegneva insieme a loro, che invece sono davvero solo del calcio. Le coppie seguono i
         // giocatori per lato: ci sono nel padel e nel tennis in doppio, non nel calcio.
         rostersCard.visibility = View.VISIBLE
-        formationsCard.visibility = if (sportCapabilities.hasFormations) View.VISIBLE else View.GONE
+        mostraLeFormazioni()
         team1RosterAdapter.mostraIRuoli = sportCapabilities.hasFormations
         team2RosterAdapter.mostraIRuoli = sportCapabilities.hasFormations
         aggiornaLeCoppie()
@@ -733,6 +735,15 @@ class MainActivity :
         aggiornaDescrizioni()
         aggiornaStriscia()
         dimensionaINumeri(if (sportASet) TOKEN_PIU_LARGO_RACCHETTA else TOKEN_PIU_LARGO_CALCIO)
+    }
+
+    /**
+     * Le formazioni ci sono nel calcio e dal primo giocatore in una rosa (scelta di Cioti, 23 dicembre 2026): due
+     * campi vuoti con «nessun modulo» tenevano mezzo foglio e spingevano il menu fuori dallo schermo.
+     */
+    private fun mostraLeFormazioni() {
+        val qualcuno = !viewModel.team1Players.value.isNullOrEmpty() || !viewModel.team2Players.value.isNullOrEmpty()
+        formationsCard.visibility = if (capabilities?.hasFormations == true && qualcuno) View.VISIBLE else View.GONE
     }
 
     /**

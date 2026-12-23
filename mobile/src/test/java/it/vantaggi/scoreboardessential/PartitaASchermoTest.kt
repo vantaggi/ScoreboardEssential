@@ -235,4 +235,20 @@ class PartitaASchermoTest {
         adapter.mostraIRuoli = false
         assertEquals(0, ruoli())
     }
+
+    /** Rosso se il foglio torna a mostrare due campi vuoti, o se il primo giocatore, di una squadra qualunque, non li fa comparire. */
+    @Test
+    fun `le formazioni compaiono col primo giocatore e spariscono con l'ultimo`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        val formazioni = activity.findViewById<View>(R.id.formations_card)
+        val bruno = PlayerWithRoles(Player(2, "Bruno", 0, 0), emptyList())
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(View.GONE, formazioni.visibility)
+
+        viewModel.addPlayerToTeam(bruno, 2)
+        attendi("le formazioni non compaiono") { formazioni.visibility == View.VISIBLE }
+
+        viewModel.removePlayerFromTeam(bruno, 2)
+        attendi("le formazioni restano") { formazioni.visibility == View.GONE }
+    }
 }
