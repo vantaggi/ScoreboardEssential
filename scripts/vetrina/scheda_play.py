@@ -6,7 +6,7 @@ Google per Wear OS. Dati finti.
 """
 from PIL import Image, ImageDraw
 
-from componi import CANVAS, POLSO, RADICE, TEL, TESTO, TESTO2, inter, orologio, telefono
+from componi import CANVAS, POLSO, RADICE, TEL, TESTO, anton, orologio, telefono
 
 OUT = RADICE / "docs/play"
 
@@ -27,17 +27,22 @@ COPERTINA = {
 SPORT = {"it": ("Calcio", "Padel", "Tennis"), "en": ("Football", "Padel", "Tennis")}
 
 
-def carattere(d, testo, peso, misura, largo):
+# I due fogli del tabellone, coi colori predefiniti delle squadre (team_side_1, team_side_2).
+LATO1 = (0xFF, 0x8A, 0x1F)
+LATO2 = (0x86, 0xCD, 0xF2)
+
+
+def carattere(d, testo, misura, largo):
     """Il corpo piu' grande, fino a misura, che sta in largo."""
-    while d.textlength(testo, font=inter(peso, misura)) > largo:
+    while d.textlength(testo, font=anton(misura)) > largo:
         misura -= 2
-    return inter(peso, misura)
+    return anton(misura)
 
 
 def schermata(cattura, titolo, dove, W=1080, H=1920):
     tela = Image.new("RGB", (W, H), CANVAS)
     d = ImageDraw.Draw(tela)
-    f = carattere(d, titolo, 600, 64, W - 120)
+    f = carattere(d, titolo, 72, W - 120)
     d.text((W / 2, 130), titolo, font=f, fill=TESTO, anchor="mm")
     # Il telefono intero, sotto il titolo.
     im = Image.open(cattura)
@@ -49,17 +54,20 @@ def schermata(cattura, titolo, dove, W=1080, H=1920):
 
 
 def evidenza(lingua, dove, W=1024, H=500):
-    """Titolo in alto e i tre sport sullo stesso quadrante, uno per parte."""
-    titolo, sotto = COPERTINA[lingua]
+    """La frase sui due fogli del tabellone e sotto i tre sport sul quadrante, uno per parte."""
     tela = Image.new("RGB", (W, H), CANVAS)
     d = ImageDraw.Draw(tela)
-    d.text((W / 2, 62), titolo, font=carattere(d, titolo, 600, 52, W - 128), fill=TESTO, anchor="mm")
-    d.text((W / 2, 112), sotto, font=inter(400, 28), fill=TESTO2, anchor="mm")
+    meta, aria, basso = W // 2, 6, 132
+    fogli = [(0, meta - aria, LATO1), (meta + aria, W, LATO2)]
+    misura = min(carattere(d, frase, 60, meta - 80).size for frase in COPERTINA[lingua])
+    for frase, (x0, x1, colore) in zip(COPERTINA[lingua], fogli):
+        d.rectangle((x0, 0, x1, basso), fill=colore)
+        d.text(((x0 + x1) / 2, basso / 2), frase, font=anton(misura), fill=CANVAS, anchor="mm")
     for i, (nome, sport) in enumerate(zip(QUADRANTI, SPORT[lingua])):
         o = orologio(POLSO / lingua / f"{nome}.png", 240)
         x = W * (2 * i + 1) // 6
-        tela.paste(o, (x - o.width // 2, 146), o)
-        d.text((x, 454), sport, font=inter(500, 28), fill=TESTO, anchor="mm")
+        tela.paste(o, (x - o.width // 2, 156), o)
+        d.text((x, 462), sport, font=anton(32), fill=TESTO, anchor="mm")
     tela.save(dove, optimize=True)
 
 

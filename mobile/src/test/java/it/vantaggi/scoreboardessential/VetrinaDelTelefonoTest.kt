@@ -127,7 +127,7 @@ class VetrinaDelTelefonoTest {
     /** Il calcio: gol, cronometro e portiere al posto di game e servizio. */
     private fun riempiDiCalcio(radice: View) {
         val c = radice.context
-        val nomi = if (lingua == "it") listOf("Rossi", "Blu") else listOf("Reds", "Blues")
+        val nomi = if (lingua == "it") listOf("Arancio", "Celesti") else listOf("Oranges", "Blues")
         radice.findViewById<TextView>(R.id.team1_score_textview).text = "3"
         radice.findViewById<TextView>(R.id.team2_score_textview).text = "2"
         radice.findViewById<TextView>(R.id.team1_name_textview).text = nomi[0]

@@ -14,17 +14,22 @@ POLSO = RADICE / "wear/build/vetrina"
 OUT = RADICE / "docs/media"
 FONT = RADICE / "shared/src/main/res/font"
 
-CANVAS = (0x0D, 0x0D, 0x0F)  # background_canvas
-SURFACE = (0x16, 0x16, 0x18)  # background_surface
-BORDO = (0x2A, 0x2A, 0x2E)  # border_subtle
+CANVAS = (0x0F, 0x0D, 0x0C)  # background_canvas
+SURFACE = (0x1F, 0x1B, 0x19)  # background_surface
+BORDO = (0x3A, 0x33, 0x2F)  # border_subtle
 TESTO = (0xFF, 0xFF, 0xFF)  # text_primary
-TESTO2 = (0x8A, 0x8A, 0x9A)  # text_secondary
+TESTO2 = (0xAB, 0xA3, 0x9C)  # text_secondary
 LIME = (0xC8, 0xF1, 0x35)  # accent_default
 
 
 def inter(peso, misura):
     nome = {400: "inter_regular", 500: "inter_medium", 600: "inter_semibold"}[peso]
     return ImageFont.truetype(str(FONT / f"{nome}.ttf"), misura)
+
+
+def anton(misura):
+    """Titoli e cifre, come nell'app."""
+    return ImageFont.truetype(str(FONT / "anton.ttf"), misura)
 
 
 def telefono(cattura, larghezza):
