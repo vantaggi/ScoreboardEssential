@@ -1068,6 +1068,9 @@ class MainActivity : ComponentActivity() {
         renderContesto()
         ambientPortiere(viewModel.keeperTimer.value)
         spostaBurnIn()
+        // Il giro del collegamento in ambient tace per la batteria, ma con dei punti da consegnare una
+        // richiesta al minuto serve: senza, restavano fermi finche' non si rialzava il polso.
+        if (viewModel.pendingCount.value > 0) viewModel.refreshConnection()
     }
 
     /**
