@@ -428,6 +428,24 @@ class AmbientTest {
         assertTrue("con la coda si guarda spesso", richiesteDiCollegamento() >= conLaCoda + 3)
     }
 
+    @Test
+    fun `a polso abbassato la coda si riprova a ogni minuto, senza coda no`() {
+        controller.resume()
+        applica(stato(hasClock = true))
+        attivita().applyAmbient(true)
+        idle()
+        val prima = richiesteDiCollegamento()
+        attivita().aggiornaAmbient()
+        idle()
+        assertEquals("niente da consegnare, niente richieste", prima, richiesteDiCollegamento())
+
+        PendingIntents(RuntimeEnvironment.getApplication()).add(PendingIntent(WearConstants.INTENT_POINT, 1, 1L, 1L), "0", "")
+        viewModel.refreshPendingCount()
+        attivita().aggiornaAmbient()
+        idle()
+        assertEquals(prima + 1, richiesteDiCollegamento())
+    }
+
     private fun richiesteDiCollegamento() = Mockito.mockingDetails(telefono).invocations.count { it.method.name == "refreshConnection" }
 
     @Test
