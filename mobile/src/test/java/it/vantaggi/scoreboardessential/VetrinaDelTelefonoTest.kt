@@ -13,6 +13,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import it.vantaggi.scoreboardessential.cartelli.Cartelli
 import it.vantaggi.scoreboardessential.core.MatchEngine
@@ -80,6 +81,7 @@ class VetrinaDelTelefonoTest {
         radice.findViewById<TextView>(R.id.team1_score_textview).text = d.side1Primary
         radice.findViewById<TextView>(R.id.team2_score_textview).text = d.side2Primary
         mostraGliSlotDelServizio(radice, sportConServizio = true)
+        mostraMenoUnoODettaglio(radice, sportASet = true)
         mostraIlServizio(radice, d, nomi[0], nomi[1], rose)
         coloraLeZone(radice)
         listOf(R.id.timer_start_button, R.id.keeper_slot).forEach { radice.findViewById<View>(it).visibility = View.GONE }
@@ -127,16 +129,24 @@ class VetrinaDelTelefonoTest {
     /** Il calcio: gol, cronometro e portiere al posto di game e servizio. */
     private fun riempiDiCalcio(radice: View) {
         val c = radice.context
-        val nomi = if (lingua == "it") listOf("Rossi", "Blu") else listOf("Reds", "Blues")
+        val nomi = if (lingua == "it") listOf("Arancio", "Celesti") else listOf("Oranges", "Blues")
         radice.findViewById<TextView>(R.id.team1_score_textview).text = "3"
         radice.findViewById<TextView>(R.id.team2_score_textview).text = "2"
         radice.findViewById<TextView>(R.id.team1_name_textview).text = nomi[0]
         radice.findViewById<TextView>(R.id.team2_name_textview).text = nomi[1]
         mostraGliSlotDelServizio(radice, sportConServizio = false)
-        listOf(R.id.team1_detail_textview, R.id.team2_detail_textview).forEach { radice.findViewById<View>(it).visibility = View.GONE }
+        mostraMenoUnoODettaglio(radice, sportASet = false)
         coloraLeZone(radice)
-        radice.findViewById<TextView>(R.id.timer_start_button).text = "32:15"
-        radice.findViewById<TextView>(R.id.keeper_timer_textview).text = "03:20"
+        // La partita corre: glifo di pausa e tempi in bianco, come fanno gli observer di MainActivity.
+        radice.findViewById<MaterialButton>(R.id.timer_start_button).apply {
+            text = "32:15"
+            setIconResource(R.drawable.ic_pause)
+            setTextColor(ContextCompat.getColor(c, R.color.text_on_watch))
+        }
+        radice.findViewById<TextView>(R.id.keeper_timer_textview).apply {
+            text = "03:20"
+            setTextColor(ContextCompat.getColor(c, R.color.text_on_watch))
+        }
         radice.findViewById<View>(R.id.match_period_textview).visibility = View.INVISIBLE
         radice.findViewById<TextView>(R.id.last_action_text).text = c.getString(R.string.strip_goal_by, nomi[0], "Marco")
     }
@@ -150,9 +160,11 @@ class VetrinaDelTelefonoTest {
         radice.layout(0, 0, radice.measuredWidth, radice.measuredHeight)
     }
 
-    /** Come MainActivity.dimensionaINumeri: il token piu' largo della racchetta sul foglio. */
-    private fun dimensionaINumeri(radice: View) {
-        val token = "AV"
+    /** Come MainActivity.dimensionaINumeri: il token piu' largo dello sport sul foglio. */
+    private fun dimensionaINumeri(
+        radice: View,
+        token: List<String>,
+    ) {
         val scatola = radice.findViewById<View>(R.id.team1_score_box)
         val uno = radice.findViewById<TextView>(R.id.team1_score_textview)
         val due = radice.findViewById<TextView>(R.id.team2_score_textview)
@@ -163,7 +175,7 @@ class VetrinaDelTelefonoTest {
         val pixel =
             minOf(
                 r.getDimension(R.dimen.score_text_max),
-                100f * disponibile / prova.measureText(token),
+                100f * disponibile / token.maxOf { prova.measureText(it) },
                 100f * scatola.height / (metriche.descent - metriche.ascent),
             ).coerceAtLeast(r.getDimension(R.dimen.score_text_min))
         listOf(uno, due).forEach {
@@ -174,9 +186,10 @@ class VetrinaDelTelefonoTest {
     private fun cattura(
         radice: View,
         nome: String,
+        token: List<String> = TOKEN_LARGHI_RACCHETTA,
     ) {
         misura(radice)
-        dimensionaINumeri(radice)
+        dimensionaINumeri(radice, token)
         misura(radice)
         val immagine = Bitmap.createBitmap(radice.measuredWidth, radice.measuredHeight, Bitmap.Config.ARGB_8888)
         Canvas(immagine).apply {
@@ -194,7 +207,7 @@ class VetrinaDelTelefonoTest {
         lingua?.let { RuntimeEnvironment.setQualifiers("+$it-xxhdpi") }
         val radice = gonfia()
         riempiDiCalcio(radice)
-        cattura(radice, "calcio")
+        cattura(radice, "calcio", TOKEN_LARGHI_CALCIO)
     }
 
     /** Il tennis: un singolare al secondo set, coi vantaggi. */
