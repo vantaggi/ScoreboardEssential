@@ -71,11 +71,10 @@ internal object FaceText {
      * Il conto del portiere FERMO in ambient: solo minuti, "K 5'". Il conto che corre scrive invece
      * l'ora di fine (MainActivity, PR 9): questo testo non invecchia solo perche' il conto e' fermo.
      * I minuti sono per eccesso (4:12 e' "K 5'"): "ne restano al piu' cinque". Sotto il minuto
-     * "K <1'"; a conto finito "K 0'".
+     * "K <1'". A conto finito non c'e' un tempo da dire: MainActivity scrive "CAMBIO".
      */
     fun portiereAmbient(secondiRimasti: Int): String =
         when {
-            secondiRimasti <= 0 -> "K 0'"
             secondiRimasti <= 60 -> "K <1'"
             else -> "K ${(secondiRimasti + 59) / 60}'"
         }

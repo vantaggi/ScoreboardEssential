@@ -12,7 +12,8 @@
         D  132-148  dettaglio: periodo e set chiusi
         E  150-166  riga di stato (StatoFiducia); nel calcio sta in D, che li' e' vuota e larga
                     abbastanza da restare dentro l'anello del portiere
-        E' 150-170  CHI?, per 8s dopo un gol, al posto della riga di stato
+        E' 147-167  CHI?, per 8s dopo un gol, al posto della riga di stato; finisce 3dp sopra i
+                    puntini del menu (a 150-170 il bordo li copriva)
         F  168-188  il glifo del menu
 
     Ogni testo e segno sta ad almeno 3dp dal bordo interno dell'anello del portiere, su ogni forma
@@ -26,7 +27,7 @@
     al lato piu' vicino), il menu in basso (y 132-192, x 24-168). D ed E non si toccano da sole:
     stanno dentro il bersaglio del menu, che sta sotto di loro.
 -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.wear.widget.SwipeDismissFrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -124,11 +125,18 @@
             app:layout_constraintGuide_percent="0.7813" />
 
         <androidx.constraintlayout.widget.Guideline
-            android:id="@+id/guide_170"
+            android:id="@+id/guide_147"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            app:layout_constraintGuide_percent="0.8854" />
+            app:layout_constraintGuide_percent="0.7656" />
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guide_167"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.8698" />
 
         <androidx.constraintlayout.widget.Guideline
             android:id="@+id/guide_168"
@@ -150,11 +158,11 @@
             volta per partita e non devono stare sotto il pollice di chi segna senza guardare. Il
             glifo e' un'immagine a parte (menuGlyph): il significato lo dice la descrizione.
         -->
-        <ImageButton
+        <it.vantaggi.scoreboardessential.wear.BersaglioDelMenu
             android:id="@+id/btnMenu"
             android:layout_width="0dp"
             android:layout_height="0dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:background="@android:color/transparent"
             android:contentDescription="@string/cd_menu"
             app:layout_constraintTop_toBottomOf="@id/guide_132"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -170,6 +178,7 @@
             android:importantForAccessibility="no"
             android:layout_marginBottom="@dimen/face_menu_glyph_lift"
             android:src="@drawable/ic_more_horiz"
+            android:stateListAnimator="?attr/pressFeedback"
             app:layout_constraintTop_toBottomOf="@id/guide_168"
             app:layout_constraintBottom_toTopOf="@id/guide_188"
             app:layout_constraintStart_toStartOf="parent"
@@ -193,10 +202,11 @@
             android:maxLines="1"
             android:paddingStart="@dimen/face_chi_padding"
             android:paddingEnd="@dimen/face_chi_padding"
+            android:stateListAnimator="?attr/pressFeedback"
             android:text="@string/wear_who_short"
             android:visibility="gone"
-            app:layout_constraintTop_toBottomOf="@id/guide_150"
-            app:layout_constraintBottom_toTopOf="@id/guide_170"
+            app:layout_constraintTop_toBottomOf="@id/guide_147"
+            app:layout_constraintBottom_toTopOf="@id/guide_167"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             tools:visibility="gone" />
@@ -259,7 +269,6 @@
             android:importantForAccessibility="no"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="@string/wear_keeper_idle"
             app:layout_constraintTop_toBottomOf="@id/guide_24"
             app:layout_constraintBottom_toTopOf="@id/guide_56"
             app:layout_constraintStart_toEndOf="@id/guide_center"
@@ -465,7 +474,8 @@
             Fascia E, la riga di stato: una frase sola, che parla quando qualcosa non va
             (StatoFiducia). Il nome e' quello di quando diceva solo che cosa fa tenere premuto.
             Larghezza e altezza fisse perche' l'autoSize non funziona su wrap_content: la frase piu'
-            lunga si stringe da sola fino a 10sp invece di tagliarsi.
+            lunga si stringerebbe da sola fino a 10sp invece di tagliarsi. Oggi nessuna frase ci arriva: tutte
+            entrano a 12, il minimo di Google per il testo che serve (WO-V14, GeometriaDelPolsoTest).
         -->
         <TextView
             android:id="@+id/gestureHint"
@@ -488,4 +498,4 @@
             android:layout_marginEnd="@dimen/face_margin_e" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
-</FrameLayout>
+</androidx.wear.widget.SwipeDismissFrameLayout>

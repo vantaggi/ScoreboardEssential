@@ -64,7 +64,7 @@ class MenuActivity : ComponentActivity() {
 
         /** Voci il cui titolo o sottotitolo cambia a ogni tocco: TalkBack deve dirlo. */
         private val VOCI_CHE_CAMBIANO_SUL_POSTO =
-            setOf(IdVoce.FINE_PARTITA, IdVoce.SCARTA_CODA, IdVoce.VIBRAZIONE, IdVoce.SCHERMO_ACCESO)
+            setOf(IdVoce.FINE_PARTITA, IdVoce.SCARTA_CODA, IdVoce.VIBRAZIONE, IdVoce.SCHERMO_ACCESO, IdVoce.APP_TELEFONO)
 
         private const val EXTRA_IN_CODA = "menu_in_coda"
         private const val EXTRA_COLLEGATO = "menu_collegato"
@@ -83,6 +83,7 @@ class MenuActivity : ComponentActivity() {
         private const val EXTRA_SCHERMO_ACCESO = "menu_schermo_acceso"
         private const val EXTRA_TEMPO_AVVIATO = "menu_tempo_avviato"
         private const val EXTRA_CHI_SERVE = "menu_chi_serve"
+        private const val EXTRA_APP_TELEFONO_MANCA = "menu_app_telefono_manca"
         private const val SEPARATORE_GIOCATORI = "\n"
 
         /**
@@ -92,6 +93,9 @@ class MenuActivity : ComponentActivity() {
          * a parte.
          */
         internal var orologio: () -> Long = SystemClock::uptimeMillis
+
+        /** Come si apre Google Play sul telefono. Iniettabile: i test non hanno un telefono collegato. */
+        internal var apriIlNegozio: (Context, (Boolean) -> Unit) -> Unit = AppDelTelefono::apriIlNegozio
 
         fun intent(
             context: Context,
@@ -116,6 +120,7 @@ class MenuActivity : ComponentActivity() {
                 .putExtra(EXTRA_RIFIUTATI, input.rifiutati)
                 .putExtra(EXTRA_TEMPO_AVVIATO, input.tempoAvviato)
                 .putExtra(EXTRA_CHI_SERVE, input.chiServe)
+                .putExtra(EXTRA_APP_TELEFONO_MANCA, input.appTelefonoManca)
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -170,6 +175,7 @@ class MenuActivity : ComponentActivity() {
                 schermoAcceso = intent.getBooleanExtra(EXTRA_SCHERMO_ACCESO, false),
                 tempoAvviato = intent.getBooleanExtra(EXTRA_TEMPO_AVVIATO, false),
                 chiServe = intent.getStringExtra(EXTRA_CHI_SERVE).orEmpty(),
+                appTelefonoManca = intent.getBooleanExtra(EXTRA_APP_TELEFONO_MANCA, false),
             )
 
         aggiungiVoci(findViewById(R.id.menu_voci), MenuVoci.calcola(input))
@@ -240,6 +246,19 @@ class MenuActivity : ComponentActivity() {
         // sottotitolo, e un Toast sul tondo era proprio cio' che il design toglie.
         if (!voce.attiva) return
         when (voce.id) {
+            // Il menu resta aperto: il sottotitolo dice se continuare sul telefono o se non ha risposto.
+            IdVoce.APP_TELEFONO -> {
+                apriIlNegozio(this) { aperta ->
+                    if (!isDestroyed) {
+                        val esito = if (aperta) EsitoInvito.APERTA else EsitoInvito.NON_RIUSCITA
+                        righe.filter { it.voce.id == IdVoce.APP_TELEFONO }.forEach {
+                            it.voce = it.voce.copy(sottotitolo = SottotitoloVoce.AppDaInstallare(esito))
+                        }
+                        disegna()
+                    }
+                }
+            }
+
             IdVoce.SPORT -> {
                 chiudiConAzione(AZIONE_SPORT)
             }
@@ -398,6 +417,7 @@ class MenuActivity : ComponentActivity() {
     @DrawableRes
     private fun iconaDi(id: IdVoce): Int =
         when (id) {
+            IdVoce.APP_TELEFONO -> R.drawable.ic_install_mobile
             IdVoce.SPORT -> R.drawable.ic_sports
             IdVoce.PROSSIMA_PARTITA -> R.drawable.ic_groups
             IdVoce.REGOLA_40 -> R.drawable.ic_sports_tennis
@@ -420,6 +440,10 @@ class MenuActivity : ComponentActivity() {
         armata: Boolean,
     ): String =
         when (voce.id) {
+            IdVoce.APP_TELEFONO -> {
+                getString(R.string.wear_menu_phone_app)
+            }
+
             IdVoce.SPORT -> {
                 getString(R.string.wear_sport)
             }
@@ -484,6 +508,16 @@ internal fun SottotitoloVoce.testo(context: Context): String =
             context.getString(R.string.wear_menu_phone_needed)
         }
 
+        is SottotitoloVoce.AppDaInstallare -> {
+            context.getString(
+                when (esito) {
+                    EsitoInvito.DA_TOCCARE -> R.string.wear_menu_phone_app_install
+                    EsitoInvito.APERTA -> R.string.wear_menu_phone_app_opened
+                    EsitoInvito.NON_RIUSCITA -> R.string.wear_menu_phone_app_failed
+                },
+            )
+        }
+
         SottotitoloVoce.NienteDaSalvare -> {
             context.getString(R.string.wear_menu_nothing_to_save)
         }
@@ -501,7 +535,7 @@ internal fun SottotitoloVoce.testo(context: Context): String =
         }
 
         is SottotitoloVoce.ValoreBloccato -> {
-            "$valore · ${perche.testo(context)}"
+            "$valore\u00A0· ${perche.testo(context)}"
         }
 
         is SottotitoloVoce.Vibrazione -> {

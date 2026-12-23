@@ -2,6 +2,7 @@ package it.vantaggi.scoreboardessential.wear
 
 import android.app.Application
 import android.os.CountDownTimer
+import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -28,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Locale
 import kotlin.math.abs
 
 /**
@@ -214,6 +216,8 @@ class WearViewModel(
     private val orologio: () -> Long = System::currentTimeMillis,
     // Iniettabile per le ricevute del tocco: nei test e' un finto che registra i pattern.
     private val haptics: WearHaptics = HapticsDelPolso.di(application),
+    // Iniettabile: nei test la fine del conto a processore addormentato si fa suonare a mano.
+    private val sveglia: SvegliaDelPortiere = SvegliaDiSistema(application),
 ) : AndroidViewModel(application) {
     /**
      * Costruttore richiesto da [androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory],
@@ -231,8 +235,8 @@ class WearViewModel(
 
         /**
          * Quanto aspetta il polso lo stato che dice "preso", dopo che il messaggio e' stato
-         * consegnato. Oltre, il tocco e' NON CONFERMATO: dice questo e basta, senza rimetterlo in
-         * coda. Senza id idempotente (VALIDAZIONE L5) un secondo invio potrebbe contare due volte.
+         * consegnato. Oltre, il tocco va in coda con la sua sequenza ([mettiInCodaLeRicevute]): il
+         * telefono scarta quello che ha gia' contato, quindi un secondo invio non conta due volte.
          */
         internal const val SCADENZA_RICEVUTA_MS = 2_500L
 
@@ -240,17 +244,22 @@ class WearViewModel(
          * Quanto aspetta il polso una risposta all'arretrato. Oltre, il tentativo e' scaduto: lo
          * schermo si ridisegna e il blocco si puo' rimandare (con lo stesso id) alla prossima
          * occasione. Senza, un ack e un NACK persi lasciavano il quadrante fermo finche' il
-         * ViewModel non veniva distrutto (L5).
+         * ViewModel non veniva distrutto (L5). Corto apposta: un tentativo partito mentre il telefono era
+         * irraggiungibile teneva ferma la coda anche dopo il suo ritorno, e una risposta tardiva si
+         * riconosce comunque dall'id.
          */
-        internal const val TIMEOUT_BATCH_MS = 15_000L
+        internal const val TIMEOUT_BATCH_MS = 4_000L
 
         /**
          * Quanto puo' durare UN invio dentro il turno degli invii ([invii]). Un await del Data Layer che
          * non torna teneva il lock per sempre, e con lui tutti gli invii dopo (L5). Scaduto, l'invio vale
-         * come non consegnato e il tocco va in coda: se in realta' era partito, il telefono lo conta come
-         * tocco dal vivo e la coda lo rimanda, ma e' un rischio raro contro un polso che non segna piu'.
+         * come non consegnato e il tocco va in coda: se in realta' era partito, il telefono lo riconosce
+         * dalla sequenza e non lo conta due volte.
          */
         internal const val TIMEOUT_INVIO_MS = 8_000L
+
+        /** Il tetto per i tocchi e l'arretrato, che hanno una coda dietro: rimandarli presto non costa niente. */
+        internal const val TIMEOUT_INVIO_TOCCHI_MS = 4_000L
 
         /**
          * Quanto aspetta il polso, dopo l'ack di un blocco, lo stato del telefono che lo contiene prima di
@@ -288,6 +297,12 @@ class WearViewModel(
          * e' lo stesso gesto. Chi lo perde sceglie dal menu, con "Correggi chi serve".
          */
         internal const val DURATA_FINESTRA_SERVIZIO_MS = 8_000L
+
+        /** Entro quanto dalla fine del conto uno "zero e fermo" del telefono e' la scadenza e non un azzeramento. */
+        internal const val TOLLERANZA_SCADENZA_MS = 3_000L
+
+        /** Per quanto, a conto finito, lo "zero e fermo" del telefono e' ancora la notizia della stessa scadenza. */
+        internal const val ECO_DELLA_SCADENZA_MS = 10_000L
     }
 
     /**
@@ -323,6 +338,90 @@ class WearViewModel(
      */
     private var bloccoSenzaStato: PendingIntents.BatchInVolo? = null
 
+    /** Le sequenze in coda che il telefono potrebbe avere gia': consegnate, ma senza conferma. */
+    private val inDubbio = mutableSetOf<Long>()
+
+    /** L'ultimo blocco confermato aveva dentro qualcuno degli [inDubbio]. */
+    private var bloccoInDubbio = false
+
+    /** Il registro del telefono che il polso vedeva al primo dei tocchi [inDubbio]; null se non ne aveva uno dal vivo. */
+    private var registroDelDubbio: String? = null
+
+    /** Dai tocchi [inDubbio] il telefono ha mandato un registro che potrebbe gia' contenerli. */
+    private fun registroMossoDalDubbio(): Boolean = registroDelDubbio?.let { statoDalTelefono?.eventLog.orEmpty() != it } ?: statoVivoVisto
+
+    /**
+     * Le voci che il telefono ha preso (confermate, o in custodia ad app chiusa) e il cui stato non e' ancora
+     * arrivato. Finche' manca restano nel conto a schermo: senza, il punteggio tornava indietro fra l'ack e
+     * lo stato, e a collegamento diretto caduto possono passare minuti.
+     */
+    private var confermateSenzaStato = emptyList<PendingIntent>()
+
+    /** Quant'era lungo il registro del telefono prima delle [confermateSenzaStato], e di quale partita. */
+    private var registroPrimaDelleConfermate = 0
+    private var partitaDelleConfermate = ""
+
+    /** Da quando c'e' uno stato che non le contiene tutte: oltre un tetto vince lui. */
+    private var confermateJob: Job? = null
+
+    /** Quanto doveva essere lungo il registro prima del primo dei tocchi [inDubbio]; null se non si sa. */
+    private var lunghezzaAlDubbio: Int? = null
+
+    /**
+     * Quelle di [voci] che lo stato [stato] non contiene ancora, sapendo che prima di loro il registro era
+     * lungo [prima]: ogni punto lo allunga di uno, e arrivano in ordine. Uno stato in ritardo e' ancora
+     * lungo [prima] e non ne contiene nessuna. Con un annullamento in mezzo la lunghezza non dice quali: o
+     * il registro non si e' mosso, o si crede allo stato.
+     */
+    private fun mancanti(
+        voci: List<PendingIntent>,
+        prima: Int,
+        stato: WearScoreState?,
+    ): List<PendingIntent> {
+        val arrivate = (lunghezzaRegistro(stato) ?: 0) - prima
+        return when {
+            arrivate == 0 -> voci
+            arrivate < 0 || voci.any { it.kind != WearConstants.INTENT_POINT } -> emptyList()
+            else -> voci.drop(arrivate)
+        }
+    }
+
+    /** Il telefono ha preso [voci], che vengono dopo un registro lungo [prima]: restano nel conto finche' uno stato le porta. */
+    private fun tieniFinoAlloStato(
+        voci: List<PendingIntent>,
+        prima: Int,
+    ) {
+        if (confermateSenzaStato.isEmpty()) {
+            registroPrimaDelleConfermate = prima
+            partitaDelleConfermate = statoDalTelefono?.matchUuid.orEmpty()
+        }
+        val tutte = confermateSenzaStato + voci
+        confermateSenzaStato = if (mancanti(tutte, registroPrimaDelleConfermate, statoDalTelefono).isEmpty()) emptyList() else tutte
+    }
+
+    /**
+     * Uno stato dal vivo: se contiene tutte le [confermateSenzaStato], escono dal conto. Uno partito prima
+     * di loro e arrivato dopo la conferma non le contiene: toglierle anche li' faceva tornare indietro il
+     * punteggio per mezzo secondo. Se nessuno stato le porta entro un tetto, vale quello che dice il telefono.
+     */
+    private fun aggiornaConfermate(state: WearScoreState) {
+        if (confermateSenzaStato.isEmpty()) return
+        val altraPartita = partitaDelleConfermate.isNotEmpty() && state.matchUuid != partitaDelleConfermate
+        val ilSuoStato = bloccoSenzaStato != null && bloccoSenzaStato?.id == state.lastBatchId
+        if (altraPartita || ilSuoStato || mancanti(confermateSenzaStato, registroPrimaDelleConfermate, state).isEmpty()) {
+            confermateSenzaStato = emptyList()
+            confermateJob?.cancel()
+            return
+        }
+        if (confermateJob?.isActive == true) return
+        confermateJob =
+            viewModelScope.launch {
+                delay(ATTESA_STATO_DOPO_BLOCCO_MS)
+                confermateSenzaStato = emptyList()
+                if (!batchAttivo()) statoDalTelefono?.let { ridisegna(it) }
+            }
+    }
+
     /**
      * Un invio alla volta (L5, D5): intenzioni, chiusura, cambio sport e arretrato. Ogni invio prende
      * la sequenza al momento del gesto, ma parte in una coroutine sua: senza un turno, due tocchi
@@ -336,7 +435,8 @@ class WearViewModel(
     private suspend fun inviaMessaggio(
         path: String,
         payload: ByteArray,
-    ): Boolean = withTimeoutOrNull(TIMEOUT_INVIO_MS) { connectionManager.sendMessage(path, payload) } ?: false
+        tetto: Long = TIMEOUT_INVIO_MS,
+    ): Boolean = withTimeoutOrNull(tetto) { connectionManager.sendMessage(path, payload) } ?: false
 
     /** Un arretrato in volo che non e' scaduto: finche' c'e', non se ne spedisce un altro e lo schermo non si ridisegna. */
     private fun batchAttivo(): Boolean = batchInVolo != null && batchInVoloDal != null
@@ -362,10 +462,23 @@ class WearViewModel(
         val seq: Long,
         val side: Int,
         val kind: String,
-        /** Lunghezza del registro quando il tocco e' partito: quella con cui confrontare gli stati. */
-        var registroBase: Int,
+        /**
+         * Lunghezza del registro quando il tocco e' partito: quella con cui confrontare gli stati. Null se
+         * il telefono non aveva ancora parlato dal vivo: nessuno stato puo' dire che quel tocco c'e', e
+         * allo scadere va in coda come gli altri.
+         */
+        var registroBase: Int?,
         /** Quando e' suonato il tick di questo tocco, se e' suonato: la conferma non deve toccarlo. */
         val tickAlle: Long? = null,
+        /** Il registro stesso, null se il telefono non aveva ancora parlato dal vivo: vedi [registroDelDubbio]. */
+        val registroVisto: String?,
+        /** L'ora del tocco sull'orologio di sistema: se va in coda resta quella. */
+        val quando: Long,
+        /**
+         * Quanto sara' lungo il registro del telefono appena prima di questo tocco, contando quelli gia' dati
+         * e non ancora arrivati; null se il telefono non aveva ancora parlato dal vivo.
+         */
+        val registroAtteso: Int?,
         /** Il tocco era un gol di uno sport che attribuisce: alla conferma si offre CHI?. */
         val chiediMarcatore: Boolean = false,
     ) {
@@ -500,10 +613,17 @@ class WearViewModel(
         }
         refreshJob =
             viewModelScope.launch {
+                val eraCollegato = connectionState.value is ConnectionState.Connected
                 withTimeoutOrNull(TIMEOUT_RICHIESTA_MS) { connectionManager.refreshConnection() }
                 collegamentoNoto = true
                 verificaFinoA = 0L
                 ricalcolaFiducia()
+                // Una caduta piu' breve dell'intervallo fra due richieste non si vede: il tocco e' finito in
+                // coda ma lo stato e' rimasto Connected, e nessun passaggio a Connected faceva partire la
+                // coda. Il passaggio vero lo gestisce la schermata.
+                if (eraCollegato && connectionState.value is ConnectionState.Connected && _pendingCount.value > 0) {
+                    flushPending()
+                }
             }
     }
 
@@ -515,14 +635,19 @@ class WearViewModel(
      */
     val partitaInCorso: Boolean
         get() {
-            val cronometro = _cronometroPartito.value
-            return _scoreState.value?.let { !it.matchOver && (it.matchInProgress || cronometro) }
-                ?: (_pendingCount.value > 0 || cronometro)
+            // Anche il solo portiere che corre: senza il servizio il sistema puo' congelare l'app, e la
+            // vibrazione della fine non arriverebbe.
+            val tempo = _cronometroPartito.value || _keeperTimer.value is KeeperTimerState.Running
+            return _scoreState.value?.let { !it.matchOver && (it.matchInProgress || tempo) }
+                ?: (_pendingCount.value > 0 || tempo)
         }
 
-    /** Il controllo periodico della schermata accesa: a partita finita il collegamento non interessa. */
+    /**
+     * Il controllo periodico della schermata accesa: a partita finita il collegamento non interessa, a
+     * meno che ci siano punti da consegnare (una partita finita senza telefono e' tutta in coda).
+     */
     fun refreshConnectionSePartitaInCorso() {
-        if (partitaInCorso) refreshConnection()
+        if (partitaInCorso || _pendingCount.value > 0) refreshConnection()
     }
 
     /** Un messaggio che dura 2-3s sopra la riga di stato, poi la riga torna da sola. */
@@ -736,11 +861,15 @@ class WearViewModel(
     private var keeperCountDownTimer: CountDownTimer? = null
     private var keeperTimerDuration = 300000L // 5 minutes default
 
+    /** Quando finisce il conto che corre e quando e' finito l'ultimo, sul tempo che conta anche il sonno. */
+    private var fineDelContoAlle = 0L
+    private var contoFinitoAlle = 0L
+
     fun updateKeeperTimerDuration(millis: Long) {
         keeperTimerDuration = millis
         _keeperDurationSeconds.value = (millis / 1000).toInt()
-        // Update progress if not running to reflect new duration immediately
-        if (_keeperTimer.value is KeeperTimerState.Hidden || _keeperTimer.value is KeeperTimerState.Finished) {
+        // Solo da fermo: a conto scaduto l'anello resta vuoto, accanto a "K 0:00".
+        if (_keeperTimer.value is KeeperTimerState.Hidden) {
             _keeperProgress.value = (millis / 1000).toInt()
         }
     }
@@ -834,6 +963,19 @@ class WearViewModel(
         _finestraChi.value = null
     }
 
+    /**
+     * Chi puo' aver segnato per il [lato]: i giocatori di quella squadra, come sul telefono. La lista di
+     * tutti arriva senza squadre, e chi gioca da che parte lo dicono le rose ([coppie]). Con la rosa di
+     * quel lato vuota restano tutti tranne gli avversari.
+     */
+    fun marcatoriPer(lato: Int): List<PlayerData> {
+        val tutti = _allPlayers.value
+        val rose = _coppie.value ?: return tutti
+        val suoi = (if (lato == 1) rose.rosa1 else rose.rosa2).toSet()
+        val altri = (if (lato == 1) rose.rosa2 else rose.rosa1).toSet()
+        return tutti.filter { it.name in suoi }.ifEmpty { tutti.filter { it.name !in altri } }
+    }
+
     /** Replaces the cached roster pushed from the phone. */
     fun setAllPlayers(players: List<PlayerData>) {
         _allPlayers.value = players
@@ -885,6 +1027,9 @@ class WearViewModel(
             transitorio = null
         }
         statoDalTelefono = state
+        // La durata del portiere e' scritta accanto alla K anche da fermo: deve essere quella del telefono
+        // pure quando il suo messaggio e' andato perso o e' di prima che l'app si aprisse.
+        if (state.keeperSeconds > 0) updateKeeperTimerDuration(state.keeperSeconds * 1000L)
         if (dalVivo) {
             statoVivoVisto = true
             ultimoStatoVivoAlle = orologio()
@@ -905,8 +1050,7 @@ class WearViewModel(
         risolviBaseDopo(state, dalVivo)
         when {
             batchAttivo() -> Unit
-            pending.size > 0 && rebuildLocalState() -> Unit
-            else -> _scoreState.value = state
+            else -> ridisegna(state)
         }
         // Dopo il ridisegno e le ricevute: SERVE? si offre solo sullo stato del telefono a schermo.
         aggiornaOffertaServizio()
@@ -960,23 +1104,28 @@ class WearViewModel(
         // viaggiano separati, e uno stato in ritardo e' normale), allunga il registro delle voci del
         // blocco: non e' la conferma di un tocco dal vivo segnato nel frattempo. Le voci del blocco si
         // tolgono dalla distanza, una volta sola, e le ricevute aperte ripartono dal registro vero.
+        aggiornaConfermate(state)
         val delBlocco = bloccoSenzaStato?.takeIf { state.lastBatchId == it.id }?.quante ?: 0
         if (delBlocco > 0) bloccoSenzaStato = null
         val reale = lunghezzaRegistro(state)
-        val piuVecchia = ricevute.firstOrNull()
-        if (reale != null && piuVecchia != null && !batchAttivo()) {
+        // Il blocco portava tocchi che il telefono poteva avere gia': di quanto e' cresciuto il registro
+        // non si sa. Si riparte da questo stato senza chiudere niente: una ricevuta chiusa a torto e' un
+        // punto perso, una lasciata aperta va in coda, e il telefono la riconosce.
+        val crescitaIgnota = delBlocco > 0 && bloccoInDubbio
+        if (reale != null && crescitaIgnota) confrontabili().forEach { it.registroBase = reale }
+        val baseVecchia = confrontabili().firstOrNull()?.registroBase
+        if (reale != null && baseVecchia != null && !crescitaIgnota && !batchAttivo()) {
             val registro = reale - delBlocco
-            val distanza = abs(registro - piuVecchia.registroBase)
-            if (distanza == 0 && delBlocco > 0) ricevute.forEach { it.registroBase = reale }
+            val distanza = abs(registro - baseVecchia)
+            if (distanza == 0 && delBlocco > 0) confrontabili().forEach { it.registroBase = reale }
             if (distanza > 0) {
                 // Il registro e' CRESCIUTO: un gol ha allungato la lista. Se si e' accorciato e'
                 // stato un annullamento (del telefono, di solito) e non c'e' un gol da attribuire.
-                val cresciuto = registro > piuVecchia.registroBase
-                val chiuse = mutableListOf<Ricevuta>()
-                repeat(minOf(distanza, ricevute.size)) {
-                    chiuse += ricevute.removeFirst().also { it.scadenza?.cancel() }
-                }
-                ricevute.forEach { it.registroBase = reale }
+                val cresciuto = registro > baseVecchia
+                val chiuse = confrontabili().take(distanza)
+                chiuse.forEach { it.scadenza?.cancel() }
+                ricevute.removeAll(chiuse)
+                confrontabili().forEach { it.registroBase = reale }
                 val ultima = chiuse.last()
                 // Piu' di una insieme: suona l'ultima, la prima verrebbe tagliata subito.
                 suonaDopoIlTick(ultima.tickAlle, patternConferma(ultima))
@@ -996,6 +1145,9 @@ class WearViewModel(
             haptics.suona(HapticFeedbackManager.PATTERN_CONFIRM)
         }
     }
+
+    /** Le ricevute che uno stato puo' chiudere: quelle aperte sapendo quant'era lungo il registro. */
+    private fun confrontabili(): List<Ricevuta> = ricevute.filter { it.registroBase != null }
 
     /**
      * CHI? vale per il gol con cui e' nata: se lo stato del telefono ha un registro diverso (un
@@ -1050,26 +1202,51 @@ class WearViewModel(
     }
 
     /**
-     * Il messaggio del tocco e' consegnato: da qui si aspetta lo stato, per [SCADENZA_RICEVUTA_MS].
-     *
-     * La ricevuta e' nella coda gia' dal tocco, con la lunghezza del registro di ALLORA (vedi
-     * sendScoreIntent): lo stato che conferma puo' arrivare mentre sendMessage e' ancora in volo, e
-     * se la ricevuta nascesse solo alla consegna confronterebbe questo tocco con lo stato di un
-     * altro. Se quello stato l'ha gia' chiusa, non c'e' piu' niente da aspettare.
+     * Dal tocco si aspetta lo stato per [SCADENZA_RICEVUTA_MS]. Dal TOCCO e non dalla consegna: quando il
+     * collegamento diretto cade, sendMessage passa dalla rete e puo' restare appesa per secondi, e in quel
+     * tempo il polso stava zitto col punteggio fermo. Chi gioca ripeteva il tocco.
      */
     private fun avviaScadenza(ricevuta: Ricevuta) {
-        if (ricevuta !in ricevute) return
         ricevuta.scadenza =
             viewModelScope.launch {
                 delay(SCADENZA_RICEVUTA_MS)
-                if (ricevute.remove(ricevuta)) nonConfermato()
+                if (ricevuta in ricevute) mettiInCodaLeRicevute()
             }
     }
 
     /**
-     * Nessuno stato in tempo: un colpo lungo e la scritta. Il tocco NON si rimette in coda, e non
-     * si rimanda: potrebbe essere gia' stato contato, e senza id idempotente conterebbe due volte.
-     * La coda offline resta com'e'.
+     * Nessuno stato in tempo: il tocco puo' essersi perso (il telefono e' irraggiungibile, ma il Data Layer
+     * accetta il messaggio lo stesso attraverso la rete) o essere arrivato e aver tardato la conferma. Va in
+     * coda con la sua sequenza, e il telefono scarta quello che ha gia' contato.
+     *
+     * Vanno TUTTE le ricevute aperte, nell'ordine dei tocchi: con la coda non vuota i tocchi nuovi ci
+     * finiscono dietro, e uno piu' vecchio che scadesse dopo di loro arriverebbe fuori posto.
+     */
+    private fun mettiInCodaLeRicevute() {
+        val aperte = ricevute.toList()
+        ricevute.clear()
+        val base = improntaDelRegistroVisto()
+        val partita = statoDalTelefono?.matchUuid.orEmpty()
+        val accodate =
+            aperte.filter {
+                it.scadenza?.cancel()
+                pending.add(PendingIntent(it.kind, it.side, it.quando, it.seq), base, partita)
+            }
+        inDubbio += accodate.map { it.seq }
+        registroDelDubbio = aperte.first().registroVisto
+        lunghezzaAlDubbio = aperte.first().registroAtteso
+        _pendingCount.value = pending.size
+        if (accodate.size < aperte.size) nonConfermato()
+        if (accodate.isEmpty()) return
+        rebuildLocalState()
+        if (accodate.size == aperte.size) haptics.suona(WearPatterns.inCoda(accodate.last().side))
+        ricalcolaFiducia()
+        flushPending()
+    }
+
+    /**
+     * Un colpo lungo e la scritta: il cambio sport senza risposta, o un tocco che non si puo' nemmeno
+     * mettere in coda (e' piena).
      *
      * CHIUSURA... non si sostituisce: e' un'attesa piu' grossa, e per un tocco basta la vibrazione.
      */
@@ -1094,6 +1271,8 @@ class WearViewModel(
         if (ricevuta != null) {
             ricevute.remove(ricevuta)
             ricevuta.scadenza?.cancel()
+            // Il telefono ce l'ha ma non l'ha ancora contato: resta nel conto a schermo.
+            ricevuta.registroBase?.let { tieniFinoAlloStato(listOf(PendingIntent(ricevuta.kind, ricevuta.side, ricevuta.quando, seq)), it) }
             suonaDopoIlTick(
                 ricevuta.tickAlle,
                 if (ricevuta.kind == WearConstants.INTENT_POINT) WearPatterns.inCoda(ricevuta.side) else patternConferma(ricevuta),
@@ -1321,7 +1500,7 @@ class WearViewModel(
     private fun rebuildLocalState(): Boolean {
         // Solo la coda viva: i tocchi che il telefono ha rifiutato sono di un'altra partita e stanno
         // da parte, sommarli a quella del telefono mescolerebbe i due punteggi.
-        val base = statoDalTelefono ?: return false
+        val base = statoDalTelefono ?: statoMaiVisto()
         // Senza sport non si puo' calcolare niente: succede con un telefono che parla una bozza
         // precedente del v2. Si dice di no, e chi ha chiesto mostrera' l'ultimo dato vero invece
         // di uno schermo vuoto -- e' il caso che il test ha scoperto.
@@ -1332,15 +1511,7 @@ class WearViewModel(
         // regola del 40-40 viene dal telefono: con quella del registro un killer point o i vantaggi
         // chiudevano il game al primo 40-40.
         val rules = regoleDi(base)
-        val engine = MatchEngine(rules)
-        MatchLogCodec.decode(base.eventLog)?.let { engine.restoreLog(it) }
-        pending.all().forEach { intento ->
-            when (intento.kind) {
-                WearConstants.INTENT_UNDO -> engine.undo()
-                WearConstants.INTENT_CORRECTION -> engine.apply(ScoringEvent.Correction(side = intento.side))
-                else -> engine.apply(ScoringEvent.Point(side = intento.side))
-            }
-        }
+        val engine = motoreLocale(base)
         val display = rules.display(engine.state)
         _scoreState.value =
             base.copy(
@@ -1356,6 +1527,71 @@ class WearViewModel(
                 servingSlot = display.servingPlayerSlot ?: 0,
             )
         return true
+    }
+
+    /**
+     * I tocchi che aspettano ancora la conferma e che [base] non contiene: si vedono subito. Uno dato prima
+     * che il telefono parlasse non si puo' confrontare con uno stato vivo, che potrebbe contenerlo.
+     */
+    private fun appenaDati(base: WearScoreState): List<PendingIntent> {
+        val lunghezza = lunghezzaRegistro(base) ?: 0
+        val primo =
+            ricevute.indexOfFirst {
+                when {
+                    it.registroAtteso == null -> !statoVivoVisto
+                    it.kind == WearConstants.INTENT_UNDO -> lunghezza >= it.registroAtteso
+                    else -> lunghezza <= it.registroAtteso
+                }
+            }
+        return if (primo < 0) emptyList() else ricevute.drop(primo).map { PendingIntent(it.kind, it.side, it.quando, it.seq) }
+    }
+
+    /** Il motore col registro di [base] e, dietro, i tocchi del polso che [base] non contiene ancora. */
+    private fun motoreLocale(base: WearScoreState): MatchEngine {
+        val engine = MatchEngine(regoleDi(base))
+        MatchLogCodec.decode(base.eventLog)?.let { engine.restoreLog(it) }
+        // Un tocco in dubbio puo' essere gia' nel registro, se da allora si e' mosso: sommarlo lo mostrerebbe
+        // doppio. A dire com'e' andata e' la risposta all'arretrato, che parte subito.
+        val (dubbie, sicure) = pending.all().partition { it.seq in inDubbio }
+        val dubbieMancanti =
+            if (registroMossoDalDubbio()) lunghezzaAlDubbio?.let { mancanti(dubbie, it, base) }.orEmpty() else dubbie
+        val confermate = mancanti(confermateSenzaStato, registroPrimaDelleConfermate, base)
+        (confermate + dubbieMancanti + sicure + appenaDati(base)).forEach { intento ->
+            when (intento.kind) {
+                WearConstants.INTENT_UNDO -> engine.undo()
+                WearConstants.INTENT_CORRECTION -> engine.apply(ScoringEvent.Correction(side = intento.side))
+                else -> engine.apply(ScoringEvent.Point(side = intento.side))
+            }
+        }
+        return engine
+    }
+
+    /**
+     * Il punto di partenza di un orologio che non ha mai sentito il telefono (appena installato): il
+     * calcio, che e' cio' che il quadrante mostra gia'. Senza, i tocchi finivano in coda e il punteggio
+     * a schermo restava 0-0. Non diventa [statoDalTelefono]: la coda parte senza dichiarare uno sport e
+     * decide il telefono, come prima.
+     */
+    private fun statoMaiVisto(): WearScoreState {
+        val capacita = SportRegistry.byId(SportRegistry.FOOTBALL).capabilities
+        return WearScoreState(
+            side1Primary = "0",
+            side1Secondary = "",
+            side2Primary = "0",
+            side2Secondary = "",
+            periodLabel = "",
+            hasClock = capacita.clock != ClockMode.NONE,
+            hasAuxTimer = capacita.hasAuxCountdown,
+            attributesScorer = capacita.attributesScorer,
+            decrementIsUndo = capacita.decrementIsUndo,
+            sportId = SportRegistry.FOOTBALL,
+            sportLabel = "",
+            sportIds = emptyList(),
+            sportLabels = emptyList(),
+            matchInProgress = false,
+            matchOver = false,
+            eventLog = "",
+        )
     }
 
     /** Le regole della partita del telefono, come le usa lui: lo sport, la regola del 40-40, la coppia. */
@@ -1558,7 +1794,7 @@ class WearViewModel(
                     putString(
                         WearConstants.KEY_INTENT_BATCH,
                         daSpedire.joinToString(WearConstants.BATCH_SEPARATOR) {
-                            listOf(it.kind, it.side.toString(), it.atMillis.toString())
+                            listOfNotNull(it.kind, it.side, it.atMillis, it.seq.takeIf { seq -> seq > 0L })
                                 .joinToString(WearConstants.BATCH_FIELD_SEPARATOR)
                         },
                     )
@@ -1571,7 +1807,7 @@ class WearViewModel(
                     // sa, e il telefono applica con le regole di oggi.
                     sportDelCalcolo?.let { putString(WearConstants.KEY_SPORT_ID, it) }
                 }
-            if (!invii.withLock { inviaMessaggio(WearConstants.MSG_INTENT_BATCH, payload.toByteArray()) }) {
+            if (!invii.withLock { inviaMessaggio(WearConstants.MSG_INTENT_BATCH, payload.toByteArray(), TIMEOUT_INVIO_TOCCHI_MS) }) {
                 // Non e' partito: il tentativo e' scaduto subito, si riprova al prossimo collegamento
                 // con una sequenza nuova e lo stesso id.
                 scadeBatch(blocco)
@@ -1648,9 +1884,12 @@ class WearViewModel(
         ricalcolaFiducia()
     }
 
+    /** C'e' qualche tocco che lo stato del telefono non contiene ancora. */
+    private fun contoLocale(): Boolean = pending.size > 0 || confermateSenzaStato.isNotEmpty() || ricevute.isNotEmpty()
+
     /** Come [applyStateV2] disegna lo stato quando nessun arretrato e' in volo. */
     private fun ridisegna(state: WearScoreState) {
-        if (pending.size > 0 && rebuildLocalState()) return
+        if (contoLocale() && rebuildLocalState()) return
         _scoreState.value = state
     }
 
@@ -1672,6 +1911,17 @@ class WearViewModel(
         // Il suo stato non e' ancora arrivato: quando arrivera' non dovra' passare per la conferma di un
         // tocco dal vivo (D6, vedi chiudiRicevute).
         bloccoSenzaStato = blocco.takeIf { dopo == null && telefonoConId }
+        val voci = pending.all().take(blocco.quante)
+        bloccoInDubbio = voci.any { it.seq in inDubbio }
+        inDubbio.removeAll(voci.map { it.seq }.toSet())
+        // Dei tocchi in dubbio lo stato puo' essere arrivato prima della conferma, e senza l'id del blocco:
+        // a dire quali contiene e' il registro di prima del dubbio. Se non si sa, si crede allo stato.
+        val prima =
+            when {
+                !bloccoInDubbio || !registroMossoDalDubbio() -> lunghezzaRegistro(statoDalTelefono) ?: 0
+                else -> lunghezzaAlDubbio
+            }
+        if (dopo == null && telefonoConId && prima != null) tieniFinoAlloStato(voci, prima)
         when {
             dopo != null -> pending.confermaBatch(blocco.id, improntaDi(dopo), dopo.matchUuid)
             !telefonoConId -> pending.confermaBatch(blocco.id, pending.base, pending.partita)
@@ -1711,7 +1961,7 @@ class WearViewModel(
         if (if (batchId > 0L) batchId != inVolo.id else seq != seqUltimoBatch) return
         batchApplicato(inVolo, telefonoConId = batchId > 0L)
         // Coda vuota: l'autorita' torna al telefono, e a schermo va cio' che ha mandato per ultimo.
-        if (pending.size == 0 || !rebuildLocalState()) {
+        if (!contoLocale() || !rebuildLocalState()) {
             statoDalTelefono?.let { _scoreState.value = it }
         }
         // Le voci segnate mentre il blocco era in volo non hanno altro da aspettare: partono ora (D3).
@@ -1836,13 +2086,31 @@ class WearViewModel(
         val quando = System.currentTimeMillis()
         // Anche la ricevuta si apre ORA, prima di sendMessage, col registro di adesso: lo stato che
         // conferma puo' arrivare mentre sendMessage e' in volo, e allora deve trovarla (e trovare
-        // prima quelle dei tocchi precedenti, nell'ordine). Senza un v2 mai visto nessuno stato
-        // arrivera', e senza un registro leggibile non c'e' niente da confrontare: niente ricevuta.
-        val registroAlTocco = if (protocolV2Seen && statoVivoVisto) lunghezzaRegistro(statoDalTelefono) else null
+        // prima quelle dei tocchi precedenti, nell'ordine). Se il telefono non ha ancora parlato dal vivo
+        // la ricevuta c'e' lo stesso, senza un registro con cui confrontarla: prima non c'era, e un tocco
+        // perso spariva senza una parola. Un telefono che parla ma non manda un registro leggibile e' troppo
+        // vecchio anche per riconoscere un tocco rimandato: niente ricevuta, come prima.
+        val registroVisto = lunghezzaRegistro(statoDalTelefono)
+        val registro = statoDalTelefono?.eventLog.orEmpty().takeIf { statoVivoVisto }
+        // Un blocco confermato di cui non si e' ancora visto lo stato: il registro che si ha e' di prima.
+        val superato = confermateSenzaStato.isNotEmpty() && bloccoInDubbio
+        val registroAlTocco = registroVisto.takeIf { statoVivoVisto && !superato }
         val ricevuta =
-            registroAlTocco?.let { Ricevuta(seq, side, kind, it, tickAlle, chiediMarcatore).also(ricevute::addLast) }
+            if (statoVivoVisto && registroVisto == null) {
+                null
+            } else {
+                val atteso = statoDalTelefono?.takeIf { statoVivoVisto }?.let { motoreLocale(it).log.size }
+                Ricevuta(seq, side, kind, registroAlTocco, tickAlle, registro, quando, atteso, chiediMarcatore).also {
+                    ricevute.addLast(it)
+                    avviaScadenza(it)
+                }
+            }
         // Un tocco cambia il punteggio: SERVE? valeva per lo 0-0 di prima.
         chiudiOffertaServizio()
+        // Il punteggio cambia col dito, non con la risposta: col telefono irraggiungibile il quadrante restava
+        // fermo fino alla scadenza della ricevuta, e chi gioca ripeteva il tocco. La vibrazione della
+        // conferma resta quella che dice "il telefono ce l'ha".
+        if (ricevuta != null) rebuildLocalState()
         viewModelScope.launch {
             val payload =
                 DataMap().apply {
@@ -1861,21 +2129,21 @@ class WearViewModel(
                 // ordine rispetto a quello che il polso mostra.
                 val consegnato =
                     !(pending.size > 0 || batchAttivo()) &&
-                        inviaMessaggio(WearConstants.MSG_SCORE_INTENT, payload.toByteArray())
+                        inviaMessaggio(WearConstants.MSG_SCORE_INTENT, payload.toByteArray(), TIMEOUT_INVIO_TOCCHI_MS)
                 if (consegnato) {
                     // Consegnato non e' preso: niente vibrazione adesso. La conferma suona quando il
-                    // telefono rimanda lo stato, e se non lo rimanda lo dice NON CONFERMATO.
-                    ricevuta?.let { avviaScadenza(it) }
+                    // telefono rimanda lo stato, e se non lo rimanda il tocco va in coda (avviaScadenza).
                     return@withLock
                 }
-                // Non consegnato: la ricevuta si toglie senza suonare, vale la coda qui sotto.
-                ricevuta?.let { ricevute.remove(it) }
+                // Non consegnato: la ricevuta si toglie senza suonare, vale la coda qui sotto. Se non c'e'
+                // piu', il tocco e' gia' a posto: l'ha chiusa uno stato, o e' in coda con le altre.
+                if (ricevuta != null && !ricevute.remove(ricevuta)) return@withLock
                 // Non arrivato: si REGISTRA invece di sparire. Il gesto e' cieco -- sullo schermo non
                 // cambia niente -- quindi il polso deve comunque distinguere "preso dal telefono" da
                 // "tenuto da parte", e il conteggio in attesa lo dice a schermo.
                 // La base della coda e' il registro che il polso vede ORA, se la coda nasce con questo tocco.
                 val accodato =
-                    pending.add(PendingIntent(kind, side, quando), improntaDelRegistroVisto(), statoDalTelefono?.matchUuid.orEmpty())
+                    pending.add(PendingIntent(kind, side, quando, seq), improntaDelRegistroVisto(), statoDalTelefono?.matchUuid.orEmpty())
                 _pendingCount.value = pending.size
                 // Il gesto smette di essere cieco: il punteggio a schermo si aggiorna subito, calcolato
                 // qui, e sara' identico a quello che il telefono calcolera' ricevendo la coda.
@@ -1922,12 +2190,10 @@ class WearViewModel(
         isMatchTimerRunning = isRunning
 
         // Update display immediately
-        val minutes = matchTimeInSeconds / 60
-        val seconds = matchTimeInSeconds % 60
-        _matchTimer.value = String.format("%02d:%02d", minutes, seconds)
+        scriviCronometro()
 
         if (isRunning) {
-            startMatchTimerInternal()
+            startMatchTimerInternal(millis)
         } else {
             matchTimerJob?.cancel()
         }
@@ -1956,9 +2222,20 @@ class WearViewModel(
                 if (!durataNota && millis > 0) updateKeeperTimerDuration(millis)
             }
 
-            // Fermo a meta' conto: e' una pausa. Fermo alla durata piena equivale a non partito.
-            durataNota && millis in 1 until durationMillis -> {
+            // Fermo a meta' conto: e' una pausa, anche col residuo piu' lungo di una durata appena accorciata.
+            // Fermo alla durata piena equivale a non partito.
+            durataNota && millis > 0L && millis != durationMillis -> {
                 setKeeperTimerState(KeeperTimerState.Paused((millis / 1000).toInt()))
+            }
+
+            millis <= 0L && eLaScadenza() -> {
+                contoFinito()
+            }
+
+            // Una durata nuova a conto scaduto non e' un azzeramento (quello manda zero): il cambio e'
+            // ancora da fare, e il telefono resta su CAMBIO. Cosi' i due dicono la stessa cosa.
+            millis > 0L && _keeperTimer.value is KeeperTimerState.Finished -> {
+                if (!durataNota) updateKeeperTimerDuration(millis)
             }
 
             else -> {
@@ -1979,29 +2256,77 @@ class WearViewModel(
             }
         }
 
-        keeperCountDownTimer?.cancel()
+        fermaConto()
         haptics.annulla()
         _keeperTimer.value = newState
         // If the new state is Running, we need to start a countdown
         if (newState is KeeperTimerState.Running) {
-            val duration = newState.secondsRemaining * 1000L
-            _keeperProgress.value = newState.secondsRemaining
-            keeperCountDownTimer =
-                object : CountDownTimer(duration, 1000) {
-                    override fun onTick(millisUntilFinished: Long) {
-                        val seconds = (millisUntilFinished / 1000).toInt()
-                        _keeperTimer.value = KeeperTimerState.Running(seconds)
-                        _keeperProgress.value = seconds
-                    }
-
-                    override fun onFinish() {
-                        _keeperTimer.value = KeeperTimerState.Finished
-                        _keeperProgress.value = 0
-                        triggerStrongContinuousVibration()
-                    }
-                }.start()
+            avviaConto(newState.secondsRemaining * 1000L)
         } else if (newState is KeeperTimerState.Paused) {
             _keeperProgress.value = newState.secondsRemaining
+        }
+    }
+
+    /**
+     * Il conto che corre: a schermo lo batte un CountDownTimer, la fine la garantisce la sveglia di
+     * sistema anche a processore addormentato. Chi arriva prima chiude, l'altro non trova piu' niente.
+     */
+    private fun avviaConto(millis: Long) {
+        fermaConto()
+        fineDelContoAlle = SystemClock.elapsedRealtime() + millis
+        mostraResiduo(millis)
+        keeperCountDownTimer =
+            object : CountDownTimer(millis, 1000) {
+                override fun onTick(millisUntilFinished: Long) = mostraResiduo(millisUntilFinished)
+
+                override fun onFinish() = contoFinito()
+            }.start()
+        sveglia.punta(millis, ::contoFinito)
+    }
+
+    private fun mostraResiduo(millis: Long) {
+        val secondi = (millis / 1000).toInt()
+        _keeperTimer.value = KeeperTimerState.Running(secondi)
+        _keeperProgress.value = secondi
+    }
+
+    private fun fermaConto() {
+        keeperCountDownTimer?.cancel()
+        sveglia.annulla()
+    }
+
+    private fun contoFinito() {
+        if (_keeperTimer.value !is KeeperTimerState.Running) return
+        fermaConto()
+        contoFinitoAlle = SystemClock.elapsedRealtime()
+        _keeperTimer.value = KeeperTimerState.Finished
+        _keeperProgress.value = 0
+        triggerStrongContinuousVibration()
+    }
+
+    /**
+     * Il telefono manda lo stesso "zero e fermo" quando il conto SCADE e quando qualcuno lo azzera. Un
+     * conto che qui sta per finire (o e' appena finito) e' una scadenza: trattarla da azzeramento
+     * cancellava la vibrazione, e il polso non avvisava nessuno del cambio.
+     */
+    private fun eLaScadenza(): Boolean {
+        val adesso = SystemClock.elapsedRealtime()
+        return when (_keeperTimer.value) {
+            is KeeperTimerState.Running -> fineDelContoAlle - adesso <= TOLLERANZA_SCADENZA_MS
+            is KeeperTimerState.Finished -> adesso - contoFinitoAlle <= ECO_DELLA_SCADENZA_MS
+            else -> false
+        }
+    }
+
+    /**
+     * Rimette i due tempi sull'ora di adesso. A polso abbassato il processore dorme e i conti a schermo
+     * restano indietro: chi ridisegna (l'ambient ogni minuto, il risveglio) lo chiama prima di leggere.
+     */
+    fun aggiornaTempi() {
+        if (isMatchTimerRunning) mostraCronometro()
+        if (_keeperTimer.value is KeeperTimerState.Running) {
+            val residuo = fineDelContoAlle - SystemClock.elapsedRealtime()
+            if (residuo > 0L) mostraResiduo(residuo) else contoFinito()
         }
     }
 
@@ -2106,26 +2431,34 @@ class WearViewModel(
         }
     }
 
-    private fun startMatchTimerInternal() {
+    /** L'istante a cui il cronometro che corre segnava zero. */
+    private var inizioDelCronometro = 0L
+
+    private fun startMatchTimerInternal(daMillis: Long = matchTimeInSeconds * 1000) {
+        inizioDelCronometro = orologio() - daMillis
         matchTimerJob?.cancel()
         matchTimerJob =
             viewModelScope.launch {
-                val startTime = System.currentTimeMillis() - (matchTimeInSeconds * 1000)
                 while (isMatchTimerRunning) {
-                    val now = System.currentTimeMillis()
-                    val diff = now - startTime
-                    matchTimeInSeconds = diff / 1000
-
-                    val minutes = matchTimeInSeconds / 60
-                    val seconds = matchTimeInSeconds % 60
-                    _matchTimer.value = String.format("%02d:%02d", minutes, seconds)
-
+                    val diff = mostraCronometro()
                     // drift correction
-                    val nextSecond = (matchTimeInSeconds + 1) * 1000
-                    val delayMillis = nextSecond - diff
+                    val delayMillis = (matchTimeInSeconds + 1) * 1000 - diff
                     delay(if (delayMillis > 0) delayMillis else 100L)
                 }
             }
+    }
+
+    /** Porta il cronometro che corre all'ora di adesso; ritorna i millisecondi giocati. */
+    private fun mostraCronometro(): Long {
+        val diff = orologio() - inizioDelCronometro
+        matchTimeInSeconds = diff / 1000
+        scriviCronometro()
+        return diff
+    }
+
+    // Locale.ROOT: in una lingua con cifre sue "%02d" le userebbe, e il quadrante legge i minuti da qui.
+    private fun scriviCronometro() {
+        _matchTimer.value = String.format(Locale.ROOT, "%02d:%02d", matchTimeInSeconds / 60, matchTimeInSeconds % 60)
     }
 
     private fun pauseMatchTimerInternal() {
@@ -2155,25 +2488,7 @@ class WearViewModel(
     }
 
     private fun startKeeperTimer(fromMillis: Long = keeperTimerDuration) {
-        keeperCountDownTimer?.cancel()
-        val totalSeconds = (fromMillis / 1000).toInt()
-        _keeperTimer.value = KeeperTimerState.Running(totalSeconds)
-        _keeperProgress.value = totalSeconds
-
-        keeperCountDownTimer =
-            object : CountDownTimer(fromMillis, 1000) {
-                override fun onTick(millisUntilFinished: Long) {
-                    val seconds = (millisUntilFinished / 1000).toInt()
-                    _keeperTimer.value = KeeperTimerState.Running(seconds)
-                    _keeperProgress.value = seconds
-                }
-
-                override fun onFinish() {
-                    _keeperTimer.value = KeeperTimerState.Finished
-                    _keeperProgress.value = 0
-                    triggerStrongContinuousVibration()
-                }
-            }.start()
+        avviaConto(fromMillis)
 
         triggerShortVibration()
 
@@ -2195,7 +2510,7 @@ class WearViewModel(
     }
 
     fun resetKeeperTimer(fromRemote: Boolean = false) {
-        keeperCountDownTimer?.cancel()
+        fermaConto()
         haptics.annulla()
         _keeperTimer.value = KeeperTimerState.Hidden
         _keeperProgress.value = (keeperTimerDuration / 1000).toInt()
@@ -2221,7 +2536,7 @@ class WearViewModel(
 
     override fun onCleared() {
         matchTimerJob?.cancel()
-        keeperCountDownTimer?.cancel()
+        fermaConto()
         haptics.annulla()
         connectionManager.cleanup()
         super.onCleared()

@@ -1,6 +1,9 @@
 package it.vantaggi.scoreboardessential.wear
 
 import android.content.Context
+import android.media.AudioAttributes
+import android.os.Build
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.core.content.ContextCompat
@@ -69,7 +72,16 @@ class VibratoreWearHaptics(
     private val vibrator: Vibrator?,
 ) : WearHaptics {
     override fun suona(pattern: LongArray) {
-        vibrator?.vibrate(VibrationEffect.createWaveform(pattern, -1))
+        val effetto = VibrationEffect.createWaveform(pattern, -1)
+        // La fine del portiere arriva spesso a schermo spento: come sveglia il sistema non la scarta.
+        if (!pattern.contentEquals(HapticFeedbackManager.PATTERN_ALERT)) {
+            vibrator?.vibrate(effetto)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            vibrator?.vibrate(effetto, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator?.vibrate(effetto, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+        }
     }
 
     override fun annulla() {

@@ -807,3 +807,41 @@ Prove da fare su telefono con orologio (o emulatore Wear accoppiato), in quest'o
 9) Telefono: wake lock dopo la scadenza del portiere (dumpsys power), lingua con installazione da AAB e lingua nelle cinque Activity senza override, colonna dell'ora con il carattere al 200%, TalkBack sulla card, calcio in orizzontale sotto i 360dp.
 10) :wear portato a targetSdk 35: cambi di comportamento di Android 15 sull'orologio.
 Si possono chiudere senza dispositivo: L1, L2 (tranne la finestra di avvio), L3, L9, L11 e L12, con test JVM o Robolectric. Per la doppia insert e il doppio ViewModel serve un DAO finto che sospenda davvero.
+
+# Controllo dell'orologio - 23 dicembre 2026
+
+Moduli `:wear` e `:shared` e i messaggi dei tempi del telefono, riletti sul main `9437bca` prima della pubblicazione su Google Play (versione senza Padel Elite). I lotti L4-L8 di sopra risultano corretti anche sul codice di oggi. Trovati dalla lettura e riprodotti con un test, che senza la correzione e' rosso, salvo dove e' scritto altro.
+
+| Difetto | Correzione |
+|---|---|
+| [alta] A polso abbassato la fine del portiere vibrava al risveglio dopo: il conto viveva su un Handler, che si ferma col processore | `SvegliaDelPortiere`: una sola sveglia di sistema alla fine del conto |
+| [alta] Lo "zero e fermo" che il telefono manda alla scadenza azzerava il conto del polso: niente vibrazione, o vibrazione tagliata | vicino alla fine e' la scadenza, non un azzeramento (`eLaScadenza`) |
+| [alta] Un tocco perso in una caduta breve restava in coda: lo stato era ancora "collegato" e nessuno faceva partire la coda | il controllo periodico la fa partire |
+| [alta] Orologio mai collegato: i tocchi andavano in coda e lo schermo restava 0-0 | conta come calcio, lo sport predefinito; la coda non dichiara lo sport, decide il telefono come prima |
+| [alta] Telefono irraggiungibile e orologio ancora in rete (prove sugli emulatori): il Data Layer accetta il messaggio, il polso diceva "Non confermato" e il punto era perso | il tocco senza conferma va in coda con la sua sequenza, e il telefono salta quelli gia' presi (`SequenzeViste`, su disco) |
+| [alta] Collegamento diretto caduto: i tocchi arrivavano al telefono dalla rete, il polso restava fermo e zitto, e chi gioca ripeteva il tocco | la scadenza di 2,5 s corre dal tocco e non dalla risposta di `sendMessage`; il punteggio non torna indietro fra la conferma e lo stato |
+| [alta] App dell'orologio appena riaperta: un tocco perso prima del primo stato dal vivo spariva senza avviso | ha la sua scadenza anche lui, e va in coda |
+| [media] Partita finita senza telefono: il controllo del collegamento si fermava coi punti ancora in coda | continua finche' la coda e' vuota |
+| [media] Un avvio arrivato in ritardo faceva ripartire cronometro e portiere dal valore di allora, nei due versi | si toglie l'eta' del messaggio (`RitardoDelMessaggio`, dal `KEY_TIMESTAMP` che c'era gia': il protocollo non cambia) |
+| [media] I comandi dei tempi dal telefono non erano urgenti: il sistema puo' tenerli fermi fino a 30 minuti | urgenti, tranne il ripasso di ogni minuto |
+| [media] In ambient il cronometro restava indietro e l'ora di fine del portiere slittava | ricalcolati a ogni ridisegno e al risveglio |
+| [media] Alla riapertura il portiere non tornava, una chiusura vecchia poteva azzerare il cronometro e un conto messo in pausa dal polso ripartiva | vale l'ultimo comando dei due lati, la chiusura si legge prima dei tempi |
+| [media] Dopo un gol la lista CHI? proponeva anche gli avversari (prove sugli emulatori) | solo la rosa di quel lato (`marcatoriPer`); senza rose, tutti |
+| [media] Durata cambiata dal telefono a portiere scaduto: il polso si azzerava, il telefono restava su CAMBIO | il polso resta scaduto finche' non arriva un azzeramento |
+| [alta] Il telefono tornava in 2-4 s e la coda partiva dopo 36-46 s (prove sugli emulatori) | con punti in coda il collegamento si richiede ogni 3 s a schermo acceso e ogni minuto a polso abbassato; un tentativo senza risposta scade dopo 4 s e non 15 |
+| [media] Telefono irraggiungibile: tocco muto fino a 2,6 s | il punteggio cambia subito, la vibrazione resta la conferma |
+| [media] Uno stato partito prima dell'arretrato e arrivato dopo riportava indietro il punteggio per mezzo secondo | dalla lunghezza del registro si sa quali punti lo stato contiene; dopo 10 s vale comunque il telefono |
+| [bassa] Il permesso delle notifiche copriva il tabellone al primo punto | si chiede all'apertura, a partita ferma |
+| [bassa] Portiere in pausa e durata accorciata sotto il tempo rimasto: il polso si azzerava | resta in pausa col suo residuo |
+| [bassa] La cifra che esce passava sopra i pallini e le sigle di chi serve | ritaglio della fascia in `NumberRoll`, controllato a fotogrammi |
+| [bassa] Col solo portiere acceso l'app non risultava in uso e il sistema poteva congelarla | conta come partita in corso |
+| [bassa] In una lingua con cifre proprie il cronometro le usava, e i minuti si leggono da li' (dalla lettura, senza un test) | cifre fisse |
+| [bassa] La vibrazione della fine poteva essere scartata a schermo spento (dalla lettura, senza un test) | parte come sveglia |
+
+**Schermate guardate come immagini** (23 dicembre 2026, `TavoleDelPolsoTest`): corretti la capsula sopra i puntini del menu, le domande di chi serve tagliate, i cognomi spezzati e gli a capo strani. Elenco e verdetti in `DESIGN.md`, "Controllo delle schermate dell'orologio".
+
+**Requisiti di Google per Wear OS** (letti il 23 dicembre 2026): corretti swipe (WO-V3), barra di scorrimento (WO-V8) e nomi tagliati (WO-V1), vedi `DESIGN.md`. A posto alla lettura: fondo nero, bersagli da 48dp, partita in corso sul quadrante di sistema. Aggiunto l'invito a installare l'app del telefono quando manca. Da decidere: testi a 10sp (WO-V14).
+
+**Protocollo:** le voci dell'arretrato hanno un quarto campo, la sequenza del tocco. E' additivo (una voce senza si applica sempre, un telefono non aggiornato legge i primi tre), ma un orologio nuovo con un telefono vecchio puo' contare due volte un tocco confermato in ritardo: le due app vanno aggiornate insieme. **Limite:** un annullamento arrivato ma non confermato, seguito da un punto perso, fa rifiutare l'arretrato: il polso dice "n rifiutati", non lo perde in silenzio.
+
+**Da vedere su dispositivo:** la sveglia a polso abbassato per cinque minuti veri, una caduta breve del Bluetooth con un tocco in mezzo, avvio e pausa di cronometro e portiere dai due lati, un orologio appena installato senza telefono, swipe in partita e fuori, invito a installare con un telefono collegato senza l'app (la pagina di Google Play esiste solo dopo la pubblicazione).

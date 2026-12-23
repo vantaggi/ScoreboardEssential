@@ -22,13 +22,17 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.wear.ambient.AmbientLifecycleObserver
+import androidx.wear.widget.SwipeDismissFrameLayout
+import com.google.android.gms.wearable.DataItem
 import com.google.android.gms.wearable.DataMap
+import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Wearable
 import it.vantaggi.scoreboardessential.core.TeamInk
 import it.vantaggi.scoreboardessential.core.siglaDiChiServe
 import it.vantaggi.scoreboardessential.core.sigleDelleCoppie
 import it.vantaggi.scoreboardessential.shared.communication.ConnectionState
 import it.vantaggi.scoreboardessential.shared.communication.NodoLocale
+import it.vantaggi.scoreboardessential.shared.communication.PresenzaAppTelefono
 import it.vantaggi.scoreboardessential.shared.communication.WearConstants
 import it.vantaggi.scoreboardessential.wear.databinding.ActivityMainBinding
 import kotlinx.coroutines.delay
@@ -46,6 +50,9 @@ class MainActivity : ComponentActivity() {
         /** Ogni quanto si richiede il collegamento a partita in corso e schermo acceso. */
         internal const val INTERVALLO_VERIFICA_MS = 15_000L
 
+        /** Lo stesso controllo quando ci sono punti da consegnare. */
+        internal const val INTERVALLO_CON_LA_CODA_MS = 3_000L
+
         /**
          * Dopo il risveglio (onResume e uscita dall'ambient) i tocchi sui lati non contano: il primo
          * tocco serve quasi sempre a svegliare lo schermo, non a segnare.
@@ -61,6 +68,35 @@ class MainActivity : ComponentActivity() {
          * conto ripartito) si ricalcola.
          */
         internal const val TOLLERANZA_FINE_PORTIERE_MS = 2_000L
+
+        /**
+         * Prima il v2: da li' in poi il ViewModel scarta da solo il punteggio v1. Poi la chiusura della
+         * partita, che azzera i tempi: dopo il cronometro lo riporterebbe a 00:00. Il resto non ha ordine.
+         */
+        private val ORDINE_RILETTURA = listOf(WearConstants.PATH_STATE_V2, WearConstants.PATH_MATCH_STATE)
+
+        /** I tempi li comandano tutti e due i lati: qui vale l'ultimo comando, chiunque l'abbia dato. */
+        private val TEMPI = setOf(WearConstants.PATH_TIMER_STATE, WearConstants.PATH_KEEPER_TIMER)
+
+        /**
+         * I DataItem da rigiocare alla riapertura, in ordine. Quelli scritti dall'orologio stesso
+         * (match_state) non sono notizie, e rigiocarli puo' azzerare il cronometro (L6). Fanno eccezione
+         * i tempi: una pausa data dal polso e' piu' nuova dell'avvio scritto dal telefono, e rigiocare
+         * solo quello faceva ripartire un conto fermo.
+         */
+        internal fun daRigiocare(
+            items: List<DataItem>,
+            eLocale: (String?) -> Boolean,
+        ): List<DataItem> {
+            val (tempi, altri) = items.partition { it.uri.path in TEMPI }
+            val ultimi =
+                tempi.groupBy { it.uri.path }.values.mapNotNull { stessi ->
+                    stessi.maxByOrNull { DataMapItem.fromDataItem(it).dataMap.getLong(WearConstants.KEY_TIMESTAMP, 0L) }
+                }
+            return altri
+                .filter { !eLocale(it.uri.host) }
+                .sortedBy { ORDINE_RILETTURA.indexOf(it.uri.path).let { i -> if (i < 0) ORDINE_RILETTURA.size else i } } + ultimi
+        }
 
         private const val PREFS_PARTITA_IN_CORSO = "wear_partita_in_corso"
         private const val CHIAVE_PERMESSO_CHIESTO = "permesso_notifiche_chiesto"
@@ -268,6 +304,11 @@ class MainActivity : ComponentActivity() {
         MovimentoRidotto.applica(this, theme)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.root.addCallback(
+            object : SwipeDismissFrameLayout.Callback() {
+                override fun onDismissed(layout: SwipeDismissFrameLayout) = finish()
+            },
+        )
         rotolo1 = NumberRoll(binding.team1Score)
         rotolo2 = NumberRoll(binding.team2Score)
         // Sul quadrato l'anello del portiere segue la cornice invece di restare un cerchio (W3b).
@@ -350,6 +391,7 @@ class MainActivity : ComponentActivity() {
         // Al risveglio la riga di stato deve dire com'e' il collegamento ADESSO, non com'era
         // all'avvio.
         viewModel.refreshConnection()
+        aggiornaAppTelefono()
         sincronizzaPartitaInCorso()
     }
 
@@ -361,7 +403,12 @@ class MainActivity : ComponentActivity() {
      */
     private fun osservaPartitaInCorso() {
         lifecycleScope.launch {
-            combine(viewModel.scoreState, viewModel.pendingCount, viewModel.cronometroPartito) { _, _, _ -> viewModel.partitaInCorso }
+            combine(
+                viewModel.scoreState,
+                viewModel.pendingCount,
+                viewModel.cronometroPartito,
+                viewModel.keeperTimer,
+            ) { _, _, _, _ -> viewModel.partitaInCorso }
                 .distinctUntilChanged()
                 .collect { sincronizzaPartitaInCorso() }
         }
@@ -370,8 +417,12 @@ class MainActivity : ComponentActivity() {
     internal fun sincronizzaPartitaInCorso() {
         val attiva = viewModel.partitaInCorso
         val visibile = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-        if (attiva && visibile) chiediPermessoNotificheUnaVolta()
+        // A partita ferma, di solito alla prima apertura: chiesto al primo punto copriva il tabellone.
+        if (!attiva && visibile) chiediPermessoNotificheUnaVolta()
         PartitaInCorsoServizio.imposta(this, attiva, visibile)
+        // In partita uno strisciare per sbaglio non deve chiudere il tabellone (scelta di Cioti): si esce
+        // col tasto. Fuori partita lo swipe chiude, come in ogni app dell'orologio.
+        binding.root.isSwipeable = !attiva
         tieniLoSchermoAcceso(attiva && PreferenzeDelPolso(this).schermoAcceso)
     }
 
@@ -412,8 +463,7 @@ class MainActivity : ComponentActivity() {
      * rigiocare un DataItem vecchio riporterebbe il cronometro indietro all'ultimo valore scritto
      * dal telefono invece di lasciarlo correre.
      *
-     * Si tengono solo i DataItem del telefono: quelli scritti dall'orologio stesso (match_state)
-     * non sono notizie, e rigiocarli in ordine arbitrario puo' azzerare il cronometro (L6).
+     * Quali e in che ordine lo dice [daRigiocare].
      */
     private fun restoreStateFromDataItems() {
         if (stateRestored) return
@@ -429,14 +479,7 @@ class MainActivity : ComponentActivity() {
             .dataItems
             .addOnSuccessListener { buffer ->
                 try {
-                    buffer
-                        .filter { !NodoLocale.eLocale(it.uri.host) }
-                        // Prima il v2: da li' in poi il ViewModel scarta da solo il punteggio v1.
-                        .sortedBy { if (it.uri.path == WearConstants.PATH_STATE_V2) 0 else 1 }
-                        // Il countdown del portiere non porta con se' l'istante di partenza:
-                        // rigiocarlo farebbe ripartire da capo un conto alla rovescia gia' finito,
-                        // vibrazione compresa.
-                        .filter { it.uri.path != WearConstants.PATH_KEEPER_TIMER }
+                    daRigiocare(buffer.toList(), NodoLocale::eLocale)
                         // Rilettura, non un momento in cui il telefono ha parlato: l'ora dell'ultimo
                         // dato vivo non si tocca.
                         .forEach { WearDataLayerService.dispatchDataItem(this, it, dalVivo = false) }
@@ -509,6 +552,7 @@ class MainActivity : ComponentActivity() {
 
         // Lo stesso bersaglio vale tre cose: CHI? per 8s dopo un gol confermato, SERVE? per 8s a
         // inizio set, altrimenti il menu. Nessuno sport ha tutte e due le offerte.
+        binding.btnMenu.chiSiVede = listOf(binding.menuGlyph, binding.chiCapsule)
         binding.btnMenu.setOnClickListener {
             when {
                 viewModel.finestraChi.value != null -> apriMarcatore()
@@ -586,7 +630,7 @@ class MainActivity : ComponentActivity() {
                 ?: ContextCompat.getColor(this, if (finestra.lato == 1) R.color.team_side_1 else R.color.team_side_2)
         viewModel.chiudiFinestraChi()
         startActivity(
-            PlayerSelectionActivity.intent(this, finestra.lato, viewModel.allPlayers.value, colore, finestra.risultato),
+            PlayerSelectionActivity.intent(this, finestra.lato, viewModel.marcatoriPer(finestra.lato), colore, finestra.risultato),
         )
     }
 
@@ -641,8 +685,23 @@ class MainActivity : ComponentActivity() {
         if (!fine.attiva || !viewModel.chiudiPartita()) apriMenu()
     }
 
+    /**
+     * Se il telefono collegato non ha l'app. Si chiede a ogni ritorno in primo piano e a ogni cambio del
+     * collegamento, prima che il menu si apra: chiederlo all'apertura farebbe comparire la voce sotto il dito.
+     */
+    private var appTelefonoManca = false
+
+    /** Iniettabile: i test non hanno un Data Layer che risponda. */
+    internal var cercaAppTelefono: suspend () -> Boolean = {
+        AppDelTelefono.eSulNegozio(packageName) && PresenzaAppTelefono.manca(this)
+    }
+
+    private fun aggiornaAppTelefono() {
+        lifecycleScope.launch { appTelefonoManca = cercaAppTelefono() }
+    }
+
     /** I fatti su cui [MenuVoci] decide, letti adesso. */
-    private fun inputMenu(): InputMenu {
+    internal fun inputMenu(): InputMenu {
         val stato = viewModel.scoreState.value
         // Senza v2 il punteggio e' quello che il polso ha contato da solo.
         val risultato =
@@ -673,6 +732,7 @@ class MainActivity : ComponentActivity() {
             schermoAcceso = PreferenzeDelPolso(this).schermoAcceso,
             tempoAvviato = viewModel.tempoAvviato,
             chiServe = chiServeAdesso(stato),
+            appTelefonoManca = appTelefonoManca,
         )
     }
 
@@ -992,6 +1052,7 @@ class MainActivity : ComponentActivity() {
         } else if (eraAmbient) {
             // La guardia prima del ridisegno: uscendo dall'ambient niente rotolo.
             apriGuardia()
+            viewModel.aggiornaTempi()
             ripristinaDaAmbient()
             // Il ciclo dei 15s taceva in ambient: il collegamento si rilegge subito.
             viewModel.refreshConnection()
@@ -1001,9 +1062,15 @@ class MainActivity : ComponentActivity() {
     /** Il sistema aggiorna il quadrante ogni minuto: il tempo e lo spostamento anti burn-in. */
     internal fun aggiornaAmbient() {
         if (!ambient) return
+        // Fra un aggiornamento e l'altro il processore dorme: senza, i minuti restavano quelli di prima e
+        // l'ora di fine del portiere slittava in avanti a ogni giro.
+        viewModel.aggiornaTempi()
         renderContesto()
         ambientPortiere(viewModel.keeperTimer.value)
         spostaBurnIn()
+        // Il giro del collegamento in ambient tace per la batteria, ma con dei punti da consegnare una
+        // richiesta al minuto serve: senza, restavano fermi finche' non si rialzava il polso.
+        if (viewModel.pendingCount.value > 0) viewModel.refreshConnection()
     }
 
     /**
@@ -1067,6 +1134,7 @@ class MainActivity : ComponentActivity() {
     /** Fuori dall'ambient: caratteri, strisce e dettaglio tornano, il resto lo ridisegna lo stato. */
     private fun ripristinaDaAmbient() {
         finePortiere = null
+        centraIlTempo(null)
         binding.root.translationX = 0f
         binding.root.translationY = 0f
         listOf(binding.team1Score, binding.team2Score, binding.matchTimer, binding.keeperTimer).forEach { vista ->
@@ -1212,7 +1280,10 @@ class MainActivity : ComponentActivity() {
         mostraPortiere(auxAvailable)
         when (state) {
             is KeeperTimerState.Hidden -> {
-                binding.keeperTimer.setText(R.string.wear_keeper_idle)
+                // Fermo dice la durata che parte al tocco, "K 5:00" (scelta di Cioti, 23 dicembre 2026):
+                // la sola K lasciava vuoto il posto del conto e la fascia pendeva a sinistra.
+                val durata = viewModel.keeperDurationSeconds.value
+                binding.keeperTimer.text = getString(R.string.wear_keeper_running, durata / 60, durata % 60)
                 binding.keeperTimer.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
                 binding.keeperProgressBar.visibility = View.INVISIBLE
             }
@@ -1258,10 +1329,11 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Il conto del portiere a polso abbassato, nel posto di "K 4:12", senza anello e senza colore.
-     * Se corre scrive quando finisce, "K 21:47" (PR 9 della UI Constitution, bozza A): l'ambient
+     * Se corre scrive quando finisce, "K alle 21:47" (PR 9 della UI Constitution, bozza A): l'ambient
      * ridisegna circa una volta al minuto in un momento che non si sa, e un conto in minuti
      * invecchierebbe fra due aggiornamenti, l'ora di fine no. Fermo resta in minuti e grigio
-     * ([FaceText.portiereAmbient]), finito "K 0'"; la vibrazione della fine resta puntuale. Se il
+     * ([FaceText.portiereAmbient]), finito "CAMBIO" come sul telefono (scelte di Cioti, 23 dicembre 2026:
+     * con l'ora a 12 "K 5:31" si leggeva come il tempo che manca); la vibrazione della fine resta puntuale. Se il
      * portiere e' spento, non e' partito o lo sport non lo ha, non c'e' niente da dire.
      */
     private fun ambientPortiere(state: KeeperTimerState) {
@@ -1278,19 +1350,39 @@ class MainActivity : ComponentActivity() {
         if (secondi == null || !auxAvailable) {
             finePortiere = null
             vista.visibility = View.INVISIBLE
+            centraIlTempo(null)
             return
         }
+        if (state !is KeeperTimerState.Running) finePortiere = null
         val testo =
-            if (state is KeeperTimerState.Running) {
-                getString(R.string.wear_keeper_ends, oraDiFinePortiere(state.secondsRemaining))
-            } else {
-                finePortiere = null
-                FaceText.portiereAmbient(secondi)
+            when (state) {
+                is KeeperTimerState.Running -> getString(R.string.wear_keeper_ends, oraDiFinePortiere(state.secondsRemaining))
+                is KeeperTimerState.Finished -> getString(R.string.wear_keeper_change)
+                else -> FaceText.portiereAmbient(secondi)
             }
         if (vista.text.toString() != testo) vista.text = testo
         val fermo = state is KeeperTimerState.Paused
         vista.setTextColor(ContextCompat.getColor(this, if (fermo) R.color.text_ambient else R.color.text_on_watch))
         vista.visibility = View.VISIBLE
+        centraIlTempo(testo)
+    }
+
+    /**
+     * A polso abbassato minuti e portiere sono un gruppo solo al centro della fascia: "K alle 21:47" e'
+     * piu' lungo di "34'" e, fermo a destra del centro, sul tondo arrivava troppo vicino alla cornice.
+     * Con [portiere] nullo ognuno torna al suo posto.
+     */
+    private fun centraIlTempo(portiere: String?) {
+        val tempo = binding.matchTimer
+        val conto = binding.keeperTimer
+        val sposta =
+            if (portiere == null) {
+                0f
+            } else {
+                (tempo.paint.measureText(tempo.text.toString()) - conto.paint.measureText(portiere)) / 2f
+            }
+        tempo.translationX = sposta
+        conto.translationX = sposta
     }
 
     /**
@@ -1410,6 +1502,8 @@ class MainActivity : ComponentActivity() {
                     viewModel.keeperDurationSeconds.collect { secondi ->
                         binding.keeperProgressBar.max = secondi
                         binding.keeperProgressBar.progress = viewModel.keeperProgress.value
+                        // Da fermo la durata e' anche scritta accanto alla K.
+                        renderPortiere(viewModel.keeperTimer.value)
                     }
                 }
 
@@ -1425,6 +1519,7 @@ class MainActivity : ComponentActivity() {
                         if (state is it.vantaggi.scoreboardessential.shared.communication.ConnectionState.Connected) {
                             viewModel.flushPending(collegatoDiNuovo = true)
                         }
+                        aggiornaAppTelefono()
                     }
                 }
             }
@@ -1439,7 +1534,13 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) {
-                    delay(INTERVALLO_VERIFICA_MS)
+                    // Con dei punti da consegnare si guarda spesso: il ritorno del telefono non lo dice nessuno,
+                    // e la coda aspettava anche mezzo minuto.
+                    var atteso = 0L
+                    do {
+                        delay(INTERVALLO_CON_LA_CODA_MS)
+                        atteso += INTERVALLO_CON_LA_CODA_MS
+                    } while (atteso < INTERVALLO_VERIFICA_MS && viewModel.pendingCount.value == 0)
                     if (!ambient) viewModel.refreshConnectionSePartitaInCorso()
                 }
             }

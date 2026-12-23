@@ -2,6 +2,9 @@ package it.vantaggi.scoreboardessential.wear
 
 /** Le voci del menu partita, nell'ordine in cui compaiono. */
 enum class IdVoce {
+    /** Compare solo quando il telefono collegato non ha l'app: apre la pagina di Google Play sul telefono. */
+    APP_TELEFONO,
+
     /** Compare solo a partita ferma, quando il telefono propone la prossima partita della serata. */
     PROSSIMA_PARTITA,
     SPORT,
@@ -52,6 +55,11 @@ sealed class SottotitoloVoce {
 
     data object ServeIlTelefono : SottotitoloVoce()
 
+    /** L'invito a installare l'app sul telefono, e com'e' andato il tocco. */
+    data class AppDaInstallare(
+        val esito: EsitoInvito,
+    ) : SottotitoloVoce()
+
     /** Registro vuoto e cronometro a zero: il telefono non salverebbe niente, e la chiusura non avrebbe cosa confermare. */
     data object NienteDaSalvare : SottotitoloVoce()
 
@@ -86,6 +94,9 @@ sealed class SottotitoloVoce {
         val risultato: String,
     ) : SottotitoloVoce()
 }
+
+/** L'invito a installare l'app: da toccare, pagina aperta sul telefono, telefono non raggiunto. */
+enum class EsitoInvito { DA_TOCCARE, APERTA, NON_RIUSCITA }
 
 /** Una voce gia' decisa: [attiva] falso vuol dire che il tocco non fa niente e il sottotitolo dice perche'. */
 data class Voce(
@@ -127,6 +138,8 @@ data class InputMenu(
     val tempoAvviato: Boolean = false,
     /** Chi serve adesso, gia' scritto ("Serve ROS"); vuoto dove non c'e' servizio o a partita finita. */
     val chiServe: String = "",
+    /** Il telefono collegato non ha l'app (PresenzaAppTelefono in :shared). */
+    val appTelefonoManca: Boolean = false,
 )
 
 /**
@@ -139,6 +152,12 @@ data class InputMenu(
 object MenuVoci {
     fun calcola(input: InputMenu): List<Voce> =
         listOfNotNull(
+            // Prima di tutto: senza l'app sul telefono le altre voci restano spente, e questa dice il rimedio.
+            if (input.appTelefonoManca && !input.collegato) {
+                Voce(IdVoce.APP_TELEFONO, true, SottotitoloVoce.AppDaInstallare(EsitoInvito.DA_TOCCARE))
+            } else {
+                null
+            },
             // Prima delle altre: a partita ferma con una serata, la prossima partita e' la cosa da fare.
             // A partita cominciata non c'e': le coppie sono quelle del motore, e il telefono rifiuterebbe.
             if (input.prossima.isNotEmpty() && !input.partitaIniziata) voceProssima(input) else null,

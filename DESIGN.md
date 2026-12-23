@@ -1480,6 +1480,7 @@ La Constitution fissa il concetto, non il file (`Icons/README.md`: su Android Ma
 | Stesse coppie | `repeat` | `ic_repeat` | - |
 | Scambia i lati | `sync_alt` | `ic_sync_alt` | - |
 | Blocco, accedi di nuovo | `lock` | `ic_lock` | - |
+| Installa l'app sul telefono | `install_mobile` | - | `ic_install_mobile` |
 | Orologio collegato | `watch` | `ic_watch` | - |
 | Orologio scollegato | `watch_off` | `ic_watch_off` | - |
 | Invio a Padel Elite | `send` | `ic_send` | - |
@@ -3047,6 +3048,41 @@ Richiesta di Cioti dopo la prima partita dal vivo: il nome di chi batte compariv
 - **Conflitti.** (1) Lo slot dei pallini sul telefono diventa GONE a partita in corso, contro la regola degli slot fissi: succede solo quando il nome sono le sigle, che non cambia dopo il primo punto (le rose si bloccano), e cambia solo la posizione orizzontale del nome dentro la riga, non l'altezza; il + non si sposta. (2) Sul telefono `TestoCheSiStringe` misura il nome col peso 500: la sigla in 600 e' un poco piu' larga, a 360dp con carattere grande il nome puo' stringersi un passo prima.
 - **Pattern vietati (10-review).** Nessun valore scritto a mano (misura a zero, geometria a zero su sette forme), nessun testo nuovo a schermo, nessun movimento nuovo, il lime solo per chi batte.
 - **Non visto a schermo.** Catture Robolectric delle bozze; il codice finale e' provato da test JVM e Robolectric. Da guardare sul polso e sul telefono: le sigle con le rose vere della serata, il cambio a fine game, l'ambient.
+
+### Controllo dell'orologio prima della pubblicazione (23 dicembre 2026)
+
+Cioti ha chiesto un controllo completo prima di Google Play. Qui solo cio' che si vede; i difetti dei tempi e della consegna sono in `VALIDAZIONE.md`, "Controllo dell'orologio".
+
+- **Piano (UI Constitution).** *Gerarchia e layout:* invariati. *Componenti riusati:* le liste del polso (PR 4) e il quadrante. *Stati:* quadrante in partita e fuori partita, liste piu' lunghe dello schermo, nome lungo, conto del portiere finito a polso abbassato. *Movimento:* solo quello di sistema. *Accessibilita':* il nome del marcatore va su due righe invece di essere tagliato col carattere grande; la fine del portiere vibra come una sveglia. *Schermo stretto e 200%:* `GeometriaDelPolsoTest` a zero su sette forme.
+- **Swipe per chiudere.** Prima il quadrante non si chiudeva mai con lo swipe. Google lo vuole "da quasi tutte le schermate" (WO-V3), 08-wearable lo toglie solo dove si perde una partita, e la scelta di Cioti (domanda 3, "Orologio") parla di "durante la partita": ora in partita resta spento e si esce col tasto o da Fine partita, fuori partita lo swipe chiude. Lo fa `SwipeDismissFrameLayout` di androidx.wear, radice del layout, perche' l'attributo del tema non si cambia a schermata aperta.
+- **Scheda della transizione.** Nome: chiusura del quadrante. Avvio: swipe verso destra. Da: quadrante senza partita. A: quadrante dell'orologio. Elemento che resta: nessuno. Relazione: la schermata segue il dito. Proprieta': posizione e opacita', del componente di sistema. Interruzione: si lascia prima della meta' e torna. Movimento ridotto: come il sistema. Scopo: uscire come da ogni altra app.
+- **Barra di scorrimento.** Menu, scelta dello sport, marcatore e prossima partita la mostrano mentre si scorre (WO-V8).
+- **Invito a installare l'app del telefono (scelta di Cioti, 23 dicembre 2026).** Se il telefono collegato non ha l'app, la prima voce del menu e' "App sul telefono", "Installa da Google Play": il tocco apre la pagina del negozio sul telefono. Sta prima delle altre perche' senza l'app quelle restano spente. *Componenti riusati:* la riga del menu; icona nuova `install_mobile` (tabella G-3). *Stati:* da toccare, "Continua sul telefono", "Telefono non raggiunto"; assente se l'app c'e', se si e' collegati o se nessun telefono e' collegato (non si puo' sapere). *Accessibilita':* il cambio del sottotitolo si annuncia. *Movimento:* nessuno.
+- **Testi a 10 o 12 (chiuso, 23 dicembre 2026).** Vedi il controllo delle schermate qui sotto.
+- **Pattern vietati (10-review).** Nessun valore scritto a mano, nessun colore nuovo, nessuna animazione propria; i testi nuovi stanno nelle risorse, in inglese e in italiano.
+- **Non visto a schermo.** L'invito, lo swipe, la barra di scorrimento e il nome su due righe sono provati solo da test e build: da guardare sugli emulatori accoppiati.
+
+### Controllo delle schermate dell'orologio (23 dicembre 2026)
+
+Cioti ha chiesto di guardare tutte le schermate come immagini. `TavoleDelPolsoTest` (solo con `TAVOLE=1`) e `scripts/tavole-polso.py` disegnano quadrante, menu, scelte, marcatore e prossima partita su tondo 192 e 227 e quadrato 180, in italiano e in inglese, a carattere normale e a 1,24, con nomi lunghi e in ambient. La versione di Google Play spegne la Serata sul telefono: al polso sparisce la voce della prossima partita e non resta nessun buco.
+
+- **Piano (UI Constitution).** *Gerarchia:* invariata. *Layout:* la capsula CHI?/SERVE? sale di 3dp, il titolo di una lista puo' andare a capo. *Componenti riusati:* `TitoloIntero`, la capsula, le righe delle liste. *Stati:* offerta di CHI? e SERVE?, le tre domande di chi serve, nomi lunghi, voci spente col motivo. *Movimento:* nessuno. *Accessibilita':* nessun testo tagliato col carattere grande (WO-V1). *Schermo stretto e 200%:* sette forme in `GeometriaDelPolsoTest`, 192, 227 e 180 in `TitoliIntegriTest`; al polso il carattere arriva a 1,24.
+- **Difetti corretti.**
+  - La capsula copriva i puntini del menu, e col carattere grande la parola toccava il bordo: ora e' in 147-167 e la parola e' a 13dp fissi.
+  - "Chi sta servendo adesso?" e "Chi serve per primo in ROS/BIA?" perdevano la fine: vanno a capo dentro il cerchio (`lista_titolo_rientro`).
+  - Un cognome lungo si spezzava ("Wojciechowsk / i"): si stringe fino a 14dp.
+  - A capo strani: "3 / punti", "Google / Play" e il puntino a inizio riga sono legati con uno spazio che non va a capo. L'avviso della prossima partita non tocca piu' il bordo.
+- **Testi a 10 o 12 (WO-V14).** *Difensore:* 10 e' solo una rete di sicurezza, il testo che serve e' gia' a 12. *Attaccante:* una frase nuova o piu' lunga scenderebbe senza che nessuno se ne accorga. *Verdetto:* le misure restano, e `GeometriaDelPolsoTest` diventa rosso se una frase della riga di stato scende sotto i 12dp: oggi nessuna ci arriva. Le sigle da quattro lettere restano a 10dp sul tondo piccolo: capitano solo con cognomi che cominciano uguale, a 12 escono dalla colonna, e i nomi interi sono nel menu.
+- **Capsula e puntini.** *Difensore:* spegnere i puntini, che mentre c'e' la capsula il tocco non apre il menu. *Attaccante:* la W2a scelta da Cioti li tiene. *Verdetto:* restano, e la capsula si sposta.
+- **Tocco senza conferma (23 dicembre 2026, supera il punto 7 del piano a passi).** Dopo 2,5 secondi dal tocco non dice piu' "Non confermato": va in coda, il punteggio si aggiorna, la riga dice "Invio" e poi "n non consegnati", la vibrazione e' quella del tocco in coda. "Non confermato" resta solo a coda piena. Nessuna parola nuova.
+- **Il punteggio cambia col dito (23 dicembre 2026, supera "il quadrante cambia con lo stato del telefono").** Col telefono irraggiungibile il tocco restava muto fino a 2,6 secondi. Ora il numero cambia nell'istante del tocco, calcolato al polso con lo stesso motore; la vibrazione di lato resta la conferma del telefono. *Difensore:* chi gioca guarda il numero, e un numero fermo fa ripetere il tocco. *Attaccante:* se il telefono rifiuta, il numero torna indietro. *Verdetto:* succede solo se dal telefono cambia la partita, e la riga lo dice; il punto senza conferma va comunque in coda dopo 2,5 secondi. Un tocco, un rotolo solo.
+- **Portiere fermo (scelta di Cioti, 23 dicembre 2026).** La sola K lasciava vuoto il posto del conto, e cronometro e K pendevano a sinistra. Ora da fermo si legge "K 5:00", la durata che parte al tocco, in `text_secondary`: la fascia e' centrata e niente si sposta quando il conto parte. La durata segue quella del telefono anche dallo stato, non solo dal messaggio del portiere. In ambient, a portiere fermo, resta vuoto.
+- **Animazioni a fotogrammi (23 dicembre 2026).** `RotoloAFotogrammiTest` e `PressioneAFotogrammiTest` guardano il tempo vero, un'immagine ogni 10ms, su tondo 192 e 227, quadrato 180 e carattere grande. *Rotolo:* la cifra che esce passava sopra i pallini e le sigle di chi serve; ora scorre dietro il bordo della sua fascia. Tempi, corsa e regola dell'interruzione restano quelli della PR 3. *Pressione:* il bersaglio del menu usava l'increspatura di sistema, l'unica rimasta; ora i puntini e la capsula hanno la pressione condivisa (`BersaglioDelMenu`). Le pagine usano la transizione di sistema (08-wearable).
+- **Portiere a polso abbassato (scelta di Cioti, 23 dicembre 2026, supera le scritte della PR 9).** "K 5:31" con l'ora a 12 si leggeva come il tempo che manca: ora "K alle 5:31" (`wear_keeper_ends`), e a conto finito "CAMBIO" come sul telefono (`wear_keeper_change`). *Layout:* minuti e portiere sono un gruppo centrato, perche' la scritta piu' lunga ferma a destra del centro stava a 3dp dalla cornice (ne servono 8).
+- **Marcatore e cambio.** La lista CHI? propone solo la squadra che ha segnato, come il telefono. Una durata nuova a portiere scaduto non toglie il cambio da fare, e l'anello resta vuoto.
+- **Debiti.** Nella prossima partita (solo con la Serata) una coppia intera si stringe come un blocco solo vicino al bordo.
+- **Pattern vietati (10-review).** Nessun valore scritto a mano nei layout, nessun colore o movimento nuovo, nessuna parola nuova.
+- **Non visto a schermo.** Le immagini vengono da Robolectric: il disegno e' quello dell'app, ma carattere di sistema, cornice e ambient veri vanno guardati su emulatore o al polso.
 
 ### Controllo del telefono prima di Google Play (23 dicembre 2026)
 

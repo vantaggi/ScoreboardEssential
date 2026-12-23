@@ -55,6 +55,25 @@ class MenuActivityTest {
     @After
     fun ripristina() {
         MenuActivity.orologio = SystemClock::uptimeMillis
+        MenuActivity.apriIlNegozio = AppDelTelefono::apriIlNegozio
+    }
+
+    @Test
+    fun `l'invito apre Google Play sul telefono e dice com'e' andata senza chiudere il menu`() {
+        var rispondi: ((Boolean) -> Unit)? = null
+        MenuActivity.apriIlNegozio = { _, esito -> rispondi = esito }
+        val activity = apri(base.copy(collegato = false, appTelefonoManca = true))
+        val invito = card(activity, 0)
+        assertEquals(activity.getString(R.string.wear_menu_phone_app_install), sottotitolo(invito).text.toString())
+
+        invito.performClick()
+        rispondi!!(false)
+        assertEquals(activity.getString(R.string.wear_menu_phone_app_failed), sottotitolo(invito).text.toString())
+
+        invito.performClick()
+        rispondi!!(true)
+        assertEquals(activity.getString(R.string.wear_menu_phone_app_opened), sottotitolo(invito).text.toString())
+        assertFalse(activity.isFinishing)
     }
 
     private fun apri(input: InputMenu = base): MenuActivity {
@@ -324,9 +343,9 @@ class MenuActivityTest {
 
     @Test
     fun `le due lingue sono davvero due e il design dice questo in italiano`() {
-        assertEquals("Prima consegna 2 punti", SottotitoloVoce.PrimaConsegna(2).testo(contesto("it")))
-        assertEquals("Prima consegna 1 punto", SottotitoloVoce.PrimaConsegna(1).testo(contesto("it")))
-        assertEquals("Deliver 2 points first", SottotitoloVoce.PrimaConsegna(2).testo(contesto("en")))
+        assertEquals("Prima consegna 2\u00A0punti", SottotitoloVoce.PrimaConsegna(2).testo(contesto("it")))
+        assertEquals("Prima consegna 1\u00A0punto", SottotitoloVoce.PrimaConsegna(1).testo(contesto("it")))
+        assertEquals("Deliver 2\u00A0points first", SottotitoloVoce.PrimaConsegna(2).testo(contesto("en")))
         assertEquals("Serve il telefono", SottotitoloVoce.ServeIlTelefono.testo(contesto("it")))
         assertEquals("Niente da salvare", SottotitoloVoce.NienteDaSalvare.testo(contesto("it")))
         assertEquals("Nothing to save", SottotitoloVoce.NienteDaSalvare.testo(contesto("en")))

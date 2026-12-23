@@ -113,13 +113,16 @@ class SceltaDelServizioActivity : ComponentActivity() {
         scorrimento.requestFocus()
     }
 
-    /** La domanda di adesso: il titolo e le sue righe, con la lista riportata in cima. */
+    /**
+     * La domanda di adesso: il titolo e le sue righe, con la lista riportata in cima. Dopo la barra di
+     * "ROS/BIA" c'e' un segno invisibile (word joiner): il titolo va a capo, ma non a meta' della coppia.
+     */
     private fun mostra() {
         val titolo = findViewById<TextView>(R.id.sport_title)
         titolo.text =
             when (val d = passi.domanda) {
                 DomandaDelServizio.Coppie -> getString(R.string.wear_serve_title)
-                is DomandaDelServizio.Primo -> getString(R.string.wear_serve_first, nomeDellaCoppia(d.lato))
+                is DomandaDelServizio.Primo -> getString(R.string.wear_serve_first, nomeDellaCoppia(d.lato).replace("/", "/\u2060"))
                 DomandaDelServizio.Correzione -> getString(R.string.wear_serve_correct_title)
             }
         val colonna = findViewById<LinearLayout>(R.id.sport_voci)

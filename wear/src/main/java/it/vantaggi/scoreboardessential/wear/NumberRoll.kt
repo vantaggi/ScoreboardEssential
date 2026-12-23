@@ -4,11 +4,13 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
+import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AnimationUtils
 import android.widget.TextView
 import androidx.constraintlayout.widget.ConstraintLayout
+import kotlin.math.roundToInt
 
 /**
  * NumberRoll della UI Constitution (components/NumberRoll) sulle cifre del quadrante: il valore che
@@ -21,7 +23,8 @@ import androidx.constraintlayout.widget.ConstraintLayout
  * Transition name: Value step (orologio)
  * Trigger: il punteggio di un lato cambia di un passo mentre lo schermo e' acceso e guardato
  * Persistent element: la scatola della cifra (larghezza fissa dalle colonne del quadrante)
- * Animated properties: translationY e alpha, niente layout
+ * Animated properties: translationY e alpha, niente layout; la cifra scorre dietro il bordo della sua
+ *   fascia ([finestra]) e non passa sopra i pallini o le sigle di chi serve
  * Duration or spring token: duration_instant con ease_exit (uscita), poi duration_fast con ease_enter
  *   (entrata); nessuna molla: non c'e' posizione da far assestare
  * Exit behavior: la vecchia sparisce del tutto prima che compaia la nuova
@@ -90,12 +93,16 @@ internal class NumberRoll(
         val entrataMs = risorse.getInteger(R.integer.duration_fast).toLong()
         // Salendo la cifra vecchia va verso l'alto (y negativo) e la nuova parte dal basso.
         val verso = if (direzione > 0) -1f else 1f
+        val alto = finestra(genitore)
         cifra.translationY = -verso * corsaInPixel
         cifra.alpha = 0f
+        ritaglia(cifra, alto, cifra.translationY)
         val uscita =
             AnimatorSet().apply {
                 playTogether(
-                    ObjectAnimator.ofFloat(uscente, View.TRANSLATION_Y, 0f, verso * corsaInPixel),
+                    ObjectAnimator.ofFloat(uscente, View.TRANSLATION_Y, 0f, verso * corsaInPixel).apply {
+                        addUpdateListener { ritaglia(uscente, alto, it.animatedValue as Float) }
+                    },
                     ObjectAnimator.ofFloat(uscente, View.ALPHA, 1f, 0f),
                 )
                 duration = uscitaMs
@@ -104,7 +111,9 @@ internal class NumberRoll(
         val entrata =
             AnimatorSet().apply {
                 playTogether(
-                    ObjectAnimator.ofFloat(cifra, View.TRANSLATION_Y, -verso * corsaInPixel, 0f),
+                    ObjectAnimator.ofFloat(cifra, View.TRANSLATION_Y, -verso * corsaInPixel, 0f).apply {
+                        addUpdateListener { ritaglia(cifra, alto, it.animatedValue as Float) }
+                    },
                     ObjectAnimator.ofFloat(cifra, View.ALPHA, 0f, 1f),
                 )
                 duration = entrataMs
@@ -138,6 +147,34 @@ internal class NumberRoll(
         fantasma = null
         cifra.translationY = 0f
         cifra.alpha = 1f
+        cifra.clipBounds = null
+    }
+
+    /**
+     * Il bordo alto della fascia delle cifre, nella colonna: sotto i pallini del servizio o sotto la base
+     * delle sigle, se si vedono. Senza, la cifra che esce passava sopra di loro e li sporcava.
+     */
+    private fun finestra(colonna: ViewGroup): Int =
+        (0 until colonna.childCount)
+            .map { colonna.getChildAt(it) }
+            .filter { it !== cifra && it !== fantasma && it.visibility == View.VISIBLE }
+            .maxOfOrNull { if (it is TextView) fondoDelTesto(it) else it.bottom } ?: 0
+
+    /** Fin dove scende l'inchiostro di una riga: le lettere tonde passano di poco la linea di base. */
+    private fun fondoDelTesto(vista: TextView): Int {
+        val inchiostro = Rect()
+        vista.paint.getTextBounds(vista.text.toString(), 0, vista.text.length, inchiostro)
+        return vista.top + vista.baseline + inchiostro.bottom
+    }
+
+    /** Il ritaglio si muove con la vista: per tenerlo fermo sullo schermo si toglie la traslazione. */
+    private fun ritaglia(
+        vista: View,
+        alto: Int,
+        traslazione: Float,
+    ) {
+        val sopra = (alto - cifra.top - traslazione).roundToInt()
+        vista.clipBounds = Rect(0, sopra, cifra.width, maxOf(sopra, 2 * cifra.height))
     }
 
     /**

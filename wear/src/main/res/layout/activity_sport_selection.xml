@@ -12,7 +12,7 @@
     android:layout_height="match_parent"
     android:focusable="true"
     android:focusableInTouchMode="true"
-    android:scrollbars="none">
+    android:scrollbars="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -22,7 +22,8 @@
         android:paddingTop="@dimen/lista_margine_alto"
         android:paddingBottom="@dimen/lista_margine_basso">
 
-        <!-- Il titolo e' una riga a 14sp: lascia lo spazio alle voci, che sono la cosa da leggere. -->
+        <!-- Il titolo e' a 14sp: lascia lo spazio alle voci. Una domanda lunga ("Chi sta servendo
+             adesso?") va a capo: su una riga sola perdeva la fine. -->
         <TextView
             android:id="@+id/sport_title"
             android:layout_width="match_parent"
@@ -32,7 +33,7 @@
             android:text="@string/wear_sport_title"
             android:textColor="@color/text_primary"
             android:textAppearance="@style/TextAppearance.Lista.Titolo"
-            android:maxLines="1"
+            android:paddingHorizontal="@dimen/lista_titolo_rientro"
             android:gravity="center" />
 
         <LinearLayout
