@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "it.vantaggi.scoreboardessential"
+        applicationId rootProject.ext.idApp
         minSdk 30
         // Play: dal 31 agosto 2026 gli aggiornamenti Wear OS devono puntare almeno ad API 35
         // (l'esenzione Wear vale solo per il salto ad API 36 richiesto al telefono).
@@ -80,6 +80,30 @@ android {
     compileOptions {
         targetCompatibility JavaVersion.VERSION_17
         sourceCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Come controllaPlay del telefono: l'orologio esce solo con l'id di Google Play e senza internet. Con un id
+// diverso dal telefono le due app non si parlerebbero, e se ne accorgerebbe solo chi le installa.
+if (project.hasProperty("play")) {
+    androidComponents {
+        onVariants(selector().withBuildType("release")) { variant ->
+            def manifestUnito = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST.INSTANCE)
+            def controllo = tasks.register("controllaPlay") {
+                inputs.file(manifestUnito)
+                doLast {
+                    def testo = manifestUnito.get().asFile.text
+                    if (!testo.contains('package="it.vantaggi.tabellone"')) {
+                        throw new GradleException("Il pacchetto dell'orologio non ha l'id di Google Play, it.vantaggi.tabellone")
+                    }
+                    if (testo.contains('"android.permission.INTERNET"')) {
+                        throw new GradleException("Il pacchetto dell'orologio per Google Play chiede internet")
+                    }
+                    println "controllaPlay: id di Google Play e nessun accesso a internet nell'orologio"
+                }
+            }
+            tasks.matching { it.name in ["assembleRelease", "bundleRelease"] }.configureEach { dependsOn(controllo) }
+        }
     }
 }
 

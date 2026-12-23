@@ -25,7 +25,7 @@ I nomi delle schermate vanno controllati sul posto: la console da qui non e' sta
 | 10 | Configurazione avanzata, Fattori di forma | Aggiunge Wear OS | Accetta le condizioni, se richieste |
 | 11 | Release del telefono e release "solo Wear OS" | Note di rilascio | Accetta la firma di Google Play e **carica i due file `.aab`** |
 | 12 | Servizi in primo piano (sezione 4), di solito dopo il caricamento | Incolla testi e link | Gira il video e lo mette su YouTube, poi invia la dichiarazione |
-| 13 | Test chiuso, se l'account lo richiede (sezione 0) | Prepara il testo dell'invito | Trova i tester e dà gli indirizzi |
+| 13 | Test chiuso: l'account lo richiede (sezione 0) | Prepara il testo dell'invito | Trova i tester e dà gli indirizzi |
 | 14 | Riepilogo della pubblicazione | Controlla che non manchi niente | Preme **Invia per la revisione** |
 
 **Che cosa non si fa dal browser di Claude:** caricare file. I suoi strumenti scrivono nei campi e premono i
@@ -56,6 +56,10 @@ Claude, con gli stessi limiti.
 - **Google Checks** (checks.google.com, piano gratuito) legge l'app e l'informativa quando l'app e' su Google Play.
 
 ## 1. Crea app
+
+L'id dell'app e' **`it.vantaggi.tabellone`** (scelta del proprietario, 23 dicembre 2026) e arriva dal primo
+pacchetto caricato: **da quel momento non si cambia piu'**. Lo mette `-Pplay`, su telefono e orologio. La versione
+personale del proprietario tiene `it.vantaggi.scoreboardessential`, e le due stanno insieme sullo stesso telefono.
 
 | Campo | Risposta |
 |---|---|
@@ -154,8 +158,8 @@ keyPassword=...
   quella di upload si puo' chiederne una nuova.
 - L'orologio va nel suo canale: Configurazione avanzata, Fattori di forma, aggiungere Wear OS, poi creare la
   release nel canale "solo Wear OS". Ha una revisione separata: se si ferma, il telefono esce lo stesso.
-- Le versioni installate da Google Play hanno una firma diversa da quella di prova: sul telefono e
-  sull'orologio di prova bisogna **disinstallare** quella vecchia, e i suoi dati si perdono.
+- La versione di Google Play ha un id suo e si installa **accanto** a quella personale, che non va disinstallata.
+  Solo una build di prova fatta con `-Pplay` va tolta prima: ha lo stesso id e una firma diversa.
 
 ## 7. Prima di accendere lo sblocco a pagamento
 
