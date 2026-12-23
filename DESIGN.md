@@ -1480,6 +1480,7 @@ La Constitution fissa il concetto, non il file (`Icons/README.md`: su Android Ma
 | Stesse coppie | `repeat` | `ic_repeat` | - |
 | Scambia i lati | `sync_alt` | `ic_sync_alt` | - |
 | Blocco, accedi di nuovo | `lock` | `ic_lock` | - |
+| Installa l'app sul telefono | `install_mobile` | - | `ic_install_mobile` |
 | Orologio collegato | `watch` | `ic_watch` | - |
 | Orologio scollegato | `watch_off` | `ic_watch_off` | - |
 | Invio a Padel Elite | `send` | `ic_send` | - |
@@ -3056,6 +3057,7 @@ Cioti ha chiesto un controllo completo prima di Google Play. Qui solo cio' che s
 - **Swipe per chiudere.** Prima il quadrante non si chiudeva mai con lo swipe. Google lo vuole "da quasi tutte le schermate" (WO-V3), 08-wearable lo toglie solo dove si perde una partita, e la scelta di Cioti (domanda 3, "Orologio") parla di "durante la partita": ora in partita resta spento e si esce col tasto o da Fine partita, fuori partita lo swipe chiude. Lo fa `SwipeDismissFrameLayout` di androidx.wear, radice del layout, perche' l'attributo del tema non si cambia a schermata aperta.
 - **Scheda della transizione.** Nome: chiusura del quadrante. Avvio: swipe verso destra. Da: quadrante senza partita. A: quadrante dell'orologio. Elemento che resta: nessuno. Relazione: la schermata segue il dito. Proprieta': posizione e opacita', del componente di sistema. Interruzione: si lascia prima della meta' e torna. Movimento ridotto: come il sistema. Scopo: uscire come da ogni altra app.
 - **Barra di scorrimento.** Menu, scelta dello sport, marcatore e prossima partita la mostrano mentre si scorre (WO-V8).
-- **Scelte lasciate a Cioti.** La riga di stato scende a 10sp e le sigle da quattro lettere sono a 10dp sul tondo da 192dp: Google chiede 12sp per il testo essenziale e ammette 10sp per il resto (WO-V14). Senza l'app sul telefono il polso conta da solo ma non invita a installarla.
-- **Pattern vietati (10-review).** Nessun valore scritto a mano, nessun testo nuovo, nessun colore nuovo, nessuna animazione propria.
-- **Non visto a schermo.** Swipe, barra di scorrimento e nome su due righe sono provati solo da test e build: da guardare sugli emulatori accoppiati.
+- **Invito a installare l'app del telefono (scelta di Cioti, 23 dicembre 2026).** Se il telefono collegato non ha l'app, la prima voce del menu e' "App sul telefono", "Installa da Google Play": il tocco apre la pagina del negozio sul telefono. Sta prima delle altre perche' senza l'app quelle restano spente. *Componenti riusati:* la riga del menu; icona nuova `install_mobile` (tabella G-3). *Stati:* da toccare, "Continua sul telefono", "Telefono non raggiunto"; assente se l'app c'e', se si e' collegati o se nessun telefono e' collegato (non si puo' sapere). *Accessibilita':* il cambio del sottotitolo si annuncia. *Movimento:* nessuno.
+- **Scelte lasciate a Cioti.** La riga di stato scende a 10sp e le sigle da quattro lettere sono a 10dp sul tondo da 192dp: Google chiede 12sp per il testo essenziale e ammette 10sp per il resto (WO-V14).
+- **Pattern vietati (10-review).** Nessun valore scritto a mano, nessun colore nuovo, nessuna animazione propria; i testi nuovi stanno nelle risorse, in inglese e in italiano.
+- **Non visto a schermo.** L'invito, lo swipe, la barra di scorrimento e il nome su due righe sono provati solo da test e build: da guardare sugli emulatori accoppiati.

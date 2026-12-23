@@ -43,6 +43,17 @@ class MenuVociTest {
     }
 
     @Test
+    fun `senza l'app sul telefono la prima voce invita a installarla, da collegati mai`() {
+        val senza = MenuVoci.calcola(input(collegato = false).copy(appTelefonoManca = true)).first()
+        assertEquals(IdVoce.APP_TELEFONO, senza.id)
+        assertTrue(senza.attiva)
+        assertEquals(SottotitoloVoce.AppDaInstallare(EsitoInvito.DA_TOCCARE), senza.sottotitolo)
+
+        assertFalse(MenuVoci.calcola(input(collegato = false)).any { it.id == IdVoce.APP_TELEFONO })
+        assertFalse(MenuVoci.calcola(input().copy(appTelefonoManca = true)).any { it.id == IdVoce.APP_TELEFONO })
+    }
+
+    @Test
     fun `con la coda piena FINE PARTITA e' disattivata e dice quanti punti`() {
         val fine = voce(IdVoce.FINE_PARTITA, input(inCoda = 2))
 
