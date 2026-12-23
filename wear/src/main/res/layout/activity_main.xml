@@ -267,7 +267,6 @@
             android:importantForAccessibility="no"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="@string/wear_keeper_idle"
             app:layout_constraintTop_toBottomOf="@id/guide_24"
             app:layout_constraintBottom_toTopOf="@id/guide_56"
             app:layout_constraintStart_toEndOf="@id/guide_center"

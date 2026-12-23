@@ -305,6 +305,28 @@ class MainActivityTest {
         assertEquals("K 4:12", binding.keeperTimer.text.toString())
     }
 
+    /** Scelta di Cioti (23 dicembre 2026): da fermo la K dice la durata che parte al tocco, in grigio. */
+    @Test
+    fun `il K fermo dice la durata scelta in grigio`() {
+        applica(stato(hasClock = true))
+        assertEquals("K 5:00", binding.keeperTimer.text.toString())
+        assertEquals(colore(R.color.text_secondary), binding.keeperTimer.currentTextColor)
+
+        viewModel.applyKeeperFromPhone(270_000L, running = false, durationMillis = 270_000L)
+        idle()
+        assertEquals("K 4:30", binding.keeperTimer.text.toString())
+    }
+
+    /** La durata arriva anche con lo stato: il messaggio del portiere puo' perdersi. */
+    @Test
+    fun `il K fermo prende la durata dallo stato del telefono`() {
+        applica(stato(hasClock = true).copy(keeperSeconds = 600L))
+        assertEquals("K 10:00", binding.keeperTimer.text.toString())
+
+        viewModel.toggleKeeperTimer()
+        assertEquals(KeeperTimerState.Running(600), viewModel.keeperTimer.value)
+    }
+
     /** L8: l'anello aveva il massimo fisso a 300, e con 600 s restava pieno per cinque minuti. */
     @Test
     fun `il massimo dell'anello e' la durata del portiere`() {

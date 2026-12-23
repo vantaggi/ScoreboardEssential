@@ -1269,7 +1269,10 @@ class MainActivity : ComponentActivity() {
         mostraPortiere(auxAvailable)
         when (state) {
             is KeeperTimerState.Hidden -> {
-                binding.keeperTimer.setText(R.string.wear_keeper_idle)
+                // Fermo dice la durata che parte al tocco, "K 5:00" (scelta di Cioti, 23 dicembre 2026):
+                // la sola K lasciava vuoto il posto del conto e la fascia pendeva a sinistra.
+                val durata = viewModel.keeperDurationSeconds.value
+                binding.keeperTimer.text = getString(R.string.wear_keeper_running, durata / 60, durata % 60)
                 binding.keeperTimer.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
                 binding.keeperProgressBar.visibility = View.INVISIBLE
             }
@@ -1467,6 +1470,8 @@ class MainActivity : ComponentActivity() {
                     viewModel.keeperDurationSeconds.collect { secondi ->
                         binding.keeperProgressBar.max = secondi
                         binding.keeperProgressBar.progress = viewModel.keeperProgress.value
+                        // Da fermo la durata e' anche scritta accanto alla K.
+                        renderPortiere(viewModel.keeperTimer.value)
                     }
                 }
 
