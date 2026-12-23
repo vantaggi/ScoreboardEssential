@@ -73,6 +73,18 @@ class SimplifiedDataLayerListenerService : WearableListenerService() {
                 else -> 0L
             }
 
+        /** L'arretrato senza le voci la cui sequenza (quarto campo) e' fra le [viste]. Una voce senza sequenza resta. */
+        internal fun senzaGiaVisti(
+            batch: String,
+            viste: Set<Long>,
+        ): String =
+            batch
+                .split(WearConstants.BATCH_SEPARATOR)
+                .filter { voce ->
+                    val seq = voce.split(WearConstants.BATCH_FIELD_SEPARATOR).getOrNull(3)?.toLongOrNull()
+                    seq == null || seq !in viste
+                }.joinToString(WearConstants.BATCH_SEPARATOR)
+
         /** Il nodo che ha mandato l'arretrato: il ViewModel ci tiene l'ultimo id applicato (L5). */
         const val EXTRA_NODE_ID = "node_id"
 
@@ -399,6 +411,8 @@ class SimplifiedDataLayerListenerService : WearableListenerService() {
                 }
             }
         val preso = inoltra(intent)
+        // Preso: se il polso non vede la conferma in tempo lo rimanda nell'arretrato, e la' si riconosce.
+        if (preso && !senzaLato) SequenzeViste(this).segna(sourceNodeId, seq)
         // Nessun ricevitore: il ViewModel non c'e' (app chiusa con indietro, uno swipe, processo ucciso)
         // e il broadcast e' andato nel vuoto. L'orologio non ha vibrato la conferma (aspetta lo stato) ma
         // non rimanda il tocco, quindi il punto si metteva da parte qui e lo applica il ViewModel alla
@@ -410,6 +424,7 @@ class SimplifiedDataLayerListenerService : WearableListenerService() {
             // tocco, e alla riapertura i due si applicherebbero. Si dice "preso in custodia" SOLO se la
             // voce e' davvero da parte: oltre il tetto no, e NON CONFERMATO e' la verita'.
             if (tenuto) {
+                SequenzeViste(this).segna(sourceNodeId, seq)
                 rispondi(
                     this,
                     sourceNodeId,
@@ -439,10 +454,10 @@ class SimplifiedDataLayerListenerService : WearableListenerService() {
             return
         }
         val dataMap = DataMap.fromByteArray(data)
-        val batch = dataMap.getString(WearConstants.KEY_INTENT_BATCH, "")
+        val spedito = dataMap.getString(WearConstants.KEY_INTENT_BATCH, "")
         val seq = leggiSeq(dataMap)
         val batchId = leggiLong(dataMap, WearConstants.KEY_BATCH_ID)
-        if (batch.isBlank() || seq <= 0L) {
+        if (spedito.isBlank() || seq <= 0L) {
             Log.w(TAG, "Invalid intent-batch fields (seq=$seq). Ignoring.")
             return
         }
@@ -455,6 +470,25 @@ class SimplifiedDataLayerListenerService : WearableListenerService() {
             return
         }
         lastSeqByNode[sourceNodeId] = seq
+
+        // I tocchi che il polso ha rimesso in coda senza aver visto la conferma, e che invece erano
+        // arrivati: contarli di nuovo sarebbe un punto inventato. Se c'erano tutti non resta niente da
+        // applicare, e al polso si dice che ci sono: su una partita che nel frattempo e' andata avanti la
+        // base potrebbe non coincidere piu', e un rifiuto direbbe persi dei punti gia' contati.
+        val batch = senzaGiaVisti(spedito, SequenzeViste(this).di(sourceNodeId))
+        if (batch.isEmpty()) {
+            rispondi(
+                this,
+                sourceNodeId,
+                WearConstants.MSG_BATCH_ACK,
+                DataMap()
+                    .apply {
+                        putLong(WearConstants.KEY_SEQ, seq)
+                        putLong(WearConstants.KEY_BATCH_ID, batchId)
+                    }.toByteArray(),
+            )
+            return
+        }
 
         val preso =
             inoltra(

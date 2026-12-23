@@ -372,6 +372,17 @@ class FinePartitaDalPolsoTest {
             "nessun NON CONFERMATO a un punto preso: ${viewModel.statoFiducia.value}",
             viewModel.statoFiducia.value == Transitorio.NonConfermato,
         )
+        // Senza una base certa il tocco va in coda e il telefono dice di averlo gia': la coda si svuota.
+        val batch =
+            DataMap.fromByteArray(
+                Mockito
+                    .mockingDetails(telefono)
+                    .invocations
+                    .last { it.method.name == "sendMessage" && it.arguments[0] == WearConstants.MSG_INTENT_BATCH }
+                    .arguments[1] as ByteArray,
+            )
+        viewModel.onBatchAck(batch.getLong(WearConstants.KEY_SEQ), batch.getLong(WearConstants.KEY_BATCH_ID))
+        assertEquals(0, viewModel.pendingCount.value)
         // Da quando il telefono ha parlato dal vivo la base e' la sua: il tocco dopo apre la ricevuta
         // (lo si vede dal fatto che la chiusura e' rifiutata finche' lo stato non la chiude).
         viewModel.incrementScore(1)

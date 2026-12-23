@@ -15,6 +15,11 @@ data class PendingIntent(
     val kind: String,
     val side: Int,
     val atMillis: Long,
+    /**
+     * La sequenza del tocco, 0 se non c'e' (una coda scritta prima). Il telefono la confronta con quelle
+     * che ha gia' preso dal vivo: un tocco rimesso in coda perche' senza conferma non conta due volte.
+     */
+    val seq: Long = 0L,
 )
 
 /**
@@ -30,7 +35,7 @@ data class PendingIntent(
  * i tocchi fossero arrivati uno per uno -- il che, per un motore che rifa' il calcolo dall'inizio
  * a ogni annullamento, e' letteralmente la stessa operazione.
  *
- * Formato: `kind,side,atMillis` separati da `;`. Una sola preferenza riscritta per intero a ogni
+ * Formato: `kind,side,atMillis[,seq]` separati da `;`. Una sola preferenza riscritta per intero a ogni
  * aggiunta invece di un file in append: a questi volumi (qualche centinaio di voci in una partita
  * lunga) costa niente, e toglie di mezzo la riga scritta a meta' dopo uno spegnimento.
  */
@@ -79,7 +84,7 @@ class PendingIntents(
                     Log.w(TAG, "Voce in coda illeggibile, saltata")
                     null
                 } else {
-                    PendingIntent(campi[0], side, at)
+                    PendingIntent(campi[0], side, at, campi.getOrNull(3)?.toLongOrNull() ?: 0L)
                 }
             }
 
@@ -263,7 +268,9 @@ class PendingIntents(
     }
 
     private fun serializza(voci: List<PendingIntent>): String =
-        voci.joinToString(SEP_VOCE) { "${it.kind}$SEP_CAMPO${it.side}$SEP_CAMPO${it.atMillis}" }
+        voci.joinToString(SEP_VOCE) { voce ->
+            listOfNotNull(voce.kind, voce.side, voce.atMillis, voce.seq.takeIf { it > 0L }).joinToString(SEP_CAMPO)
+        }
 
     private fun scrivi(voci: List<PendingIntent>) {
         prefs.edit { putString(CHIAVE, serializza(voci)) }

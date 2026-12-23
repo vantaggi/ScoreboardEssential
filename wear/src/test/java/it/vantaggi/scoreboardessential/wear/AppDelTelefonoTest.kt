@@ -42,6 +42,12 @@ class AppDelTelefonoTest {
     }
 
     @Test
+    fun `solo la versione pubblicata invita a installare l'app`() {
+        assertTrue(AppDelTelefono.eSulNegozio("it.vantaggi.tabellone"))
+        assertFalse(AppDelTelefono.eSulNegozio("it.vantaggi.scoreboardessential"))
+    }
+
+    @Test
     fun `la pagina del negozio e' quella di questa app`() {
         val app = RuntimeEnvironment.getApplication()
         assertEquals("market://details?id=${app.packageName}", AppDelTelefono.paginaDelNegozio(app).dataString)
