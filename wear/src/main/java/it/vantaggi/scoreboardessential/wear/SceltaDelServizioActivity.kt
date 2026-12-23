@@ -35,11 +35,13 @@ class SceltaDelServizioActivity : ComponentActivity() {
         private const val EXTRA_ROSA1 = "servizio_rosa1"
         private const val EXTRA_ROSA2 = "servizio_rosa2"
         private const val EXTRA_PROSSIMI = "servizio_prossimi"
+        private const val EXTRA_COLORI = "servizio_colori"
         private const val EXTRA_SLOT_ATTUALE = "servizio_slot_attuale"
 
         fun intent(
             context: Context,
             input: InputDelServizio,
+            colori: List<Int> = emptyList(),
         ): Intent =
             Intent(context, SceltaDelServizioActivity::class.java)
                 .putExtra(EXTRA_CORREZIONE, input.correzione)
@@ -59,6 +61,7 @@ class SceltaDelServizioActivity : ComponentActivity() {
                 ).putExtra(EXTRA_LATO, input.lato)
                 .putExtra(EXTRA_PROSSIMI, input.prossimi.toIntArray())
                 .putExtra(EXTRA_SLOT_ATTUALE, input.slotAttuale)
+                .putExtra(EXTRA_COLORI, colori.toIntArray())
 
         /** L'esito che la schermata ha restituito, o null se si e' usciti senza scegliere. */
         fun esito(data: Intent?): EsitoDelServizio? {
@@ -172,13 +175,19 @@ class SceltaDelServizioActivity : ComponentActivity() {
 
     /**
      * Il nome e, sotto, la coppia o i suoi giocatori; sulla proposta la spunta, come "in uso" nella
-     * scelta dello sport: in text-primary e non in lime, che sul polso e' solo di chi serve in gioco.
+     * scelta dello sport: in text-primary. A sinistra la barra della coppia.
      */
     private fun mostraLaRiga(
         vista: View,
         riga: RigaDelServizio,
     ) {
         vista.findViewById<TextView>(R.id.sport_name).text = riga.titolo
+        vista.findViewById<View>(R.id.voce_barra).apply {
+            val predefinito = if (riga.lato == 2) R.color.team_side_2 else R.color.team_side_1
+            val colore = intent.getIntArrayExtra(EXTRA_COLORI)?.getOrNull(riga.lato - 1)
+            mostraLaBarra(riga.lato, colore ?: ContextCompat.getColor(context, predefinito))
+            visibility = View.VISIBLE
+        }
         val sotto = vista.findViewById<TextView>(R.id.sport_current)
         val testo = riga.dettaglio.ifEmpty { if (riga.spunta) getString(R.string.wear_serve_proposed) else "" }
         sotto.text = testo

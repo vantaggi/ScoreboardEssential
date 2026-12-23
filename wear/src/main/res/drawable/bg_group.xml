@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Il gruppo tonale delle coppie della prossima partita: background-surface a raggio dei gruppi (14dp),
-    senza ombra e senza bordo (sul nero un bordo non serve: il tono basta). Le righe dentro sono sullo
-    stesso tono, e il gruppo le ritaglia.
+    Il fondo di una riga con un giocatore (marcatore, prossima partita): background-surface a raggio delle
+    righe (14dp), senza ombra e senza bordo (sul nero il tono basta).
 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">

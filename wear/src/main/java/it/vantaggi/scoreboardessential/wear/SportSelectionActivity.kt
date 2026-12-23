@@ -12,6 +12,7 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.core.content.ContextCompat
 import androidx.core.widget.TextViewCompat
+import com.google.android.material.card.MaterialCardView
 
 /**
  * Sceglie lo sport dal polso.
@@ -74,20 +75,23 @@ class SportSelectionActivity : ComponentActivity() {
     }
 
     /**
-     * Una scelta nella riga del menu: il nome e, per quella in uso, la spunta con "in uso". Quale sia
-     * in uso si legge a parole e dalla spunta, non dal colore di una riga: l'accento e' solo un
-     * rinforzo. Colore e spunta stanno qui e non nel layout, che il menu riusa per sottotitoli grigi.
+     * Una scelta nella riga del menu: il nome e, per quella in uso, la spunta con "in uso". La riga in uso
+     * e' piena d'inchiostro, e si legge anche a parole e dalla spunta. Colore e spunta stanno qui e non nel layout, che il menu riusa per sottotitoli grigi.
      * La spunta e' il simbolo check di Material Symbols a icon-compact (16dp), non un carattere.
-     * Il colore e' text-primary e non il lime: sul quadrante il lime e' solo di chi serve.
      */
     private fun mostraLaScelta(
         riga: View,
         scelta: SportChoice,
         alTocco: () -> Unit,
     ) {
-        riga.findViewById<TextView>(R.id.sport_name).text = scelta.label
+        val nome = riga.findViewById<TextView>(R.id.sport_name)
+        nome.text = scelta.label
         val stato = riga.findViewById<TextView>(R.id.sport_current)
-        val colore = ContextCompat.getColor(this, R.color.text_primary)
+        val colore = ContextCompat.getColor(this, if (scelta.current) R.color.on_accent else R.color.text_primary)
+        nome.setTextColor(colore)
+        if (scelta.current) {
+            (riga as MaterialCardView).setCardBackgroundColor(ContextCompat.getColor(this, R.color.accent_default))
+        }
         val lato = resources.getDimensionPixelSize(R.dimen.icon_compact)
         val spunta = ContextCompat.getDrawable(this, R.drawable.ic_check)!!.mutate()
         spunta.setBounds(0, 0, lato, lato)

@@ -3,6 +3,7 @@ package it.vantaggi.scoreboardessential.wear
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Paint
 import android.os.Looper
 import android.os.SystemClock
 import android.view.View
@@ -154,17 +155,21 @@ class AmbientTest {
     private fun eGrigio(colore: Int) = Color.red(colore) == Color.green(colore) && Color.green(colore) == Color.blue(colore)
 
     @Test
-    fun `in ambient le cifre sono light e il tempo del calcio e' in minuti`() {
+    fun `in ambient le cifre sono solo il contorno e il tempo del calcio e' in minuti`() {
         calcioColorato()
         assertEquals("34:12", binding.matchTimer.text.toString())
-        val prima = binding.team1Score.typeface
+        val prima = binding.matchTimer.typeface
+        val anton = binding.team1Score.typeface
+        assertNotEquals(Paint.Style.STROKE, binding.team1Score.paint.style)
 
         attivita().applyAmbient(true)
         idle()
 
-        assertNotSame("in ambient cambia il carattere", prima, binding.team1Score.typeface)
-        assertSame("le due cifre hanno lo stesso carattere", binding.team1Score.typeface, binding.team2Score.typeface)
-        assertSame("e il cronometro lo stesso delle cifre", binding.team1Score.typeface, binding.matchTimer.typeface)
+        listOf(binding.team1Score, binding.team2Score).forEach {
+            assertEquals("solo il contorno", Paint.Style.STROKE, it.paint.style)
+            assertEquals("il carattere resta quello, la cifra non si sposta", anton, it.typeface)
+        }
+        assertNotSame("il cronometro e' piu' leggero", prima, binding.matchTimer.typeface)
         assertEquals("34'", binding.matchTimer.text.toString())
     }
 
@@ -199,17 +204,19 @@ class AmbientTest {
     }
 
     @Test
-    fun `uscendo dall'ambient tornano colori, tempo con i secondi e cifre bold`() {
+    fun `uscendo dall'ambient tornano colori, tempo con i secondi e cifre piene`() {
         calcioColorato()
         attivita().applyAmbient(true)
         idle()
-        val light = binding.team1Score.typeface
+        val light = binding.matchTimer.typeface
 
         attivita().applyAmbient(false)
         idle()
 
         assertEquals("34:12", binding.matchTimer.text.toString())
-        assertNotSame("fuori dall'ambient non restano le cifre light", light, binding.team1Score.typeface)
+        listOf(binding.team1Score, binding.team2Score).forEach {
+            assertEquals("fuori dall'ambient le cifre sono piene", Paint.Style.FILL, it.paint.style)
+        }
         assertNotSame(light, binding.matchTimer.typeface)
         assertEquals(View.VISIBLE, binding.team1Stripe.visibility)
         assertEquals(View.VISIBLE, binding.team2Stripe.visibility)
@@ -292,7 +299,7 @@ class AmbientTest {
         assertEquals(View.VISIBLE, binding.keeperTimer.visibility)
         assertEquals(View.INVISIBLE, binding.keeperProgressBar.visibility)
         assertEquals(colore(R.color.text_on_watch), binding.keeperTimer.currentTextColor)
-        assertSame("cifre sottili come le altre", binding.team1Score.typeface, binding.keeperTimer.typeface)
+        assertSame("leggero come il cronometro", binding.matchTimer.typeface, binding.keeperTimer.typeface)
         val light = binding.keeperTimer.typeface
 
         // Il conto avanza col tempo: l'ora di fine non cambia, anche nell'ultimo minuto.

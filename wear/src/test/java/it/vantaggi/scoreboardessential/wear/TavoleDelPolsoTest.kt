@@ -320,8 +320,8 @@ class TavoleDelPolsoTest {
     ) {
         val app = RuntimeEnvironment.getApplication()
         val it = cartella.startsWith("it")
-        val lime = 0xFFC8F135.toInt()
-        val ciano = 0xFF00E5FF.toInt()
+        val arancio = app.getColor(R.color.team_side_1)
+        val celeste = app.getColor(R.color.team_side_2)
         val calcio =
             InputMenu(
                 inCoda = 0,
@@ -344,7 +344,7 @@ class TavoleDelPolsoTest {
                 chiServe = serve,
             )
 
-        fun squadre(c: CoppieDalTelefono) = listOf(SquadraInCampo("ROS/BIA", c.rosa1, lime), SquadraInCampo("VER/NER", c.rosa2, ciano))
+        fun squadre(c: CoppieDalTelefono) = listOf(SquadraInCampo("ROS/BIA", c.rosa1, arancio), SquadraInCampo("VER/NER", c.rosa2, celeste))
         lista("m2-menu-padel-in-corso", MenuActivity::class.java, MenuActivity.intent(app, padel, squadre(corti)))
         lista("m3-menu-lunghi-coda", MenuActivity::class.java, MenuActivity.intent(app, padel.copy(inCoda = 3), squadre(lunghi)))
         lista(
@@ -371,7 +371,8 @@ class TavoleDelPolsoTest {
         val rosa =
             listOf("Rossi", "Mastrogiovanni Pierfrancesco", "Verdi", "Wojciechowski", "Neri")
                 .mapIndexed { i, n -> PlayerData(i + 1, n, emptyList()) }
-        lista("g1-marcatore", PlayerSelectionActivity::class.java, PlayerSelectionActivity.intent(app, 1, rosa, lime, "3–2"))
+        lista("g1-marcatore", PlayerSelectionActivity::class.java, PlayerSelectionActivity.intent(app, 1, rosa, arancio, "3–2"))
+        lista("g2-marcatore-2", PlayerSelectionActivity::class.java, PlayerSelectionActivity.intent(app, 2, rosa, celeste, "3–3"))
 
         fun servizio(
             c: CoppieDalTelefono,
@@ -402,7 +403,21 @@ class TavoleDelPolsoTest {
                 panchina = listOf("Gialli"),
                 versione = 10L,
             )
-        lista("p1-prossima", ProssimaPartitaActivity::class.java, ProssimaPartitaActivity.intent(app, prossima, lime, ciano))
+        lista("p1-prossima", ProssimaPartitaActivity::class.java, ProssimaPartitaActivity.intent(app, prossima, arancio, celeste))
+        // Un nome scelto per lo scambio.
+        val scelta =
+            Robolectric
+                .buildActivity(
+                    ProssimaPartitaActivity::class.java,
+                    ProssimaPartitaActivity.intent(app, prossima, arancio, celeste),
+                ).setup()
+        scelta
+            .get()
+            .findViewById<ViewGroup>(R.id.prossima_coppia1)
+            .getChildAt(0)
+            .performClick()
+        cattura(scelta.get(), "p2-prossima-scelta")
+        scelta.pause().stop().destroy()
     }
 
     @Test

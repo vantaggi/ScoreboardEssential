@@ -9,7 +9,7 @@ import it.vantaggi.scoreboardessential.core.inizioDelSet
  * Chi serve al polso (bozza A di Cioti, 31 ottobre 2026): a inizio set la capsula SERVE? apre la scelta
  * a tutto schermo, prima la coppia e poi, in ciascuna coppia, chi serve per primo; a partita in corso
  * la correzione sta nel menu; le sigle delle coppie stanno sempre sopra le cifre, con chi serve in
- * lime (SigleDelleCoppie, 3 novembre 2026). Qui solo funzioni pure: le domande, le risposte e quando offrire, provate su JVM.
+ * bianco (SigleDelleCoppie, 3 novembre 2026). Qui solo funzioni pure: le domande, le risposte e quando offrire, provate su JVM.
  */
 
 /** Lo stato del telefono come lo legge :core: le stringhe vuote del protocollo sono i null del display. */

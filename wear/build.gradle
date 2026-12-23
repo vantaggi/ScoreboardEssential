@@ -58,6 +58,9 @@ android {
             includeAndroidResources = true
         }
         unitTests.all {
+            // Come il telefono: con le prove al pixel sul quadrante i 512 MB predefiniti finiscono
+            // (OutOfMemoryError, 23 dicembre 2026).
+            maxHeapSize = "2g"
             // Nel log della CI il messaggio dell'asserzione, non solo file e riga: il rapporto
             // dei test e' un artefatto che dal container non si scarica.
             testLogging {

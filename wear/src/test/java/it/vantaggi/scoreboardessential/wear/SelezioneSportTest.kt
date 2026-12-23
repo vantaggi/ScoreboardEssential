@@ -72,7 +72,7 @@ class SelezioneSportTest {
     }
 
     @Test
-    fun `lo sport in uso porta la spunta in text-primary e gli altri niente`() {
+    fun `la riga dello sport in uso e' piena d'inchiostro con la spunta, le altre niente`() {
         val attivita = apri()
 
         val inUso = riga(attivita, 1).findViewById<TextView>(R.id.sport_current)
@@ -83,7 +83,11 @@ class SelezioneSportTest {
         assertTrue("manca la spunta come icona", spunta != null)
         assertEquals(dp(attivita, 16f).toInt(), spunta.bounds.width())
         assertTrue("il testo non deve portare il carattere della spunta", !inUso.text.contains("✓"))
-        assertEquals(ContextCompat.getColor(attivita, R.color.text_primary), inUso.currentTextColor)
+        assertEquals(ContextCompat.getColor(attivita, R.color.on_accent), inUso.currentTextColor)
+
+        fun fondo(i: Int) = (riga(attivita, i) as MaterialCardView).cardBackgroundColor.defaultColor
+        assertEquals(ContextCompat.getColor(attivita, R.color.accent_default), fondo(1))
+        listOf(0, 2).forEach { assertEquals(ContextCompat.getColor(attivita, R.color.background_surface), fondo(it)) }
 
         listOf(0, 2).forEach {
             assertEquals(View.GONE, riga(attivita, it).findViewById<TextView>(R.id.sport_current).visibility)

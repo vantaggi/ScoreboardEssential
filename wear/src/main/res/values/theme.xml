@@ -3,8 +3,8 @@
         Il tema dell'orologio sui ruoli della UI Constitution (DESIGN.md, G-7), con i valori di Padel
         Elite gia' usati dal telefono. Un solo tema, scuro. Il fondo e' il nero del quadrante
         (background-watch) anche per il menu e per la scelta dello sport: niente secondo fondo grigio.
-        Il lime e' l'unico accento e sul quadrante marca solo chi serve: nel tema c'e' per i ruoli di
-        Material, non perche' un componente lo usi.
+        L'accento e' l'inchiostro (bianco, testo scuro sopra), come sui cartelli del telefono: il colore
+        resta alle squadre.
     -->
     <style name="Theme.ScoreboardEssential" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/accent_default</item>
@@ -20,12 +20,14 @@
         <item name="colorOnSurface">@color/text_primary</item>
         <item name="colorOnSurfaceVariant">@color/text_secondary</item>
         <item name="colorOutlineVariant">@color/border_subtle</item>
+        <!-- Le icone senza una tinta loro (il glifo del menu): se no prendono il lavanda di Material. -->
+        <item name="colorControlNormal">@color/text_secondary</item>
         <!-- Niente tinta di elevazione: le superfici si alzano di tono coi token, mai di tinta. -->
         <item name="elevationOverlayEnabled">false</item>
 
         <!--
             Caratteri (DESIGN.md, G-1): Inter per il testo, in tre pesi (400, 600 qui; 500 resta
-            disponibile). Le cifre del quadrante restano sul condensato (vedi Face.Score). Niente
+            disponibile). Le cifre del quadrante sono in Anton (vedi Face.Score). Niente
             android:fontFamily nel tema: la vista lo legge DOPO il suo textAppearance e lo
             sovrascriverebbe, cifre comprese. Nessun maiuscolo forzato.
         -->
@@ -80,28 +82,27 @@
     </style>
 
     <!--
-        I cinque livelli di lettura del quadrante. Le cifre (Score, Context, Keeper) restano condensed
-        bold: Inter non entra nella colonna (CifreDelQuadranteTest). Detail, Who e Status sono Inter,
+        I cinque livelli di lettura del quadrante. Le cifre dei cartelli sono in Anton, come sul telefono
+        (CifreDelQuadranteTest misura che stiano nella colonna). Gli altri sono Inter,
         senza il margine di font: il testo sta in fasce alte quanto serve e non un pixel di piu'.
         Le misure vengono da dimens, quindi crescono da sole sui tondi da 227dp.
     -->
     <style name="TextAppearance.Face.Score" parent="android:TextAppearance">
-        <item name="android:textSize">@dimen/face_score_text_size</item>
+        <item name="android:textSize">@dimen/face_score_text_size_cronometro</item>
         <item name="android:textColor">@color/text_on_watch</item>
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/anton_cifre</item>
     </style>
     <style name="TextAppearance.Face.Context" parent="android:TextAppearance">
         <item name="android:textSize">@dimen/face_context_text_size</item>
         <item name="android:textColor">@color/text_on_watch</item>
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/inter_semibold</item>
+        <item name="android:fontFeatureSettings">tnum</item>
     </style>
     <style name="TextAppearance.Face.Keeper" parent="android:TextAppearance">
         <item name="android:textSize">@dimen/face_keeper_text_size</item>
         <item name="android:textColor">@color/text_secondary</item>
-        <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/inter_semibold</item>
+        <item name="android:fontFeatureSettings">tnum</item>
     </style>
     <style name="TextAppearance.Face.Detail" parent="android:TextAppearance">
         <item name="android:textSize">@dimen/face_detail_text_size</item>
@@ -115,8 +116,8 @@
         <item name="android:textFontWeight">600</item>
         <item name="android:letterSpacing">0.04</item>
     </style>
-    <!-- Le sigle delle coppie sopra le cifre, nel posto dei pallini: in grigio; chi batte lo colora
-         SigleDelleCoppie (lime e 600, in ambient bianco). In dp come le cifre: stanno in una colonna fissa. -->
+    <!-- Le sigle delle coppie sopra le cifre, nel posto dei pallini: in grigio; chi batte lo scrive
+         SigleDelleCoppie (bianco e 600). In dp come le cifre: stanno in una colonna fissa. -->
     <style name="TextAppearance.Face.Coppie" parent="android:TextAppearance">
         <item name="android:textSize">@dimen/face_coppie_text_size</item>
         <item name="android:textColor">@color/text_secondary</item>
@@ -183,13 +184,13 @@
         <item name="android:elevation">0dp</item>
         <item name="strokeWidth">0dp</item>
         <item name="rippleColor">@android:color/transparent</item>
-        <item name="shapeAppearance">@style/ShapeAppearance.App.Control</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.App.Surface</item>
         <item name="android:stateListAnimator">?attr/pressFeedback</item>
     </style>
 
     <!--
-        I due bottoni della prossima partita: uno solo primario (Inizia, lime), l'altro tonale (Ruota, sul
-        tono del gruppo). Alti control-touch, a raggio dei comandi, senza ombra e con la pressione
+        I due bottoni della prossima partita: uno solo primario (Inizia, inchiostro), l'altro tonale (Ruota, sul
+        tono del gruppo). Alti control-touch, a raggio delle righe, senza ombra e con la pressione
         condivisa al posto dell'increspatura.
     -->
     <style name="Widget.App.Button" parent="Widget.Material3.Button">
@@ -200,7 +201,7 @@
         <item name="android:textFontWeight">600</item>
         <item name="android:textSize">16sp</item>
         <item name="android:letterSpacing">0</item>
-        <item name="cornerRadius">@dimen/radius_control</item>
+        <item name="cornerRadius">@dimen/radius_surface</item>
         <item name="elevation">0dp</item>
         <item name="android:elevation">0dp</item>
         <item name="rippleColor">@android:color/transparent</item>

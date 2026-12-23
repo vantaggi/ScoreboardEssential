@@ -42,8 +42,8 @@ class MenuSquadreTest {
         val menu =
             apri(
                 listOf(
-                    SquadraInCampo("VAN/GLO", listOf("Vantaggi", "Glorio"), 0xFFC8F135.toInt()),
-                    SquadraInCampo("ROS/BIA", listOf("Rossi", "Bianchi"), 0xFF00E5FF.toInt()),
+                    SquadraInCampo("VAN/GLO", listOf("Vantaggi", "Glorio"), 0xFFFF8A1F.toInt()),
+                    SquadraInCampo("ROS/BIA", listOf("Rossi", "Bianchi"), 0xFF86CDF2.toInt()),
                 ),
             )
         val gruppo = menu.findViewById<LinearLayout>(R.id.menu_squadre)
