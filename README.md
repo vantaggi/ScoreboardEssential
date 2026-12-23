@@ -122,6 +122,20 @@ Without it, debug builds work normally and release builds are produced unsigned.
 watch share an `applicationId` (`it.vantaggi.scoreboardessential`, or `it.vantaggi.tabellone` in the Google Play build, `-Pplay`); the watch uses a `2000+`
 `versionCode` offset so its bundle never collides with the phone's.
 
+### Updating the owner's own version
+
+The full build (Padel Elite included) is signed with the debug key of the owner's PC. To update it on
+phone and watch without losing data, with both connected through adb and no match in progress:
+
+```bash
+python3 scripts/aggiorna-mia-versione.py
+```
+
+It copies the phone's data to `~/ScoreboardEssential-copie`, checks that the copy opens, then installs
+over the existing app. It stops first if the Padel Elite keys are missing, if the build has an older
+database than the phone, or on Mondays and Tuesdays. `--solo-copia` only copies the data;
+`--ripristina <copy>.tar` puts a copy back on the phone, saving the current data first.
+
 ### Sending a padel match to Padel Elite (optional)
 
 The phone app can send a finished padel match to a Padel Elite group's inbox (an admin then opens
