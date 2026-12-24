@@ -39,6 +39,8 @@
         l'overlay della schermata di gioco, sempre su nero.
     -->
     <attr name="colorFoglio" format="color" />
+    <!-- Le lettere del marchio dello studio: inchiostro sul chiaro, bianche sullo scuro. Solo li'. -->
+    <attr name="colorMarchioStudio" format="color" />
     <attr name="cartelliPieni" format="boolean" />
     <attr name="bordoDelFoglio" format="dimension" />
     <attr name="temaDelGioco" format="reference" />
