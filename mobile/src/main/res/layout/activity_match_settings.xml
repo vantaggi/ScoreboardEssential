@@ -216,6 +216,11 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Chi ha fatto l'app. Il margine libero intorno al marchio e' almeno mezzo diametro della O: 15dp a 120dp. -->
+        <ImageView android:id="@+id/studioMark" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:layout_marginTop="@dimen/space_32" android:contentDescription="@string/studio_name" android:src="@drawable/marchio_mad_town_apps" />
+
+        <TextView android:id="@+id/studioSignature" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_16" android:layout_marginBottom="@dimen/space_16" android:gravity="center" android:text="@string/studio_signature" android:textAppearance="@style/TextAppearance.App.Caption" />
+
     </LinearLayout>
     </ScrollView>
 </LinearLayout>

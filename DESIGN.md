@@ -3183,6 +3183,17 @@ Il verso lo decide l'azione, non il numero (`VersoDelFoglio` in `:core`): da 40 
 
 **Non visto.** Tutto e' stato guardato in immagini Robolectric (fotogrammi del giro compresi). Mancano: un telefono e un orologio veri, il sole, TalkBack, i fotogrammi persi (`dumpsys gfxinfo`), la batteria al polso.
 
+### Il marchio dello studio nelle Impostazioni (24 dicembre 2026)
+
+Cioti ha scelto di mostrare "Mad Town Apps" solo nelle informazioni dell'app del telefono, con la firma "un'app di Cioti". Avvio, icona, nome dell'app, orologio e dashboard non cambiano. Una schermata delle informazioni non c'e': il posto e' in fondo alle Impostazioni, sotto il gruppo App, dove sta gia' l'informativa sulla privacy.
+
+- **Piano (UI Constitution).** *Gerarchia:* ultima cosa della pagina, sotto ogni comando. *Layout:* centrato sul fondo, fuori dalle card; marchio largo 120dp, `space_32` sopra e `space_16` fino alla firma (il kit chiede almeno mezzo diametro della O, 15dp a questa misura). *Componenti riusati:* `TextAppearance.App.Caption`. *Stati e movimento:* nessuno, non si tocca. *Accessibilita':* l'immagine si legge "Mad Town Apps", poi la firma. *Schermo stretto e 200%:* il marchio tiene la sua misura, la firma cresce e va a capo.
+- **Token nuovi.** `marchio_studio_verde`, `_inchiostro` e `_bianco`, `marchio_studio_larghezza` e `_altezza`: valgono solo per `marchio_mad_town_apps`. `?attr/colorMarchioStudio` sceglie le lettere: inchiostro nel chiaro, bianche nello scuro e nell'alto contrasto, come i due file del kit, che hanno gli stessi tracciati.
+- **Conflitto dichiarato.** "L'unico colore e' quello delle squadre": il verde del marchio e' un'eccezione, perche' il kit vieta di ricolorarlo. Sta lontano dal gioco e non segna mai un comando o uno stato.
+- **Pattern vietati (10-review).** `misura-ui` a zero; nessuna ombra, nessun gradiente, nessuna emoji.
+- **Visto.** Immagini Robolectric a 411dp nei tre temi e a 360dp col testo al 200%, in italiano e inglese. **Non visto:** telefono vero e TalkBack.
+- **Da sapere.** Il kit dice che non e' stata fatta una ricerca sui marchi registrati: conviene farla prima di pubblicare.
+
 ### Cartelli al polso (23 dicembre 2026)
 
 **Piano.** Lo stesso cartello del telefono, ridotto alla cifra: nero, cifre bianche in Anton, il colore solo nelle barrette. Un numero letto in mezzo secondo resta il primo compito; il giro serve a vedere che il punto e' entrato e in che verso.
