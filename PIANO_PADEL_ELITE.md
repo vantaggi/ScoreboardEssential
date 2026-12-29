@@ -458,4 +458,6 @@ solo gli admin del gruppo; la lettura pubblica (`?g=`) resta com'e' (non decisa)
 
 **29 dicembre 2026 - Alto contrasto subito sul tabellone, foglio Partita fino in fondo (unito su `main`, PR 272, merge `7de7364`).** Due difetti visti sull'emulatore. Ogni schermata aperta si ricrea quando torna davanti se il contrasto e' cambiato (`AltoContrasto.registra`); `FoglioFinoInFondo` copre il caso in cui al foglio manca meno della barra di stato. Un test ciascuno, rossi senza la correzione. Provata sugli emulatori prima dell'unione.
 
-**29 dicembre 2026 - il registro segue la lingua (in PR).** Cambiata la lingua a partita aperta, le righe gia' scritte si riscrivono (`VoceDelRegistro`, `rileggiLaLingua`), coi nomi predefiniti e il ruolo del marcatore. Un test, rosso senza la correzione. Da riprovare sull'emulatore.
+**29 dicembre 2026 - il registro segue la lingua (unito su `main`, PR 274, merge `66166e0`).** Cambiata la lingua a partita aperta, le righe gia' scritte si riscrivono (`VoceDelRegistro`, `rileggiLaLingua`), coi nomi predefiniti e il ruolo del marcatore. Un test, rosso senza la correzione. Da riprovare sull'emulatore.
+
+**29 dicembre 2026 - versione 1.0.1 per Google Play (in PR).** Telefono codice 4, orologio 2004: porta nel test interno le PR 272, 273 e 274, uscite dopo la 1.0.0. Schermate del telefono rifatte (nomi staccati dal -1) e `docs/PLAY_CONSOLE.md` coi passi come sono andati davvero.

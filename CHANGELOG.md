@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Non rilasciato]
 
+## [1.0.1] - 2026-12-29
+
 ### Aggiunto
 - "Esporta partita" anche nella versione pubblica, gratis: nel padel Condividi e lo Storico danno il file della
   partita, da mandare a chi tiene la classifica in Padel Elite.
