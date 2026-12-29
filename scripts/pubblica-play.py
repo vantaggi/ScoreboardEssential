@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Carica telefono e orologio, gia' firmati, nel test chiuso di Google Play e li manda in revisione.
 
+    python3 scripts/pubblica-play.py versione
+        stampa la versione e le novita' in italiano; si ferma se manca qualcosa. Non usa la rete
     python3 scripts/pubblica-play.py controlla
         prova il collegamento: elenca i canali e che cosa c'e' dentro, non cambia niente
     python3 scripts/pubblica-play.py pubblica --telefono mobile.aab --orologio wear.aab
@@ -57,6 +59,16 @@ def novita(radice: Path, nome: str) -> list:
             raise Fermo(f"{file.relative_to(radice)}: {len(testo)} caratteri, Google ne accetta {LIMITE_NOVITA}")
         note.append({"language": lingua, "text": testo})
     return note
+
+
+def pronta(radice: Path) -> tuple:
+    """Codici di telefono e orologio, nome della versione e novita', se tutto torna."""
+    versioni = {m: versione(radice, m) for m in ("mobile", "wear")}
+    nomi = {nome for _, nome in versioni.values()}
+    if len(nomi) != 1:
+        raise Fermo(f"telefono e orologio hanno versioni diverse: {', '.join(sorted(nomi))}")
+    nome = nomi.pop()
+    return versioni, nome, novita(radice, nome)
 
 
 class Google:
@@ -124,12 +136,7 @@ def controlla(google: Google):
 
 
 def pubblica(google: Google, radice: Path, pacchetti: dict):
-    versioni = {m: versione(radice, m) for m in pacchetti}
-    nomi = {nome for _, nome in versioni.values()}
-    if len(nomi) != 1:
-        raise Fermo(f"telefono e orologio hanno versioni diverse: {', '.join(sorted(nomi))}")
-    nome = nomi.pop()
-    note = novita(radice, nome)
+    versioni, nome, note = pronta(radice)
     dati = {m: p.read_bytes() for m, p in pacchetti.items()}
 
     modifica, canali = apri(google)
@@ -176,11 +183,15 @@ def pubblica(google: Google, radice: Path, pacchetti: dict):
 
 def main(argomenti=None, google=None, radice=RADICE) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("azione", choices=("controlla", "pubblica"))
+    p.add_argument("azione", choices=("versione", "controlla", "pubblica"))
     p.add_argument("--telefono", type=Path)
     p.add_argument("--orologio", type=Path)
     a = p.parse_args(argomenti)
     try:
+        if a.azione == "versione":
+            _, nome, note = pronta(radice)
+            print(f"{nome}\n\n{note[0]['text']}")
+            return 0
         if google is None:
             gettone = os.environ.get("PLAY_TOKEN", "")
             if not gettone:

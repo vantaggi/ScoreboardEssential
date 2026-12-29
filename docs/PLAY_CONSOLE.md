@@ -173,34 +173,33 @@ testi della scheda e informativa ricontrollati il 23 dicembre 2026.
 
 ## 8. Uscita automatica
 
-Il workflow **Google Play** (`.github/workflows/google-play.yml`) fa da solo quello che le sezioni sopra fanno a mano:
-costruisce i due pacchetti con `-Pplay`, li firma, li carica insieme nel test chiuso ("alpha" e "wear:Orologio") e
-li invia in revisione. Scritto il 29 dicembre 2026; **funziona solo dopo il collegamento qui sotto**. Fino ad allora
-si firma con `FIRMA.cmd`.
+Scelta del proprietario, 29 dicembre 2026: **la chiave resta sul suo PC e firma lui**; tutto il resto va da solo.
+Scritta lo stesso giorno; **funziona solo dopo il collegamento qui sotto**, fino ad allora vale `FIRMA.cmd`.
 
 **Per ogni versione**
 
 1. PR di versione: `versionCode` e `versionName` di telefono e orologio, `CHANGELOG.md` e le novita' per i tester in
    `docs/play/novita/<versione>/it-IT.txt` e `en-US.txt` (al massimo 500 caratteri, senza dati personali).
-2. PR unita su `main` con le regole di `CLAUDE.md`.
-3. **Il si' del proprietario per quella versione.** Poi, da una sessione di Claude o dalla pagina Actions:
-   `gh api -X POST repos/vantaggi/ScoreboardEssential/actions/workflows/google-play.yml/dispatches -f ref=main -f 'inputs[azione]=pubblica'`
-4. Se si ferma, l'errore dice perche' e su Google non e' cambiato niente. Unica eccezione: la rete caduta durante
-   l'invio; prima di riprovare si lancia con `azione=controlla`, che elenca che cosa c'e' nei canali.
+2. Unita su `main`, il workflow **Google Play** (`.github/workflows/google-play.yml`) costruisce i due pacchetti.
+3. Il proprietario fa doppio clic su `play-da-caricare\PUBBLICA.cmd` (`scripts/pubblica-dal-pc.py`): legge versione e
+   novita', scrive `si` e la password. Quel si' e' l'ok per quella versione. Lo script firma, consegna i pacchetti in
+   una bozza di release e il workflow li carica insieme nel test chiuso ("alpha" e "wear:Orologio") e li invia in
+   revisione; alla fine la bozza sparisce e sul PC compare "FATTO".
 
-Si ferma da solo se: la versione e' gia' su Google Play, mancano le novita', telefono e orologio hanno versioni
-diverse, il pacchetto non e' quello di `build.gradle`, oppure Google sta gia' rivedendo delle modifiche (di suo
-l'API annullerebbe quella revisione). La **produzione** resta a mano in Play Console: lo script non la conosce.
+Si ferma da solo, e dice perche', se: la versione e' gia' su Google Play, mancano le novita', telefono e orologio
+hanno versioni diverse, il pacchetto non e' quello di `build.gradle`, oppure Google sta gia' rivedendo delle modifiche
+(di suo l'API annullerebbe quella revisione). O escono tutti e due o nessuno. Se cade la rete durante l'invio, prima
+di riprovare si lancia il workflow con `controlla`, che elenca che cosa c'e' nei canali. La **produzione** resta a
+mano in Play Console: lo script non la conosce.
 
 **Collegamento, una volta sola**
 
 | Che cosa | Dove | Chi |
 |---|---|---|
-| Ambiente `play`, solo ramo `main` | GitHub, Settings, Environments | Claude dal browser |
-| Segreti `PLAY_CHIAVE_BASE64` e `PLAY_CHIAVE_PASSWORD` nell'ambiente `play` | dal PC, con `gh secret set --env play` | Il proprietario scrive la password |
+| Ambiente `play`, solo ramo `main`, con le variabili `PLAY_PROVIDER` e `PLAY_ACCOUNT` (non sono segrete) | GitHub, Settings, Environments | Claude dal browser |
 | Progetto Google Cloud con l'API "Google Play Android Developer", account di servizio senza chiavi e Workload Identity che accetta solo `repo:vantaggi/ScoreboardEssential:environment:play` | Google Cloud | Claude dal browser, il proprietario accetta i termini |
-| Variabili `PLAY_PROVIDER` e `PLAY_ACCOUNT` nell'ambiente `play` (non sono segrete) | GitHub | Claude dal browser |
 | Account di servizio invitato per questa sola app, coi permessi di vedere l'app e di pubblicare **nei canali di test**, non in produzione | Play Console, Utenti e autorizzazioni | Il proprietario conferma |
-| Prova con `azione=controlla` | GitHub Actions | Claude |
+| `PUBBLICA.cmd` e `pubblica-dal-pc.py` copiati da `scripts/` in `play-da-caricare` | PC | Claude |
+| Prova: workflow **Google Play** con `controlla` | GitHub Actions | Claude |
 
-Per togliere tutto: si cancellano i due segreti su GitHub e si rimuove l'account di servizio da Play Console.
+Nessuna chiave e nessuna password stanno su GitHub. Per togliere tutto si rimuove l'account di servizio da Play Console.

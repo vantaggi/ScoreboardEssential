@@ -114,6 +114,10 @@ class PubblicaPlay(unittest.TestCase):
         self.assertEqual(["Correzioni", "Fixes"], [n["text"] for n in uscita["releaseNotes"]])
         self.assertEqual(["ERROR_IF_IN_REVIEW"], self.server.chiamate[-1][2]["changesInReviewBehavior"])
 
+    def test_versione_non_usa_la_rete(self):
+        self.assertEqual((0, ""), self.lancia("versione"))
+        self.assertEqual([], self.passi())
+
     def test_controlla_non_carica_e_non_conferma(self):
         self.assertEqual((0, ""), self.lancia("controlla"))
         self.assertEqual([("POST", "edits"), ("GET", "edits/7/tracks"), ("DELETE", "edits/7")], self.passi())

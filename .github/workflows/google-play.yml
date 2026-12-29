@@ -1,38 +1,50 @@
 name: Google Play
 
-# Porta una versione nel test chiuso di Google Play, telefono e orologio insieme: costruisce, firma, carica
-# e invia in revisione. Parte SOLO a mano, da main, dopo il si' del proprietario per quella versione
-# (docs/PLAY_CONSOLE.md, "Uscita automatica"). Non puo' pubblicare in produzione.
+# Porta una versione nel test chiuso di Google Play, telefono e orologio insieme (docs/PLAY_CONSOLE.md,
+# "Uscita automatica"). La chiave di firma non e' qui: sta sul PC del proprietario, e senza la sua firma non
+# esce niente. Non puo' pubblicare in produzione.
 #
-#   controlla  costruisce, firma e prova il collegamento con Google: non carica niente
-#   pubblica   lo stesso, poi carica e invia
+#   costruisci  da solo quando su main cambia un build.gradle: prepara i pacchetti da firmare
+#   pubblica    lo avvia scripts/pubblica-dal-pc.py dopo la firma: carica i pacchetti firmati e li invia
+#   controlla   prova il collegamento con Google, non cambia niente
 on:
+  push:
+    branches: [main]
+    paths: ["mobile/build.gradle", "wear/build.gradle"]
   workflow_dispatch:
     inputs:
       azione:
-        description: "controlla: solo prova. pubblica: esce ai tester"
+        description: "controlla: prova il collegamento. pubblica la avvia lo script del PC dopo la firma"
         type: choice
-        options: [controlla, pubblica]
+        options: [controlla, costruisci, pubblica]
         default: controlla
+      uscita:
+        description: "Solo per pubblica: la bozza di release coi due pacchetti firmati"
+        type: string
+        default: ""
 
 # Due uscite insieme aprirebbero due modifiche sulla stessa app, e un'uscita a meta' non si interrompe.
 concurrency:
-  group: google-play
+  group: google-play-${{ inputs.azione || 'costruisci' }}
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  # Qui girano Gradle e i suoi plugin: niente chiave ne' accesso a Google.
+  # Qui girano Gradle e i suoi plugin: nessun accesso a Google.
   costruisci:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.azione == 'costruisci')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      # Subito, prima dei dieci minuti di build: si ferma se mancano le novita' o le due versioni non tornano.
+      - name: Legge versione e novita'
+        shell: bash # da' pipefail: senza, l'esito sarebbe quello di tee
+        run: python3 scripts/pubblica-play.py versione | tee versione.txt
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           java-version: "17"
@@ -47,41 +59,26 @@ jobs:
         with:
           name: da-firmare
           path: |
+            versione.txt
             mobile/build/outputs/bundle/release/mobile-release.aab
             wear/build/outputs/bundle/release/wear-release.aab
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 30
 
-  # Qui ci sono chiave e accesso: girano solo gli script della repo e azioni fissate a un commit.
-  # L'ambiente "play" da' i segreti soltanto a main.
-  pubblica:
-    needs: costruisci
+  # Qui c'e' l'accesso a Google: girano solo gli script della repo e un'azione fissata a un commit.
+  # L'ambiente "play" vale soltanto per main.
+  google:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.azione != 'costruisci'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: play
     permissions:
-      contents: read
+      contents: write # legge e poi cancella la bozza di release: le bozze non si vedono con "read"
       id-token: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
-        with:
-          java-version: "17"
-          distribution: "temurin"
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: da-firmare
-          path: pacchetti
-      - name: Firma
-        env:
-          CHIAVE_BASE64: ${{ secrets.PLAY_CHIAVE_BASE64 }}
-          CHIAVE_PASSWORD: ${{ secrets.PLAY_CHIAVE_PASSWORD }}
-        run: |
-          scripts/firma-play.sh \
-            pacchetti/mobile/build/outputs/bundle/release/mobile-release.aab \
-            pacchetti/wear/build/outputs/bundle/release/wear-release.aab
       # Accesso senza chiavi salvate: GitHub dimostra a Google chi e' e riceve un gettone che scade da solo.
       - name: Accede a Google
         id: google
@@ -97,11 +94,21 @@ jobs:
         env:
           PLAY_TOKEN: ${{ steps.google.outputs.access_token }}
         run: python3 scripts/pubblica-play.py controlla
+      - name: Prende i pacchetti firmati
+        if: inputs.azione == 'pubblica'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          USCITA: ${{ inputs.uscita }}
+        run: gh release download "$USCITA" -R "$GITHUB_REPOSITORY" -D pacchetti -p telefono.aab -p orologio.aab
       - name: Carica e invia in revisione
         if: inputs.azione == 'pubblica'
         env:
           PLAY_TOKEN: ${{ steps.google.outputs.access_token }}
-        run: |
-          python3 scripts/pubblica-play.py pubblica \
-            --telefono pacchetti/mobile/build/outputs/bundle/release/mobile-release.aab \
-            --orologio pacchetti/wear/build/outputs/bundle/release/wear-release.aab
+        run: python3 scripts/pubblica-play.py pubblica --telefono pacchetti/telefono.aab --orologio pacchetti/orologio.aab
+      # I pacchetti ora sono su Google Play. Se il caricamento si e' fermato la bozza resta, per riprovare.
+      - name: Toglie la bozza
+        if: inputs.azione == 'pubblica'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          USCITA: ${{ inputs.uscita }}
+        run: gh release delete "$USCITA" -R "$GITHUB_REPOSITORY" --yes || echo "::warning::bozza $USCITA da cancellare a mano"
