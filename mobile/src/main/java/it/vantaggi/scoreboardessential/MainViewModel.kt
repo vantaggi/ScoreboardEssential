@@ -58,6 +58,7 @@ import it.vantaggi.scoreboardessential.database.Team
 import it.vantaggi.scoreboardessential.domain.models.MatchEvent
 import it.vantaggi.scoreboardessential.domain.models.MatchEventType
 import it.vantaggi.scoreboardessential.domain.models.MatchReportData
+import it.vantaggi.scoreboardessential.domain.models.VoceDelRegistro
 import it.vantaggi.scoreboardessential.padelelite.ChiusuraFase
 import it.vantaggi.scoreboardessential.padelelite.DirettaFase
 import it.vantaggi.scoreboardessential.padelelite.DirettaFoto
@@ -273,7 +274,7 @@ class MainViewModel(
                 viewModelScope.launch {
                     binder.getService().keeperTimerExpired.collect {
                         _isKeeperTimerExpired.postValue(true)
-                        addMatchEvent(testo(R.string.log_keeper_expired))
+                        addMatchEvent(voce(R.string.log_keeper_expired))
                     }
                 }
             }
@@ -527,11 +528,18 @@ class MainViewModel(
         }
 
     /**
-     * Riscrive i nomi predefiniti nella lingua in uso. Il modello vive piu' della schermata: cambiata la lingua,
-     * il tabellone diceva ancora "Team 1" e le impostazioni "Squadra 1".
+     * Riscrive nella lingua in uso i nomi predefiniti e le righe del registro. Il modello vive piu' della schermata:
+     * cambiata la lingua, il tabellone diceva ancora "Team 1" e le righe gia' scritte restavano in quella di prima.
      */
     fun rileggiLaLingua() {
         linguaInUso.value = Unit
+        synchronized(matchEventLog) {
+            val righe = matchEventLog.map(::nellaLinguaInUso)
+            if (righe == matchEventLog) return
+            matchEventLog.clear()
+            matchEventLog.addAll(righe)
+            pubblicaRegistro()
+        }
     }
 
     /**
@@ -1206,7 +1214,7 @@ class MainViewModel(
         // Niente "premi START": nel padel e nel tennis START e' nascosto. Scegliere la frase
         // dalle capacita' qui non basterebbe: all'avvio questa riga nasce col calcio di default
         // e resta quando le impostazioni portano un altro sport (applySport non la riscrive).
-        addMatchEvent(testo(R.string.match_ready))
+        addMatchEvent(voce(R.string.match_ready))
         sendMatchStateUpdate(true)
     }
 
@@ -1245,7 +1253,7 @@ class MainViewModel(
         } else {
             _team2Players.value = _team2Players.value?.plus(playerWithRoles)
         }
-        addMatchEvent(testo(R.string.log_player_added, playerWithRoles.player.playerName, nomeSenzaSigle(teamId)), team = teamId)
+        addMatchEvent(voce(R.string.log_player_added, playerWithRoles.player.playerName, nomeSenzaSigle(teamId)), team = teamId)
         refreshServeOrder()
         salvaRoseDellaRigaViva()
     }
@@ -1595,7 +1603,7 @@ class MainViewModel(
                 )
             val playerRepository = PlayerRepository(playerDao)
             playerRepository.insertPlayerWithRoles(player, roleIds)
-            addMatchEvent(testo(R.string.log_player_created, name))
+            addMatchEvent(voce(R.string.log_player_created, name))
         }
     }
 
@@ -1909,7 +1917,7 @@ class MainViewModel(
             updateScore(attiva.team1Score, attiva.team2Score)
         }
         rebuildEventsAndUndo()
-        addMatchEvent(testo(R.string.match_resumed))
+        addMatchEvent(voce(R.string.match_resumed))
     }
 
     /**
@@ -1989,12 +1997,12 @@ class MainViewModel(
                 is ScoringEvent.Point -> {
                     val giocatore = evento.playerId?.let { id -> rosa.find { it.player.playerId == id } }
                     addMatchEvent(
-                        "Goal",
+                        voce = null,
                         team = squadra,
                         // Giocatore non piu' in rosa: resta attribuito (e annullabile con il suo
                         // decremento), ma si mostra il nome della squadra invece di niente.
                         player = giocatore?.player?.playerName ?: nomeSquadra,
-                        playerRole = giocatore?.roles?.joinToString(", ") { RoleUtils.nome(getApplication(), it.name) },
+                        ruoli = giocatore?.roles?.map { it.name },
                         type = MatchEventType.SCORE,
                         engineIndex = indice,
                         playerId = evento.playerId,
@@ -2005,7 +2013,7 @@ class MainViewModel(
 
                 is ScoringEvent.Correction -> {
                     addMatchEvent(
-                        testo(R.string.log_score_correction, nomeNelRegistro(squadra)),
+                        voce(R.string.log_score_correction, nomeNelRegistro(squadra)),
                         team = squadra,
                         engineIndex = indice,
                         pubblica = false,
@@ -2015,7 +2023,7 @@ class MainViewModel(
 
                 is ScoringEvent.ServeChoice -> {
                     addMatchEvent(
-                        testo(R.string.log_serve_choice, nomeDiChiServe(stato)),
+                        voce(R.string.log_serve_choice, nomeDiChiServe(stato)),
                         team = squadra,
                         type = MatchEventType.SERVE,
                         engineIndex = indice,
@@ -2362,7 +2370,7 @@ class MainViewModel(
             triggerHapticFeedback()
             // Anche la correzione porta il suo indice: e' un evento del motore come un punto, e
             // annullarla deve togliere questa riga e non quella di un gol.
-            addMatchEvent(testo(R.string.log_score_correction, nomeNelRegistro(teamId)), team = teamId, engineIndex = engine.log.lastIndex)
+            addMatchEvent(voce(R.string.log_score_correction, nomeNelRegistro(teamId)), team = teamId, engineIndex = engine.log.lastIndex)
         }
     }
 
@@ -2386,7 +2394,7 @@ class MainViewModel(
         if (engine.state == prima) return
         publishEngineState()
         addMatchEvent(
-            testo(R.string.log_serve_choice, nomeDiChiServe(engine.state)),
+            voce(R.string.log_serve_choice, nomeDiChiServe(engine.state)),
             team = lato,
             type = MatchEventType.SERVE,
             engineIndex = engine.log.lastIndex,
@@ -2443,7 +2451,7 @@ class MainViewModel(
     ) {
         val teamName = if (team == 1) team1Name.value else team2Name.value
         addMatchEvent(
-            "Goal",
+            voce = null,
             team = team,
             player = teamName,
             type = MatchEventType.SCORE,
@@ -2510,14 +2518,15 @@ class MainViewModel(
         persistLiveMatch()
         viewModelScope.launch { playerDao.incrementGoals(playerWithRoles.player.playerId) }
 
-        val ruoli = playerWithRoles.roles.joinToString(", ") { RoleUtils.nome(getApplication(), it.name) }
+        val ruoli = playerWithRoles.roles.map { it.name }
         synchronized(matchEventLog) {
             val i = matchEventLog.indexOfFirst { it.engineIndex == engineIndex }
             if (i >= 0) {
                 matchEventLog[i] =
                     matchEventLog[i].copy(
                         player = playerWithRoles.player.playerName,
-                        playerRole = ruoli,
+                        playerRole = scriviIRuoli(ruoli),
+                        ruoli = ruoli,
                         playerId = playerWithRoles.player.playerId,
                     )
                 pubblicaRegistro()
@@ -2586,7 +2595,7 @@ class MainViewModel(
                 sportRules.capabilities.attributesScorer -> R.string.log_undo_goal
                 else -> R.string.log_undo_point
             }
-        addMatchEvent(testo(cosa), team = evento.side)
+        addMatchEvent(voce(cosa), team = evento.side)
         return evento
     }
 
@@ -2643,9 +2652,9 @@ class MainViewModel(
                 if (seconds >
                     0
                 ) {
-                    testo(R.string.log_keeper_set, TimeUtils.formatTime(seconds * 1000L))
+                    voce(R.string.log_keeper_set, TimeUtils.formatTime(seconds * 1000L))
                 } else {
-                    testo(R.string.log_keeper_off)
+                    voce(R.string.log_keeper_off)
                 },
             )
         }
@@ -2659,7 +2668,7 @@ class MainViewModel(
         if (!isServiceBound || keeperTimerDuration <= 0) return
         _isKeeperTimerExpired.value = false
         matchTimerService?.startKeeperTimer(keeperTimerDuration, fromRemote)
-        addMatchEvent(testo(R.string.log_keeper_started, TimeUtils.formatTime(keeperTimerDuration)))
+        addMatchEvent(voce(R.string.log_keeper_started, TimeUtils.formatTime(keeperTimerDuration)))
     }
 
     /**
@@ -2675,7 +2684,7 @@ class MainViewModel(
         if (!isServiceBound || keeperTimerDuration <= 0) return
         _isKeeperTimerExpired.value = false
         matchTimerService?.restartKeeperTimer(keeperTimerDuration)
-        addMatchEvent(testo(R.string.log_keeper_started, TimeUtils.formatTime(keeperTimerDuration)))
+        addMatchEvent(voce(R.string.log_keeper_started, TimeUtils.formatTime(keeperTimerDuration)))
     }
 
     fun pauseKeeperTimer(fromRemote: Boolean = false) {
@@ -2687,7 +2696,7 @@ class MainViewModel(
         if (!isServiceBound) return
         _isKeeperTimerExpired.value = false
         matchTimerService?.resetKeeperTimer(fromRemote)
-        addMatchEvent(testo(R.string.log_keeper_reset))
+        addMatchEvent(voce(R.string.log_keeper_reset))
     }
 
     // --- Match Events ---
@@ -2697,6 +2706,37 @@ class MainViewModel(
         @StringRes id: Int,
         vararg argomenti: Any,
     ): String = LocaleHelper.wrapForService(getApplication()).getString(id, *argomenti)
+
+    private fun voce(
+        @StringRes id: Int,
+        vararg argomenti: Any,
+    ) = VoceDelRegistro(id, argomenti.toList())
+
+    private fun scrivi(voce: VoceDelRegistro): String = testo(voce.testo, *voce.argomenti.toTypedArray())
+
+    private fun scriviIRuoli(ruoli: List<String>): String {
+        val contesto = LocaleHelper.wrapForService(getApplication())
+        return ruoli.joinToString(", ") { RoleUtils.nome(contesto, it) }
+    }
+
+    /** Un nome predefinito gia' scritto ("Team 1") nella lingua in uso; un nome scelto resta com'e'. */
+    private fun nellaLinguaInUso(nome: String): String =
+        when (nome.takeIf(EtichettaSquadra::predefinito)?.filter(Char::isDigit)) {
+            "1" -> testo(R.string.label_team_1)
+            "2" -> testo(R.string.label_team_2)
+            else -> nome
+        }
+
+    /** La riga [riga] riscritta nella lingua in uso, coi nomi di allora. */
+    private fun nellaLinguaInUso(riga: MatchEvent): MatchEvent {
+        val voce = riga.voce?.let { v -> v.copy(argomenti = v.argomenti.map { if (it is String) nellaLinguaInUso(it) else it }) }
+        return riga.copy(
+            event = voce?.let(::scrivi) ?: riga.event,
+            voce = voce,
+            player = riga.player?.let { if (riga.playerId == null) nellaLinguaInUso(it) else it },
+            playerRole = riga.ruoli?.let(::scriviIRuoli),
+        )
+    }
 
     /** Il nome della squadra nel registro: il predefinito ("Team 1") nella lingua in uso. */
     private fun nomeNelRegistro(squadra: Int): String =
@@ -2714,11 +2754,12 @@ class MainViewModel(
             EtichettaSquadra.mostrato(_team2Name.value, testo(R.string.label_team_2))
         }
 
+    /** [voce] null e' un punto: la frase la scrive la schermata, da marcatore e squadra. */
     private fun addMatchEvent(
-        event: String,
+        voce: VoceDelRegistro?,
         team: Int? = null,
         player: String? = null,
-        playerRole: String? = null,
+        ruoli: List<String>? = null,
         type: MatchEventType = MatchEventType.INFO,
         engineIndex: Int? = null,
         playerId: Int? = null,
@@ -2740,7 +2781,18 @@ class MainViewModel(
             // in testa: ordine cronologico inverso
             matchEventLog.add(
                 0,
-                MatchEvent(timestamp, event, team, player, playerRole, type, engineIndex, playerId),
+                MatchEvent(
+                    timestamp = timestamp,
+                    event = voce?.let(::scrivi) ?: "Goal",
+                    team = team,
+                    player = player,
+                    playerRole = ruoli?.let(::scriviIRuoli),
+                    type = type,
+                    engineIndex = engineIndex,
+                    playerId = playerId,
+                    voce = voce,
+                    ruoli = ruoli,
+                ),
             )
             if (pubblica) pubblicaRegistro()
         }
@@ -2933,7 +2985,7 @@ class MainViewModel(
                 )
                 currentMatchId = null
 
-                addMatchEvent(testo(R.string.log_match_ended, team1Score.value ?: 0, team2Score.value ?: 0))
+                addMatchEvent(voce(R.string.log_match_ended, team1Score.value ?: 0, team2Score.value ?: 0))
 
                 sendMatchStateUpdate(false)
                 startNewMatch()
