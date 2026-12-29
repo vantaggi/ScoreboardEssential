@@ -1228,6 +1228,31 @@ class MainViewModel(
         _team2Name.value = name
     }
 
+    /**
+     * Il nome e il colore scelti dal tabellone. Si scrivono nelle impostazioni e tornano da li' (vedi init), come quelli
+     * scelti nelle Impostazioni: tenuto solo qui, il nome si perdeva alla prima impostazione che cambiava. Un nome
+     * predefinito, in qualunque lingua, si salva come "nessun nome scelto". Null: non cambia.
+     */
+    fun salvaSquadra(
+        team: Int,
+        nome: String?,
+        colore: Int?,
+    ) {
+        viewModelScope.launch {
+            if (nome != null) {
+                val predefinito = EtichettaSquadra.predefinito(nome)
+                if (team == 1) {
+                    matchSettingsRepository.setTeam1Name(if (predefinito) MatchSettingsRepository.DEFAULT_TEAM1_NAME else nome)
+                } else {
+                    matchSettingsRepository.setTeam2Name(if (predefinito) MatchSettingsRepository.DEFAULT_TEAM2_NAME else nome)
+                }
+            }
+            if (colore != null) {
+                if (team == 1) matchSettingsRepository.setTeam1Color(colore) else matchSettingsRepository.setTeam2Color(colore)
+            }
+        }
+    }
+
     fun setTeamColor(
         team: Int,
         color: Int,
