@@ -673,7 +673,14 @@
     <!-- Il titolo del dialogo nel carattere dei cartelli. -->
     <style name="MaterialAlertDialog.App.Titolo" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:textAppearance">@style/TextAppearance.App.Titolo.Medio</item>
-        <item name="android:maxLines">3</item>
+        <!--
+            Va a capo quanto serve e non si tronca. Material lo tiene su una riga: il titolo che non ci sta si rimpicciolisce,
+            anche per una sola misura stretta (la tastiera che si apre), e non torna piu' grande.
+        -->
+        <item name="android:singleLine">false</item>
+        <item name="android:scrollHorizontally">false</item>
+        <item name="android:ellipsize">none</item>
+        <item name="android:maxLines">100</item>
     </style>
 
     <style name="Widget.App.CheckedTextView" parent="Widget.Material3.CheckedTextView">

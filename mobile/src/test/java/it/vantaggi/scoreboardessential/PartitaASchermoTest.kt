@@ -477,6 +477,36 @@ class PartitaASchermoTest {
         assertEquals("alla prossima apertura", "Leoni", runBlocking { impostazioni.getTeam1Name() })
     }
 
+    /**
+     * Rosso se le righe del punteggio tengono il nome che la squadra aveva allora: la striscia e la partita ripristinata
+     * dicono quello di adesso, e lo stesso gol aveva due nomi. Chi e' entrato in squadra resta com'era scritto.
+     */
+    @Test
+    fun `cambiato il nome della squadra lo prendono anche i suoi gol nel registro`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        val anna = PlayerWithRoles(Player(1, "Anna", 0, 0), emptyList())
+        viewModel.addPlayerToTeam(anna, 1)
+        repeat(3) { viewModel.addScore(1) }
+        viewModel.addScore(2)
+        assertTrue(viewModel.attributeScorer(0, anna))
+        viewModel.subtractScore(1)
+
+        cambiaIlNome(activity, "Gufi")
+        attendi("il nome non e' cambiato") { viewModel.team1Name.value == "Gufi" }
+        cambiaIlNome(activity, "Leoni")
+        attendi("il nome non e' cambiato di nuovo") { viewModel.team1Name.value == "Leoni" }
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val righe = viewModel.registroDelFoglio.value!!
+        assertEquals(
+            listOf("Leoni", "Leoni", "Anna"),
+            righe.filter { it.type == MatchEventType.SCORE && it.team == 1 }.map { it.player },
+        )
+        assertEquals("Squadra 2", righe.single { it.type == MatchEventType.SCORE && it.team == 2 }.player)
+        assertTrue(righe.any { it.event == "Correzione per Leoni" })
+        assertTrue(righe.any { it.event == "Anna entra in Squadra 1" })
+    }
+
     /** Rosso se salvare il dialogo senza toccare il nome fissa "Squadra 1": in inglese il nome non cambierebbe piu'. */
     @Test
     fun `salvare il nome predefinito non lo fa diventare un nome scelto`() {
