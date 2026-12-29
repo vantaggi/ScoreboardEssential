@@ -24,6 +24,7 @@ import it.vantaggi.scoreboardessential.database.AppDatabase
 import it.vantaggi.scoreboardessential.database.Player
 import it.vantaggi.scoreboardessential.database.PlayerWithRoles
 import it.vantaggi.scoreboardessential.database.Role
+import it.vantaggi.scoreboardessential.domain.models.MatchEventType
 import it.vantaggi.scoreboardessential.padelelite.PadelEliteConfig
 import it.vantaggi.scoreboardessential.service.MatchTimerService
 import it.vantaggi.scoreboardessential.shared.cartelli.FoglioCheGira
@@ -444,6 +445,49 @@ class PartitaASchermoTest {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
             activity.finish()
         }
+    }
+
+    private fun cambiaInItaliano(controlla: () -> Unit) =
+        try {
+            LocaleHelper.apply("it")
+            shadowOf(Looper.getMainLooper()).idle()
+            Robolectric.buildActivity(MainActivity::class.java).setup().get()
+            shadowOf(Looper.getMainLooper()).idle()
+            controlla()
+        } finally {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+        }
+
+    /** Rosso se le righe gia' scritte nel registro restano nella lingua di prima, coi nomi predefiniti e i ruoli dentro. */
+    @Test
+    @Config(sdk = [30], qualifiers = "en-w411dp-h923dp-xxhdpi")
+    fun `cambiata la lingua si riscrive anche il registro del calcio`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        val anna = PlayerWithRoles(Player(1, "Anna", 0, 0), listOf(Role(1, "Portiere", "PORTA")))
+        viewModel.addPlayerToTeam(anna, 1)
+        viewModel.addScore(1)
+        viewModel.addScore(2)
+        assertTrue(viewModel.attributeScorer(0, anna))
+        viewModel.subtractScore(2)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        fun righe() = viewModel.registroDelFoglio.value!!
+        assertTrue(righe().any { it.event == "Anna added to Team 1" })
+        assertTrue(righe().any { it.event == "Score correction for Team 2" })
+        val quante = righe().size
+
+        cambiaInItaliano {
+            val testi = righe().map { it.event }
+            assertEquals("nessuna riga in piu' o in meno", quante, testi.size)
+            assertTrue(
+                testi.toString(),
+                testi.containsAll(listOf("Nuova partita pronta", "Anna entra in Squadra 1", "Correzione per Squadra 2")),
+            )
+            val gol = righe().first { it.playerId == 1 }
+            assertEquals("Anna" to "Portiere", gol.player to gol.playerRole)
+            assertEquals("Squadra 2", righe().first { it.type == MatchEventType.SCORE && it.playerId == null }.player)
+        }
+        activity.finish()
     }
 
     private fun iconeScure(activity: MainActivity) =

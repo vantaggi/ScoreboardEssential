@@ -3247,3 +3247,10 @@ Due difetti visti sull'emulatore nelle prove prima della pubblicazione; nessuna 
 - **Piano (UI Constitution).** Gerarchia, layout, testi, movimento e accessibilita' invariati. Componente nuovo: `FoglioFinoInFondo`, una `NestedScrollView`. Token nuovi e conflitti: nessuno.
 - **Pattern vietati (10-review).** `scripts/misura-ui.py --blocca` a zero.
 - **Non visto a schermo.** Provato con Robolectric; da riprovare sull'emulatore.
+
+### Il registro segue la lingua (29 dicembre 2026)
+
+Cambiando lingua a partita aperta, le righe gia' scritte nel registro restavano in quella di prima fino alla riapertura dell'app. Ogni riga ora tiene la risorsa e i suoi argomenti (`VoceDelRegistro`) e si riscrive quando la schermata si riapre nella lingua nuova, coi nomi predefiniti delle squadre e il ruolo del marcatore. I nomi scelti restano com'erano.
+
+- **Piano (UI Constitution).** Gerarchia, layout, componenti, movimento e accessibilita' invariati. Token, testi e conflitti nuovi: nessuno. `scripts/misura-ui.py --blocca` a zero.
+- **Non visto a schermo.** Provato con Robolectric su Android 11; da riprovare sull'emulatore.

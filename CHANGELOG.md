@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Non rilasciato]
 
+## [1.0.1] - 2026-12-29
+
 ### Aggiunto
 - "Esporta partita" anche nella versione pubblica, gratis: nel padel Condividi e lo Storico danno il file della
   partita, da mandare a chi tiene la classifica in Padel Elite.
@@ -21,6 +23,7 @@ Controllo dell'app del telefono prima di Google Play (23 dicembre 2026).
 ### Corretto
 - L'alto contrasto acceso o spento dalle Impostazioni vale subito anche sul tabellone e sul foglio Partita: nel tema
   scuro tenevano i colori di prima finche' non si riapriva l'app.
+- Cambiata la lingua, anche le righe gia' scritte nel registro della partita passano alla lingua nuova.
 - Il foglio Partita aperto arriva sempre in fondo: quando era alto quasi quanto lo schermo si fermava un po' sopra e
   sotto si vedevano i pulsanti "+".
 - L'orologio che non ha ricevuto il punteggio dal telefono lo recupera da solo, senza riaprire l'app.
