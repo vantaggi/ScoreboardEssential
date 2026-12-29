@@ -2570,6 +2570,7 @@ class MainViewModel(
         registra: Boolean = true,
     ) {
         keeperTimerDuration = seconds * 1000
+        matchTimerService?.cambiaLaDurataDelPortiere(keeperTimerDuration)
         val inCorso = seconds > 0 && matchTimerService?.isKeeperTimerRunning?.value == true
         // Il conto in corso finisce com'era partito, sui due schermi: la durata nuova vale dal prossimo.
         if (!inCorso) _keeperTimerValue.value = keeperTimerDuration

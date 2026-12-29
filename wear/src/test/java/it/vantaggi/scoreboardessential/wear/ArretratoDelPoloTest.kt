@@ -896,6 +896,32 @@ class ArretratoDelPoloTest {
         assertEquals("anche un ViewModel nuovo le dice rifiutate", 2, viewModel.rifiutati.value)
     }
 
+    /** Prove del 23 dicembre 2026: "1 rifiutato" restava anche a partite nuove, finche' non lo si scartava dal menu. */
+    @Test
+    fun `l'avviso dei rifiutati dura la partita dopo il rifiuto e se ne va con la successiva`() {
+        viewModel.applyStateV2(stato(registro(3), matchUuid = "partita-A"))
+        segnaOffline(2)
+        viewModel.flushPending()
+        assestati()
+        viewModel.onBatchNack(idDi(batchSpediti().single()), WearConstants.NACK_REJECTED)
+
+        listOf("partita-B" to 1, "partita-B" to 2, "" to 0).forEach { (partita, eventi) ->
+            viewModel.applyStateV2(stato(registro(eventi), matchUuid = partita))
+            assestati()
+            assertEquals("con '$partita' l'avviso c'e' ancora", 2, viewModel.rifiutati.value)
+        }
+        // Riaperta l'app, la partita che si stava giocando resta quella.
+        viewModel = nuovoViewModel()
+        viewModel.refreshPendingCount()
+        viewModel.applyStateV2(stato(registro(1), matchUuid = "partita-C"), dalVivo = false)
+        assertEquals("una rilettura non e' una partita nuova", 2, viewModel.rifiutati.value)
+
+        viewModel.applyStateV2(stato(registro(1), matchUuid = "partita-C"))
+        assestati()
+        assertEquals(0, viewModel.rifiutati.value)
+        assertEquals(0, coda.rifiutateSize)
+    }
+
     /** D2: dopo un rifiuto i tocchi nuovi non finiscono fra i rifiutati: sono una coda nuova, spedibile. */
     @Test
     fun `dopo un NACK definitivo i tocchi nuovi aprono una coda nuova che si calcola e si spedisce`() {
