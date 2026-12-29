@@ -311,6 +311,42 @@ class PartitaASchermoTest {
         assertTrue("e ci resta anche scorrendo", foglio.clipToPadding)
     }
 
+    /**
+     * Rosso se un foglio a cui manca poco per riempire lo schermo (meno della barra di stato) si ferma sopra il
+     * bordo basso: il behavior lo appoggia in cima e sotto si vedevano i «+» della partita.
+     */
+    @Test
+    fun `il foglio Partita aperto arriva sempre al bordo basso`() {
+        val (activity, _) = partitaDiCalcio()
+        val radice = activity.findViewById<View>(R.id.main_root)
+        val foglio = activity.findViewById<View>(R.id.match_sheet)
+        val dettaglio = activity.findViewById<View>(R.id.scoreboard_details)
+        val looper = shadowOf(Looper.getMainLooper())
+        val barra = 142
+        val insets =
+            WindowInsetsCompat
+                .Builder()
+                .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, barra, 0, 0))
+                .build()
+        activity.findViewById<View>(R.id.match_sheet_button).performClick()
+
+        // Le tre misure: gli mancano 100 px come sull'emulatore, piu' della barra di stato, e un contenuto che scorre.
+        listOf(100, barra + 20, -300).forEach { manca ->
+            dettaglio.minimumHeight = radice.height - barra - manca
+            looper.idleFor(Duration.ofSeconds(1))
+            // La finestra finta rimette la barra a zero a ogni giro del looper: barra e misura si danno a mano.
+            ViewCompat.dispatchApplyWindowInsets(radice, insets)
+            radice.measure(
+                View.MeasureSpec.makeMeasureSpec(radice.width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(radice.height, View.MeasureSpec.EXACTLY),
+            )
+            radice.layout(0, 0, radice.width, radice.height)
+            assertEquals("la barra di stato", barra, foglio.paddingTop)
+            assertEquals("il fondo, quando mancano $manca px", radice.height, foglio.bottom)
+            assertEquals("la cima, quando mancano $manca px", if (manca > barra) manca else 0, foglio.top)
+        }
+    }
+
     private fun fogli(activity: MainActivity) =
         activity.findViewById<FoglioCheGira>(R.id.team1_foglio) to activity.findViewById<FoglioCheGira>(R.id.team2_foglio)
 

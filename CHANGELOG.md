@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Controllo dell'app del telefono prima di Google Play (23 dicembre 2026).
 
 ### Corretto
+- L'alto contrasto acceso o spento dalle Impostazioni vale subito anche sul tabellone e sul foglio Partita: nel tema
+  scuro tenevano i colori di prima finche' non si riapriva l'app.
+- Il foglio Partita aperto arriva sempre in fondo: quando era alto quasi quanto lo schermo si fermava un po' sopra e
+  sotto si vedevano i pulsanti "+".
 - Scartare o cancellare una partita toglie anche i gol che aveva contato nelle statistiche.
 - I punti segnati al polso senza telefono non ripetono piu' nel registro quelli gia' segnati al telefono.
 - Lo stesso giocatore non puo' stare in tutte e due le squadre.

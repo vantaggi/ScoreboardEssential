@@ -7,6 +7,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.material.button.MaterialButton
@@ -16,6 +18,8 @@ import com.google.android.material.materialswitch.MaterialSwitch
 import it.vantaggi.scoreboardessential.core.TeamInk
 import it.vantaggi.scoreboardessential.ui.MatchSettingsActivity
 import it.vantaggi.scoreboardessential.utils.AltoContrasto
+import it.vantaggi.scoreboardessential.utils.Aspetto
+import it.vantaggi.scoreboardessential.utils.ScelteAspetto
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -440,6 +444,34 @@ class AltoContrastoTest {
         assertEquals(0xFFFFFFFF.toInt(), storico.getColor(R.color.text_primary))
         val giocatori = Robolectric.buildActivity(it.vantaggi.scoreboardessential.PlayersManagementActivity::class.java).setup().get()
         assertEquals(0xFFFFFFFF.toInt(), giocatori.getColor(R.color.text_primary))
+    }
+
+    /**
+     * Rosso se una schermata gia' aperta sotto le Impostazioni (il tabellone) tiene i colori di prima finche' non si
+     * riapre l'app. Nel tema scuro: nel chiaro la ricreava gia' il cambio di aspetto.
+     */
+    @Test
+    fun `una schermata gia' aperta prende il contrasto nuovo quando torna davanti`() {
+        Aspetto.scegli(app, ScelteAspetto.SCURO)
+        ActivityScenario.launch(it.vantaggi.scoreboardessential.MatchHistoryActivity::class.java).use { sotto ->
+            fun attributo(): Int {
+                var valore = 0
+                sotto.onActivity { valore = MaterialColors.getColor(it, R.attr.colorTextSecondary, 0) }
+                return valore
+            }
+            val prima = attributo()
+            assertEquals(colore(standard(), R.color.text_secondary), prima)
+
+            sotto.moveToState(Lifecycle.State.CREATED)
+            AltoContrasto.scegli(app, true)
+            sotto.moveToState(Lifecycle.State.RESUMED)
+            assertEquals("acceso", colore(altoContrasto(), R.color.text_secondary), attributo())
+
+            sotto.moveToState(Lifecycle.State.CREATED)
+            AltoContrasto.scegli(app, false)
+            sotto.moveToState(Lifecycle.State.RESUMED)
+            assertEquals("spento", prima, attributo())
+        }
     }
 
     // Falsificazione: se l'applicazione non registrasse l'overlay, l'activity resterebbe standard.
