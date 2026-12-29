@@ -14,6 +14,7 @@ import it.vantaggi.scoreboardessential.core.EtichettaSquadra
 import it.vantaggi.scoreboardessential.ui.TavolozzaDiSquadra
 import it.vantaggi.scoreboardessential.ui.apriLaRuota
 import it.vantaggi.scoreboardessential.ui.mostraIlFoglio
+import it.vantaggi.scoreboardessential.ui.restaSopraLaTastiera
 
 class TeamNameDialogFragment : DialogFragment() {
     private val viewModel: MainViewModel by lazy { (requireActivity().application as ScoreboardEssentialApplication).motore() }
@@ -74,11 +75,20 @@ class TeamNameDialogFragment : DialogFragment() {
                 // La partita, il registro e l'orologio li prendono dalle impostazioni, come se si cambiassero li'.
                 viewModel.salvaSquadra(
                     teamNumber,
-                    nome = editText.text.toString().trim().ifEmpty { null },
+                    nome =
+                        editText.text
+                            .toString()
+                            .trim()
+                            .ifEmpty { null },
                     colore = coloreScelto.takeIf { it != partenza },
                 )
             }.setNegativeButton(R.string.cancel, null)
             .create()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        dialog?.restaSopraLaTastiera(requireActivity())
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

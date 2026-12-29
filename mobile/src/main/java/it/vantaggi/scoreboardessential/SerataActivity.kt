@@ -34,6 +34,7 @@ import it.vantaggi.scoreboardessential.padelelite.PadelEliteActivity
 import it.vantaggi.scoreboardessential.padelelite.SerataDashboard
 import it.vantaggi.scoreboardessential.repository.SerataPrefsStore
 import it.vantaggi.scoreboardessential.ui.InsetDividerDecoration
+import it.vantaggi.scoreboardessential.ui.restaSopraLaTastiera
 import kotlinx.coroutines.launch
 
 /**
@@ -381,6 +382,7 @@ class SerataActivity : AppCompatActivity() {
                 .setPositiveButton(R.string.serata_guest_add, null)
                 .setNegativeButton(R.string.cancel, null)
                 .show()
+        dialogo.restaSopraLaTastiera(this)
         // Un nome vuoto non chiude il dialogo: lo dice sotto il campo e tiene quello che c'e'.
         dialogo.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
             if (viewModel.aggiungiOspite(testo.text?.toString().orEmpty())) {

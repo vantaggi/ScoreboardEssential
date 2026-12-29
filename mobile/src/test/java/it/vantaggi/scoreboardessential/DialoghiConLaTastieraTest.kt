@@ -4,10 +4,15 @@ import android.content.ComponentName
 import android.content.DialogInterface
 import android.graphics.Rect
 import android.os.Looper
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.WindowManager.LayoutParams.WRAP_CONTENT
 import androidx.appcompat.app.AlertDialog
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import it.vantaggi.scoreboardessential.service.MatchTimerService
@@ -111,6 +116,44 @@ class DialoghiConLaTastieraTest {
             val visto = inVista(radice, scritto)
             if (campoIntero) assertEquals("$nome: il campo si vede tutto", scritto.height, visto)
             assertTrue("$nome: il campo non si schiaccia", scritto.height >= 48 * densita)
+        }
+    }
+
+    /**
+     * Rosso se, quando il sistema non accorcia la finestra, il pezzo coperto resta coperto; se si accorcia anche dove il
+     * sistema l'ha gia' fatto; o se chiusa la tastiera la finestra resta corta.
+     */
+    @Test
+    @Config(qualifiers = "it-w411dp-h923dp-port-xxhdpi")
+    fun `una finestra ancora coperta dalla tastiera si accorcia da se' e poi torna com'era`() {
+        dialoghi().filterKeys { it != "ospite" }.forEach { (nome, coppia) ->
+            val finestra = coppia.first.window!!
+            val decor = finestra.decorView
+            shadowOf(Looper.getMainLooper()).idle()
+            val intera = decor.height
+
+            fun tastiera(
+                copre: Int,
+                aperta: Boolean,
+            ): Int {
+                val tipo = WindowInsetsCompat.Type.ime()
+                ViewCompat.dispatchApplyWindowInsets(
+                    decor,
+                    WindowInsetsCompat
+                        .Builder()
+                        .setInsets(tipo, Insets.of(0, 0, 0, copre))
+                        .setVisible(tipo, aperta)
+                        .build(),
+                )
+                return finestra.attributes.height
+            }
+
+            assertEquals("$nome: gia' accorciata dal sistema", WRAP_CONTENT, tastiera(copre = 0, aperta = true))
+            val corta = tastiera(copre = 600, aperta = true)
+            assertTrue("$nome: $corta non lascia scoperti i 600 px", corta in 1..(intera - 600))
+            assertEquals("$nome: sopra la tastiera resta cosi'", corta, tastiera(copre = 0, aperta = true))
+            assertEquals("$nome: tastiera chiusa", WRAP_CONTENT, tastiera(copre = 0, aperta = false))
+            assertEquals("$nome: di nuovo al centro", Gravity.CENTER, finestra.attributes.gravity)
         }
     }
 
