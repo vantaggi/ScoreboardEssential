@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Corretto
 - Le squadre fatte prima del primo punto, o rimaste fra una partita e l'altra, non si perdono piu' se il telefono
   chiude l'app: tornano per 12 ore.
+
+## [1.0.2] - 2026-12-29
+
+### Corretto
 - Il nome della squadra cambiato dal tabellone resta, anche alla partita dopo: tornava quello delle Impostazioni appena
   ne cambiava una, per esempio il colore scelto nella stessa finestra.
 - Nel nome della squadra, in Nuovo giocatore e nell'ospite della serata la tastiera non copre piu' Salva e Annulla.
