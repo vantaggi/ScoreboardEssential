@@ -3266,3 +3266,13 @@ Visto sul Pixel_9a: nel nome della squadra la tastiera copriva «Salva» e «Ann
 - **Debito.** In orizzontale non c'e' posto per tutto: titolo e comandi prendono 136dp. Di solito li' la tastiera di Android scrive a tutto schermo e copre il dialogo finche' non si tocca Fine; non e' stato cambiato. Il nome della squadra si apre solo dalla partita, bloccata in verticale.
 - **Pattern vietati (10-review).** `scripts/misura-ui.py --blocca` a zero.
 - **Non visto a schermo.** Misurato con Robolectric; da riprovare sull'emulatore.
+
+### Titolo dei dialoghi e nome nel registro (29 dicembre 2026)
+
+Visti sull'emulatore nelle prove della PR 276; c'erano gia' prima.
+
+- **Titolo.** Material tiene il titolo su una riga, e quello di AppCompat, se in una misura non ci sta, si rimpicciolisce e non torna indietro: bastava una misura stretta. `MaterialAlertDialog.App.Titolo` ora va a capo e non si tronca, quindi il corpo resta sempre `TextAppearance.App.Titolo.Medio`. Un titolo lungo prende piu' righe invece di finire coi puntini.
+- **Nome della squadra nel registro.** I punti senza marcatore e le correzioni dicono il nome di adesso, come la striscia e come la partita riaperta. Le righe di chi entra in squadra tengono il nome di allora.
+- **Resta cosi'.** Dopo la chiusura forzata il registro si rifa' dai punti: le righe informative (durata del portiere, giocatori entrati) non sono salvate e non tornano. Il punteggio e i marcatori si'.
+- **Piano (UI Constitution).** Gerarchia, componenti, movimento e accessibilita' invariati. Token, testi e conflitti nuovi: nessuno. `scripts/misura-ui.py --blocca` a zero.
+- **Non visto a schermo.** Provato con Robolectric; da riprovare sull'emulatore.

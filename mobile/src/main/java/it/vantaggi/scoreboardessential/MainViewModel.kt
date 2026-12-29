@@ -2752,6 +2752,28 @@ class MainViewModel(
             else -> nome
         }
 
+    /**
+     * Un punto senza marcatore e una correzione dicono la squadra col nome di adesso, come la striscia e come le righe
+     * rifatte dal ripristino ([rebuildEventsAndUndo]): se no lo stesso gol cambiava nome alla riapertura.
+     */
+    private fun colNomeDiAdesso(riga: MatchEvent): MatchEvent {
+        val squadra = riga.team ?: return riga
+        return when {
+            riga.type == MatchEventType.SCORE && riga.playerId == null -> {
+                riga.copy(player = nomeNelRegistro(squadra))
+            }
+
+            riga.voce?.testo == R.string.log_score_correction -> {
+                val voce = voce(R.string.log_score_correction, nomeNelRegistro(squadra))
+                riga.copy(voce = voce, event = scrivi(voce))
+            }
+
+            else -> {
+                riga
+            }
+        }
+    }
+
     /** La riga [riga] riscritta nella lingua in uso, coi nomi di allora. */
     private fun nellaLinguaInUso(riga: MatchEvent): MatchEvent {
         val voce = riga.voce?.let { v -> v.copy(argomenti = v.argomenti.map { if (it is String) nellaLinguaInUso(it) else it }) }
@@ -3230,6 +3252,7 @@ class MainViewModel(
     // coppia composta) riscrive il registro del foglio e li manda all'orologio.
     private val alCambioDelNome =
         Observer<String> {
+            synchronized(matchEventLog) { matchEventLog.replaceAll(::colNomeDiAdesso) }
             pubblicaRegistro()
             sendTeamNamesUpdate()
         }

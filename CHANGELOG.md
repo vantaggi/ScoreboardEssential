@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Il nome della squadra cambiato dal tabellone resta, anche alla partita dopo: tornava quello delle Impostazioni appena
   ne cambiava una, per esempio il colore scelto nella stessa finestra.
 - Nel nome della squadra, in Nuovo giocatore e nell'ospite della serata la tastiera non copre piu' Salva e Annulla.
+- Il titolo dei dialoghi resta della sua misura: dopo la tastiera a volte si rimpiccioliva e non tornava grande.
+- Cambiato il nome di una squadra, anche i suoi gol gia' nel registro lo prendono: prima lo facevano solo alla
+  riapertura dell'app.
 
 ## [1.0.1] - 2026-12-29
 
