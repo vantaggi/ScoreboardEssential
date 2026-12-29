@@ -840,6 +840,7 @@ Moduli `:wear` e `:shared` e i messaggi dei tempi del telefono, riletti sul main
 | [bassa] Col solo portiere acceso l'app non risultava in uso e il sistema poteva congelarla | conta come partita in corso |
 | [bassa] In una lingua con cifre proprie il cronometro le usava, e i minuti si leggono da li' (dalla lettura, senza un test) | cifre fisse |
 | [bassa] La vibrazione della fine poteva essere scartata a schermo spento (dalla lettura, senza un test) | parte come sveglia |
+| [media] Dopo un aggiornamento dell'app il polso e' rimasto sullo 0-0 col telefono sull'1-1 (visto una volta sugli emulatori, 29 dicembre 2026; quale consegna sia andata persa non si sa) | la richiesta dello stato, fatta una volta sola all'apertura, si ripete ogni 15 secondi finche' il telefono non ha parlato; lo stato gia' sull'orologio ma mai visto si rilegge ogni 15 secondi a schermo acceso e rientrando |
 
 **Schermate guardate come immagini** (23 dicembre 2026, `TavoleDelPolsoTest`): corretti la capsula sopra i puntini del menu, le domande di chi serve tagliate, i cognomi spezzati e gli a capo strani. Elenco e verdetti in `DESIGN.md`, "Controllo delle schermate dell'orologio".
 
