@@ -70,8 +70,9 @@ object AltoContrasto {
     }
 
     /**
-     * Lo applica a ogni activity dell'app prima di `onCreate` e, da Android 14, ricrea quelle aperte
-     * quando cambia il contrasto di sistema e l'esito cambia (con una scelta dell'utente non cambia).
+     * Lo applica a ogni activity dell'app prima di `onCreate` e ricrea quelle il cui contrasto e' cambiato quando
+     * tornano in primo piano: l'interruttore ricrea solo le Impostazioni, e sotto c'e' il tabellone. Da Android 14
+     * ricrea subito quelle aperte quando cambia il contrasto di sistema (con una scelta dell'utente non cambia).
      */
     fun registra(application: Application) {
         val applicato = WeakHashMap<Activity, Boolean>()
@@ -85,14 +86,18 @@ object AltoContrasto {
                     applica(activity, activity.theme)
                 }
 
+                override fun onActivityResumed(activity: Activity) {
+                    // Nel chiaro la ricrea anche Aspetto: Android unisce le due richieste in una.
+                    val avevaApplicato = applicato[activity] ?: return
+                    if (avevaApplicato != attivo(activity)) activity.recreate()
+                }
+
                 override fun onActivityCreated(
                     activity: Activity,
                     savedInstanceState: Bundle?,
                 ) = Unit
 
                 override fun onActivityStarted(activity: Activity) = Unit
-
-                override fun onActivityResumed(activity: Activity) = Unit
 
                 override fun onActivityPaused(activity: Activity) = Unit
 

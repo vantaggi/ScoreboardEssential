@@ -3237,3 +3237,13 @@ Cioti vuole che chi usa la versione pubblica mandi la partita di padel in un fil
 - **Debiti.** Due nomi scambiati fra le due coppie non si correggono in un colpo: chi e' gia' in campo non e' nell'elenco. Si annullano i punti, oppure li sceglie giusti l'admin all'importazione.
 - **Pattern vietati (10-review).** `scripts/misura-ui.py --blocca` a zero; nessun valore o testo scritto a mano, nessuna icona nuova, nessun secondo primario.
 - **Non visto a schermo.** Provato con Robolectric; da guardare sul telefono i due dialoghi nei tre temi e al 200%, e l'invio del file da WhatsApp con la versione `-Pplay`.
+
+### Alto contrasto subito dappertutto e foglio Partita fino in fondo (29 dicembre 2026)
+
+Due difetti visti sull'emulatore nelle prove prima della pubblicazione; nessuna scelta grafica nuova.
+
+- **Alto contrasto.** L'interruttore ricreava solo le Impostazioni, e nel tema scuro la partita rimasta sotto teneva i colori vecchi (nel chiaro la ricreava gia' il cambio di aspetto). Ora ogni schermata aperta si ricrea quando torna davanti, se il contrasto e' cambiato: la stessa regola dell'aspetto. La partita vive nell'applicazione e non cambia.
+- **Foglio Partita.** Quando allo schermo intero manca meno della barra di stato, `BottomSheetBehavior` appoggia il foglio in cima senza rimisurarlo, e in basso resta scoperto quel poco. `ui/FoglioFinoInFondo` in quel solo caso lo allunga fino allo schermo intero; piu' corto resta alto quanto il contenuto, piu' lungo scorre.
+- **Piano (UI Constitution).** Gerarchia, layout, testi, movimento e accessibilita' invariati. Componente nuovo: `FoglioFinoInFondo`, una `NestedScrollView`. Token nuovi e conflitti: nessuno.
+- **Pattern vietati (10-review).** `scripts/misura-ui.py --blocca` a zero.
+- **Non visto a schermo.** Provato con Robolectric; da riprovare sull'emulatore.
