@@ -4050,6 +4050,70 @@ class MainViewModelTest {
             }
         }
 
+    /**
+     * Rosso se, cambiato lo sport sullo 0-0, all'apertura le squadre si perdono o il servizio non segue lo sport
+     * nuovo. Rosso anche se chi e' stato tolto dalla squadra torna.
+     */
+    @Test
+    fun `le squadre tornano nello sport nuovo, senza chi e' stato tolto`() =
+        runTest {
+            val db = databaseInMemoria()
+            try {
+                usaDao(playerDao = db.playerDao(), matchDao = db.matchDao())
+                val (marco, anna, luca, sara) = quattroDelPadel(db.playerDao())
+                val ugo = db.playerDao().insert(Player(playerName = "Ugo", appearances = 0, goals = 0)).toInt()
+                val riserva = PlayerWithRoles(Player(ugo, "Ugo", 0, 0), emptyList())
+                viewModel.addPlayerToTeam(riserva, 1)
+                viewModel.removePlayerFromTeam(riserva, 1)
+                viewModel.selectSport(SportRegistry.PADEL)
+                advanceUntilIdle()
+
+                val nuovo = nuovoViewModel(sportSalvato = SportRegistry.PADEL)
+                advanceUntilIdle()
+
+                assertEquals(SportRegistry.PADEL, nuovo.activeSport.value)
+                assertEquals(listOf(marco, luca), rosa(nuovo, 1))
+                assertEquals(listOf(anna, sara), rosa(nuovo, 2))
+                val campoMotore = MainViewModel::class.java.getDeclaredField("engine")
+                campoMotore.isAccessible = true
+                val regole = (campoMotore.get(nuovo) as MatchEngine).rules
+                assertEquals(SportRegistry.PADEL, regole.id)
+                assertEquals(listOf(marco, anna, luca, sara), regole.config.serveOrder)
+            } finally {
+                chiudiDatabase(db)
+            }
+        }
+
+    /** Rosso se un giocatore eliminato dall'elenco torna in squadra, ferma l'apertura o lascia un ordine di servizio col suo id. */
+    @Test
+    fun `chi e' stato eliminato dall'elenco non torna in squadra e gli altri si'`() =
+        runTest {
+            val db = databaseInMemoria()
+            try {
+                usaDao(playerDao = db.playerDao(), matchDao = db.matchDao())
+                viewModel.selectSport(SportRegistry.PADEL)
+                advanceUntilIdle()
+                val (marco, anna, luca, sara) = quattroDelPadel(db.playerDao())
+                advanceUntilIdle()
+                db.playerDao().delete(Player(luca, "Luca", 0, 0))
+
+                val nuovo = nuovoViewModel(sportSalvato = SportRegistry.PADEL)
+                advanceUntilIdle()
+
+                assertEquals(listOf(marco), rosa(nuovo, 1))
+                assertEquals(listOf(anna, sara), rosa(nuovo, 2))
+                val campoMotore = MainViewModel::class.java.getDeclaredField("engine")
+                campoMotore.isAccessible = true
+                assertEquals(emptyList<Int>(), (campoMotore.get(nuovo) as MatchEngine).rules.config.serveOrder)
+                nuovo.addScore(1)
+                advanceUntilIdle()
+                val viva = db.matchDao().getActiveMatchOnce()!!
+                assertEquals(listOf(marco to 1, anna to 2, sara to 2), formazioni(db, viva.matchId))
+            } finally {
+                chiudiDatabase(db)
+            }
+        }
+
     /** Rosso se le squadre della settimana prima tornano da sole: valgono per la serata, dall'ultima volta che servono. */
     @Test
     fun `le squadre di ieri non tornano`() =
