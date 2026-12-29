@@ -8,8 +8,8 @@ PC, dopo le prove su telefono e orologio e con un suo ok a pubblicare. Le decisi
 
 ## Ordine da seguire, e chi fa che cosa
 
-**Claude** compila e si ferma prima di ogni conferma: il proprietario rilegge e poi si salva o si invia.
-I nomi delle schermate vanno controllati sul posto: la console da qui non e' stata aperta.
+**Claude** compila; il proprietario conferma le risposte, poi si salva. Provato sulla console il 29 dicembre 2026:
+l'app e' creata e la 1.0.0 e' nel test interno, telefono e orologio in due canali separati.
 
 | # | Schermata | Claude | Proprietario |
 |---|---|---|---|
@@ -18,7 +18,7 @@ I nomi delle schermate vanno controllati sul posto: la console da qui non e' sta
 | 3 | Dichiarazione "trader" (sezione 0) | | Decide e firma |
 | 4 | Crea app (sezione 1) | Nome, lingua, app, gratis | Spunta le dichiarazioni (norme del programma, leggi sull'esportazione) e crea |
 | 5 | Impostazioni dello store | Categoria Sport | Sceglie l'email pubblica |
-| 6 | Scheda del negozio, italiano e inglese (sezione 5) | Incolla nome e descrizioni | **Carica le immagini** |
+| 6 | Scheda del negozio, italiano e inglese (sezione 5) | Incolla nome e descrizioni, carica le immagini | Decide se etichettare le immagini fatte con l'AI |
 | 7 | Contenuti dell'app (sezione 2) | Prepara le risposte | Accetta i termini della classificazione, rilegge e invia ogni modulo |
 | 8 | Sicurezza dei dati (sezione 3) | Prepara le risposte | Rilegge e invia: ne risponde lui |
 | 9 | Chiave di upload e pacchetti (sezione 6) | Comandi pronti | Crea la chiave, scrive le password, tiene la copia |
@@ -28,10 +28,11 @@ I nomi delle schermate vanno controllati sul posto: la console da qui non e' sta
 | 13 | Test chiuso: l'account lo richiede (sezione 0) | Prepara il testo dell'invito | Trova i tester e dà gli indirizzi |
 | 14 | Riepilogo della pubblicazione | Controlla che non manchi niente | Preme **Invia per la revisione** |
 
-**Che cosa non si fa dal browser di Claude:** caricare file. I suoi strumenti scrivono nei campi e premono i
-pulsanti, ma non scelgono un file dal disco: icona, immagini e pacchetti li carica il proprietario, dalle cartelle
-indicate nelle sezioni 5 e 6. Se Google rifiuta l'accesso in quel browser, resta Chrome con l'estensione di
-Claude, con gli stessi limiti.
+**File.** Claude lavora in Chrome con la sua estensione e non puo' usare la finestra di Windows che sceglie un file:
+i due `.aab` li sceglie il proprietario, ognuno nella release col nome giusto (le due pagine hanno lo stesso titolo).
+Un pacchetto finito nella release sbagliata si toglie e si riprende con **Aggiungi dalla raccolta**, senza ricaricarlo.
+Le immagini le carica Claude: le legge da `docs/play/` su `main` (il repository e' pubblico) e le trascina nella
+pagina, una alla volta perche' restino in ordine.
 
 ## 0. L'account (scadenza 20 febbraio 2027)
 
@@ -73,7 +74,7 @@ personale del proprietario tiene `it.vantaggi.scoreboardessential`, e le due sta
 | Modulo | Risposta |
 |---|---|
 | Norme sulla privacy | `https://github.com/vantaggi/ScoreboardEssential/blob/main/PRIVACY_POLICY.md` |
-| Accesso all'app | Tutte le funzioni sono disponibili senza credenziali. Nota: "The Wear OS app needs a paired phone with the phone app installed." |
+| Dettagli di accesso (prima "Accesso all'app") | No, nessuna parte e' soggetta a limitazioni. Con questa risposta la pagina non ha un campo per le note |
 | Annunci | No |
 | Classificazione dei contenuti | Categoria "Tutti gli altri tipi di app"; No a tutte le domande (violenza, sesso, linguaggio, droghe, azzardo, contatto fra utenti, posizione condivisa, acquisti) |
 | Pubblico di destinazione | 13-15, 16-17, 18 e oltre. Non selezionare le fasce sotto i 13: farebbe scattare le norme per le famiglie |
@@ -133,15 +134,9 @@ una cartella fuori dal progetto (`keytool` sta nel JDK di Android Studio, cartel
 keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
 ```
 
-`keytool` chiede la password: va salvata nel gestore di password insieme a una copia del file. Poi
-`keystore.properties` nella cartella del progetto (git lo ignora), con le barre dritte anche su Windows:
-
-```properties
-storeFile=D:/chiavi/upload.jks
-storePassword=...
-keyAlias=upload
-keyPassword=...
-```
+`keytool` chiede la password: va salvata nel gestore di password insieme a una copia del file. La chiave esiste dal
+29 dicembre 2026. I pacchetti si costruiscono **senza firma** (nel cloud o sul PC) e il proprietario li firma sul suo
+PC con `jarsigner`, che chiede la password a lui: chi costruisce non vede ne' chiave ne' password.
 
 ```bash
 ./gradlew -Pplay :mobile:bundleRelease :wear:bundleRelease

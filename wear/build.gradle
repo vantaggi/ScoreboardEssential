@@ -26,8 +26,8 @@ android {
         // (l'esenzione Wear vale solo per il salto ad API 36 richiesto al telefono).
         targetSdk 35
         // Wear version codes use a 2000+ offset so they never collide with the phone APK.
-        versionCode 2003
-        versionName "1.0.0"
+        versionCode 2004
+        versionName "1.0.1"
     }
 
     signingConfigs {
