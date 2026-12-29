@@ -1,42 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Scorre: con la tastiera aperta la finestra si accorcia, e senza spazio il campo si schiacciava. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="@dimen/space_24">
+    android:layout_height="wrap_content">
 
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/player_name_layout"
-        style="@style/Widget.App.TextInputLayout"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="@string/player_name_hint">
+        android:orientation="vertical"
+        android:padding="@dimen/space_24">
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/player_name_input"
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/player_name_layout"
+            style="@style/Widget.App.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="textPersonName|textCapWords"
-            android:imeOptions="actionDone" />
-    </com.google.android.material.textfield.TextInputLayout>
+            android:hint="@string/player_name_hint">
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/select_roles_button"
-        style="@style/Widget.App.Button.Secondary"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_16"
-        android:text="@string/choose_roles"
-        app:icon="@drawable/ic_edit"
-        app:iconSize="@dimen/icon_standard" />
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/player_name_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textPersonName|textCapWords"
+                android:imeOptions="actionDone" />
+        </com.google.android.material.textfield.TextInputLayout>
 
-    <TextView
-        android:id="@+id/selected_roles_textview"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_8"
-        android:text="@string/no_roles_selected"
-        android:textAppearance="@style/TextAppearance.App.Caption" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/select_roles_button"
+            style="@style/Widget.App.Button.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_16"
+            android:text="@string/choose_roles"
+            app:icon="@drawable/ic_edit"
+            app:iconSize="@dimen/icon_standard" />
 
-</LinearLayout>
+        <TextView
+            android:id="@+id/selected_roles_textview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:text="@string/no_roles_selected"
+            android:textAppearance="@style/TextAppearance.App.Caption" />
+
+    </LinearLayout>
+</ScrollView>

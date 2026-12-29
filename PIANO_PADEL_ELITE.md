@@ -460,4 +460,6 @@ solo gli admin del gruppo; la lettura pubblica (`?g=`) resta com'e' (non decisa)
 
 **29 dicembre 2026 - il registro segue la lingua (unito su `main`, PR 274, merge `66166e0`).** Cambiata la lingua a partita aperta, le righe gia' scritte si riscrivono (`VoceDelRegistro`, `rileggiLaLingua`), coi nomi predefiniti e il ruolo del marcatore. Un test, rosso senza la correzione. Da riprovare sull'emulatore.
 
-**29 dicembre 2026 - versione 1.0.1 per Google Play (in PR).** Telefono codice 4, orologio 2004: porta nel test interno le PR 272, 273 e 274, uscite dopo la 1.0.0. Schermate del telefono rifatte (nomi staccati dal -1) e `docs/PLAY_CONSOLE.md` coi passi come sono andati davvero.
+**29 dicembre 2026 - versione 1.0.1 per Google Play (unito su `main`, PR 275, merge `539f131`).** Telefono codice 4, orologio 2004: porta nel test interno le PR 272, 273 e 274, uscite dopo la 1.0.0. Schermate del telefono rifatte (nomi staccati dal -1) e `docs/PLAY_CONSOLE.md` coi passi come sono andati davvero.
+
+**29 dicembre 2026 - i comandi dei dialoghi sopra la tastiera, il nome della squadra che resta (in PR).** Il nome scelto dal tabellone si scrive nelle impostazioni come il colore (`salvaSquadra`): prima il collettore delle impostazioni rimetteva quello vecchio. `adjustResize` nel tema dei dialoghi al posto di `adjustPan`; Nuovo giocatore e l'ospite della serata scorrono; `restaSopraLaTastiera` accorcia la finestra quando il sistema non lo fa. Misure in `DialoghiConLaTastieraTest`: verticale e orizzontale, testo al 100% e al 200%. Da riprovare sull'emulatore.

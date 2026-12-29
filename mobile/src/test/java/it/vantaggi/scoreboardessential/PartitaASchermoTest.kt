@@ -447,6 +447,50 @@ class PartitaASchermoTest {
         }
     }
 
+    private fun cambiaIlNome(
+        activity: MainActivity,
+        nome: String,
+    ) {
+        activity.findViewById<View>(R.id.team1_name_container).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        val dialogo = ShadowDialog.getLatestDialog() as AlertDialog
+        dialogo.findViewById<TextView>(R.id.team_name_input)!!.text = nome
+        dialogo.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    /**
+     * Rosso se il nome scelto dal tabellone resta solo nella partita: alla prima impostazione che cambia (anche il colore
+     * scelto nello stesso dialogo) tornava quello di prima.
+     */
+    @Test
+    fun `il nome cambiato dal tabellone resta quando cambia un'impostazione`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        val impostazioni = (RuntimeEnvironment.getApplication() as ScoreboardEssentialApplication).matchSettingsRepository
+
+        cambiaIlNome(activity, "Leoni")
+        attendi("il nome non e' cambiato") { viewModel.team1Name.value == "Leoni" }
+        runBlocking { impostazioni.setTeam1Color(0xFF123456.toInt()) }
+        attendi("il colore non e' arrivato") { viewModel.team1Color.value == 0xFF123456.toInt() }
+
+        assertEquals("Leoni", viewModel.team1Name.value)
+        assertEquals("alla prossima apertura", "Leoni", runBlocking { impostazioni.getTeam1Name() })
+    }
+
+    /** Rosso se salvare il dialogo senza toccare il nome fissa "Squadra 1": in inglese il nome non cambierebbe piu'. */
+    @Test
+    fun `salvare il nome predefinito non lo fa diventare un nome scelto`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        val impostazioni = (RuntimeEnvironment.getApplication() as ScoreboardEssentialApplication).matchSettingsRepository
+
+        cambiaIlNome(activity, "Leoni")
+        attendi("il nome non e' cambiato") { viewModel.team1Name.value == "Leoni" }
+        cambiaIlNome(activity, "Squadra 1")
+        attendi("il nome non e' tornato") { viewModel.team1Name.value == "Squadra 1" }
+
+        assertEquals("Team 1", runBlocking { impostazioni.getTeam1Name() })
+    }
+
     private fun cambiaInItaliano(controlla: () -> Unit) =
         try {
             LocaleHelper.apply("it")

@@ -654,6 +654,11 @@
         <item name="colorControlActivated">?attr/colorAccentDefault</item>
         <!-- M5: l'overlay di Material ha la sua animazione e vincerebbe su quella del dialogo. -->
         <item name="android:windowAnimationStyle">@style/Animazioni.Sovrapposto</item>
+        <!--
+            Con la tastiera aperta la finestra si accorcia e i comandi restano in vista. Material da' adjustPan, che la
+            sposta soltanto: la tastiera copriva Salva e Annulla.
+        -->
+        <item name="android:windowSoftInputMode">stateUnspecified|adjustResize</item>
     </style>
 
     <style name="ThemeOverlay.App.MaterialAlertDialog.Chiaro" parent="ThemeOverlay.App.MaterialAlertDialog">

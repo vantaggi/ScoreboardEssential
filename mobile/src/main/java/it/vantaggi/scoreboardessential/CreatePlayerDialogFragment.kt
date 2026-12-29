@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import it.vantaggi.scoreboardessential.ui.restaSopraLaTastiera
 import it.vantaggi.scoreboardessential.utils.RoleUtils
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -62,6 +63,7 @@ class CreatePlayerDialogFragment : DialogFragment() {
     override fun onStart() {
         super.onStart()
         val dialogo = dialog as? AlertDialog ?: return
+        dialogo.restaSopraLaTastiera(requireActivity())
         val nome = dialogo.findViewById<TextInputEditText>(R.id.player_name_input) ?: return
         val campo = dialogo.findViewById<TextInputLayout>(R.id.player_name_layout) ?: return
         nome.doAfterTextChanged { campo.error = null }

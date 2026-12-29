@@ -6,7 +6,6 @@ import android.view.View
 import androidx.core.os.bundleOf
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.DialogFragment
-import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -15,7 +14,7 @@ import it.vantaggi.scoreboardessential.core.EtichettaSquadra
 import it.vantaggi.scoreboardessential.ui.TavolozzaDiSquadra
 import it.vantaggi.scoreboardessential.ui.apriLaRuota
 import it.vantaggi.scoreboardessential.ui.mostraIlFoglio
-import kotlinx.coroutines.launch
+import it.vantaggi.scoreboardessential.ui.restaSopraLaTastiera
 
 class TeamNameDialogFragment : DialogFragment() {
     private val viewModel: MainViewModel by lazy { (requireActivity().application as ScoreboardEssentialApplication).motore() }
@@ -36,7 +35,6 @@ class TeamNameDialogFragment : DialogFragment() {
         editText.setText(EtichettaSquadra.mostrato(currentName, predefinito))
         editText.selectAll()
 
-        val app = requireActivity().application as ScoreboardEssentialApplication
         val colori = listOf(viewModel.team1Color.value, viewModel.team2Color.value)
         val partenza =
             colori[teamNumber - 1] ?: requireContext().getColor(if (teamNumber == 1) R.color.team_side_1 else R.color.team_side_2)
@@ -74,23 +72,23 @@ class TeamNameDialogFragment : DialogFragment() {
             .setTitle(getString(R.string.team_name_dialog_title, teamNumber))
             .setView(dialogView)
             .setPositiveButton(R.string.save) { _, _ ->
-                val newName = editText.text.toString().trim()
-                if (newName.isNotEmpty()) {
-                    if (teamNumber == 1) {
-                        viewModel.setTeam1Name(newName)
-                    } else {
-                        viewModel.setTeam2Name(newName)
-                    }
-                }
-                // Il colore si scrive nelle impostazioni, come da li': la partita e l'orologio lo prendono dalla stessa fonte.
-                if (coloreScelto != partenza) {
-                    requireActivity().lifecycleScope.launch {
-                        val impostazioni = app.matchSettingsRepository
-                        if (teamNumber == 1) impostazioni.setTeam1Color(coloreScelto) else impostazioni.setTeam2Color(coloreScelto)
-                    }
-                }
+                // La partita, il registro e l'orologio li prendono dalle impostazioni, come se si cambiassero li'.
+                viewModel.salvaSquadra(
+                    teamNumber,
+                    nome =
+                        editText.text
+                            .toString()
+                            .trim()
+                            .ifEmpty { null },
+                    colore = coloreScelto.takeIf { it != partenza },
+                )
             }.setNegativeButton(R.string.cancel, null)
             .create()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        dialog?.restaSopraLaTastiera(requireActivity())
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
