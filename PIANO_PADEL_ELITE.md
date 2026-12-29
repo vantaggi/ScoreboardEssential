@@ -466,4 +466,6 @@ solo gli admin del gruppo; la lettura pubblica (`?g=`) resta com'e' (non decisa)
 
 **29 dicembre 2026 - titolo dei dialoghi e nome nel registro (unito su `main`, PR 278, merge `bcb10a1`).** Due difetti visti provando la 276, gia' presenti prima. Il titolo va a capo invece di rimpicciolirsi (`MaterialAlertDialog.App.Titolo`); al cambio del nome della squadra i suoi gol senza marcatore e le correzioni lo prendono (`colNomeDiAdesso`). Un test ciascuno, rossi senza la correzione. Provata sugli emulatori prima dell'unione.
 
-**29 dicembre 2026 - versione 1.0.2 per Google Play (in PR).** Telefono codice 5, orologio 2005: porta ai tester le PR 276 e 278. La 1.0.1 e' nel test chiuso dal 29 dicembre, approvata da Google; la 1.0.2 esce come aggiornamento. `docs/PLAY_CONSOLE.md` coi passi del test chiuso.
+**29 dicembre 2026 - versione 1.0.2 per Google Play (unito su `main`, PR 277, merge `2196640`).** Telefono codice 5, orologio 2005: porta ai tester le PR 276 e 278. La 1.0.1 e' nel test chiuso dal 29 dicembre, approvata da Google; la 1.0.2 esce come aggiornamento. `docs/PLAY_CONSOLE.md` coi passi del test chiuso.
+
+**29 dicembre 2026 - le squadre restano anche prima del primo punto (in PR).** Le rose si salvano a ogni cambio nelle preferenze (`salvaLeRose`) e tornano entro 12 ore se non c'e' una partita aperta (`ripristinaLeSquadre`); la durata l'ha scelta il proprietario. Quattro test, rossi senza la correzione. Da riprovare sull'emulatore.
