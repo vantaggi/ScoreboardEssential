@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Il marchio "Mad Town Apps" dello studio di Cioti: i tracciati di mad_town_apps.svg del kit, com'erano. La
+    variante su scuro e' lo stesso disegno con le lettere bianche: il colore delle lettere viene dal tema. Non si
+    ricolora, non si deforma e non si usa sotto i 90dp di larghezza (regole del kit).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="@dimen/marchio_studio_larghezza"
+    android:height="@dimen/marchio_studio_altezza"
+    android:viewportWidth="423"
+    android:viewportHeight="354.77">
+    <group
+        android:translateX="3"
+        android:translateY="48.12">
+        <path
+            android:fillColor="?attr/colorMarchioStudio"
+            android:fillType="evenOdd"
+            android:pathData="M0 133.65V-30.07H-2.41V-33.41H0V-48.12H10.53V-39.43H15.78V-48.12H26.32V-39.43H31.58V-48.12H42.1V-33.41H44.51V-30.07H42.1V0H42.77L73.51 40.1L104.25 0H147.02V133.65H104.92V64.15H95.56V133.65H51.46V64.15H42.1V133.65ZM13.03 -4.68V-17.38C13.03 -21.8 16.63 -25.39 21.05 -25.39C25.47 -25.39 29.07 -21.8 29.07 -17.38V-4.68ZM153.7 133.65V53.46L217.86 -9.36L282.01 53.46V133.65H231.22V96.23C231.22 88.88 225.21 82.87 217.86 82.87C210.5 82.87 204.49 88.88 204.49 96.23V133.65ZM288.69 0H352.85C392.94 0 417 26.73 417 66.83C417 106.92 392.94 133.65 352.85 133.65H288.69ZM344.83 40.1V93.56H358.19V40.1ZM0 142.65H94V180.65H67V242.65H27V180.65H0ZM204 142.65H235.5V194.65H244.5V142.65H275.5V194.65H284.5V142.65H316V242.65H284L260 212.65L236 242.65H204ZM323 142.65H378.5V200.65H387.5V142.65H417V242.65H361.5V184.65H352.5V242.65H323Z" />
+        <path
+            android:fillColor="@color/marchio_studio_verde"
+            android:fillType="evenOdd"
+            android:pathData="M147 140.65C175.71 140.65 199 163.94 199 192.65C199 221.37 175.71 244.65 147 244.65C118.29 244.65 95 221.37 95 192.65C95 163.94 118.29 140.65 147 140.65Z" />
+        <path
+            android:fillColor="@color/marchio_studio_inchiostro"
+            android:fillType="evenOdd"
+            android:pathData="M141.8 162.49H168.84C173.42 162.49 177.16 166.24 177.16 170.81V197.85C177.16 202.43 173.42 206.17 168.84 206.17H141.8C137.22 206.17 133.48 202.43 133.48 197.85V170.81C133.48 166.24 137.22 162.49 141.8 162.49Z" />
+        <path
+            android:fillColor="@color/marchio_studio_verde"
+            android:fillType="evenOdd"
+            android:pathData="M0 256.65H417V306.65H0Z" />
+        <path
+            android:fillColor="@color/marchio_studio_bianco"
+            android:fillType="evenOdd"
+            android:pathData="M147.42 268.15H162.54L166.86 272.47V295.15H157.14V288.13H152.82V295.15H143.1V272.47ZM152.82 275.71V281.11H157.14V275.71ZM179.86 268.15H193.9C200.38 268.15 203.08 271.93 203.08 277.33C203.08 282.73 200.38 286.51 193.9 286.51H189.58V295.15H179.86ZM189.58 275.17V280.03H193.36V275.17ZM216.08 268.15H230.12C236.6 268.15 239.3 271.93 239.3 277.33C239.3 282.73 236.6 286.51 230.12 286.51H225.8V295.15H216.08ZM225.8 275.17V280.03H229.58V275.17ZM256.08 268.15H273.9V275.17H262.02V278.41H270.12L273.9 282.19V291.37L270.12 295.15H252.3V288.13H264.18V284.89H256.08L252.3 281.11V271.93Z" />
+        <path
+            android:fillColor="@color/marchio_studio_verde"
+            android:fillType="evenOdd"
+            android:pathData="M21.05 -18.04C23.14 -18.04 23.91 -16.48 23.91 -13.89C23.91 -11.28 24.43 -9.73 25.73 -7.64H16.37C17.67 -9.73 18.19 -11.28 18.19 -13.89C18.19 -16.48 18.97 -18.04 21.05 -18.04Z" />
+    </group>
+</vector>

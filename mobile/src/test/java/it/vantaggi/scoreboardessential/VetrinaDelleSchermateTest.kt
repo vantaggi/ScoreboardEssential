@@ -183,7 +183,7 @@ class VetrinaDelleSchermateTest {
     private fun salvaGliAltriSport() {
         val app = RuntimeEnvironment.getApplication()
         val colori = listOf(R.color.team_side_1, R.color.team_side_2).map { ContextCompat.getColor(app, it) }
-        val squadre = if (lingua == "it") listOf("Rossi", "Blu") else listOf("Reds", "Blues")
+        val squadre = if (lingua == "it") listOf("Arancio", "Celesti") else listOf("Oranges", "Blues")
         val domenica = 1_793_473_200_000L + 20 * 3_600_000L
         val altre =
             listOf(

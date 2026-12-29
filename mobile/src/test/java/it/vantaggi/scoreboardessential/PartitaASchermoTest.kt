@@ -369,14 +369,18 @@ class PartitaASchermoTest {
         repeat(24) { viewModel.addScore(1) }
         val titolo = activity.findViewById<TextView>(R.id.esito_titolo)
         assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.esito).visibility)
-        viewModel.setTeam1Name("Leoni")
-        looper.idle()
-        assertEquals("Vince Leoni", titolo.text.toString())
 
+        // Prima di ogni idle(): i fotogrammi delle animazioni portano avanti l'orologio finto di circa 450ms, e la guardia
+        // ne dura 500. Qualche fotogramma in piu' e il doppio tocco non era piu' un doppio tocco.
         val nuova = activity.findViewById<View>(R.id.new_match_button)
         ShadowDialog.reset()
         nuova.performClick()
         assertNull("il doppio tocco ha aperto il dialogo", ShadowDialog.getLatestDialog())
+
+        viewModel.setTeam1Name("Leoni")
+        looper.idle()
+        assertEquals("Vince Leoni", titolo.text.toString())
+
         looper.idleFor(Duration.ofSeconds(1))
         nuova.performClick()
         assertNotNull(ShadowDialog.getLatestDialog())
