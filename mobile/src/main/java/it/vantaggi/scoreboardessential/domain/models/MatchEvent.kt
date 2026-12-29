@@ -1,5 +1,6 @@
 package it.vantaggi.scoreboardessential.domain.models
 
+import androidx.annotation.StringRes
 import it.vantaggi.scoreboardessential.core.GameLine
 
 /**
@@ -31,6 +32,12 @@ enum class MatchEventType {
     INFO,
 }
 
+/** Il testo di una riga del registro prima di scriverlo: la risorsa e i suoi argomenti, per rifarlo in un'altra lingua. */
+data class VoceDelRegistro(
+    @StringRes val testo: Int,
+    val argomenti: List<Any> = emptyList(),
+)
+
 data class MatchEvent(
     val timestamp: String,
     val event: String,
@@ -58,4 +65,8 @@ data class MatchEvent(
     val game: GameLine? = null,
     /** Il punteggio subito dopo questa riga, lato 1 per primo: lo mostrano i cartellini. Null se la riga non lo cambia. */
     val dopo: Pair<Int, Int>? = null,
+    /** Da dove viene [event]. Null per i punti e i game, che la schermata scrive da se'. */
+    val voce: VoceDelRegistro? = null,
+    /** I ruoli del marcatore come stanno nel database; [playerRole] e' lo stesso nella lingua in uso. Null senza marcatore. */
+    val ruoli: List<String>? = null,
 )
