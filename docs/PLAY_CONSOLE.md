@@ -183,3 +183,36 @@ testi della scheda e informativa ricontrollati il 23 dicembre 2026.
 5. **Moduli da rifare**: classificazione dei contenuti (acquisti: si'), sicurezza dei dati (la libreria dei
    pagamenti e gli eventuali dati degli acquisti) e informativa, in italiano e in inglese.
 6. **Scheda**: dire quali funzioni sono a pagamento. `controllaPlay` va rivisto se la libreria aggiunge permessi.
+
+## 8. Uscita automatica
+
+Scelta del proprietario, 29 dicembre 2026: **la chiave resta sul suo PC e firma lui**; tutto il resto va da solo.
+Scritta lo stesso giorno; **funziona solo dopo il collegamento qui sotto**, fino ad allora vale `FIRMA.cmd`.
+
+**Per ogni versione**
+
+1. PR di versione: `versionCode` e `versionName` di telefono e orologio, `CHANGELOG.md` e le novita' per i tester in
+   `docs/play/novita/<versione>/it-IT.txt` e `en-US.txt` (al massimo 500 caratteri, senza dati personali).
+2. Unita su `main`, il workflow **Google Play** (`.github/workflows/google-play.yml`) costruisce i due pacchetti.
+3. Il proprietario fa doppio clic su `play-da-caricare\PUBBLICA.cmd` (`scripts/pubblica-dal-pc.py`): legge versione e
+   novita', scrive `si` e la password. Quel si' e' l'ok per quella versione. Lo script firma, consegna i pacchetti in
+   una bozza di release e il workflow li carica insieme nel test chiuso ("alpha" e "wear:Orologio") e li invia in
+   revisione; alla fine la bozza sparisce e sul PC compare "FATTO".
+
+Si ferma da solo, e dice perche', se: la versione e' gia' su Google Play, mancano le novita', telefono e orologio
+hanno versioni diverse, il pacchetto non e' quello di `build.gradle`, oppure Google sta gia' rivedendo delle modifiche
+(di suo l'API annullerebbe quella revisione). O escono tutti e due o nessuno. Se cade la rete durante l'invio, prima
+di riprovare si lancia il workflow con `controlla`, che elenca che cosa c'e' nei canali. La **produzione** resta a
+mano in Play Console: lo script non la conosce.
+
+**Collegamento, una volta sola**
+
+| Che cosa | Dove | Chi |
+|---|---|---|
+| Ambiente `play`, solo ramo `main`, con le variabili `PLAY_PROVIDER` e `PLAY_ACCOUNT` (non sono segrete) | GitHub, Settings, Environments | Claude dal browser |
+| Progetto Google Cloud con l'API "Google Play Android Developer", account di servizio senza chiavi e Workload Identity che accetta solo `repo:vantaggi/ScoreboardEssential:environment:play` | Google Cloud | Claude dal browser, il proprietario accetta i termini |
+| Account di servizio invitato per questa sola app, coi permessi di vedere l'app e di pubblicare **nei canali di test**, non in produzione | Play Console, Utenti e autorizzazioni | Il proprietario conferma |
+| `PUBBLICA.cmd` e `pubblica-dal-pc.py` copiati da `scripts/` in `play-da-caricare` | PC | Claude |
+| Prova: workflow **Google Play** con `controlla` | GitHub Actions | Claude |
+
+Nessuna chiave e nessuna password stanno su GitHub. Per togliere tutto si rimuove l'account di servizio da Play Console.
