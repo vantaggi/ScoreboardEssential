@@ -109,6 +109,9 @@
     <dimen name="radius_badge">6dp</dimen>
     <!-- control-touch: altezza e larghezza minime di ogni comando. -->
     <dimen name="control_touch">48dp</dimen>
+    <!-- Il marchio dello studio, nelle proporzioni del kit (423 x 354,77): sotto i 90dp il sottotitolo non si legge. -->
+    <dimen name="marchio_studio_larghezza">120dp</dimen>
+    <dimen name="marchio_studio_altezza">100.64dp</dimen>
     <!-- icon-compact, icon-standard, icon-prominent: le uniche tre misure delle icone (Material Symbols a 24dp, scalati). -->
     <dimen name="icon_compact">16dp</dimen>
     <dimen name="icon_standard">20dp</dimen>

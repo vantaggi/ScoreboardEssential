@@ -68,6 +68,10 @@
     <!-- Il foglio nero dei cartelli e il ferro (asta e anelli), uguale in ogni tema. -->
     <color name="foglio_standard">#1B1816</color>
     <color name="ferro">#8D857E</color>
+    <!-- Il marchio "Mad Town Apps": i colori del kit, da non cambiare e da usare solo in marchio_mad_town_apps. -->
+    <color name="marchio_studio_verde">#12A866</color>
+    <color name="marchio_studio_inchiostro">#16161D</color>
+    <color name="marchio_studio_bianco">#FFFFFF</color>
     <!-- Il nero dei fogli: la fascia del lato 2 e la sua testata. -->
     <color name="fascia">#0B0B0B</color>
     <!-- Gli anelli sul nero del gioco e la cifra di chi ha perso, sul foglio nero (11:1). -->
