@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Non rilasciato]
 
+### Aggiunto
+- "Esporta partita" anche nella versione pubblica, gratis: nel padel Condividi e lo Storico danno il file della
+  partita, da mandare a chi tiene la classifica in Padel Elite.
+
+### Cambiato
+- Padel e tennis: a partita iniziata chi gioca non si toglie piu', si corregge. Il giocatore giusto prende lo stesso
+  posto, coi punti e il servizio di prima. Le coppie della partita dopo si fanno quando questa e' salvata: prima
+  finivano dentro questa, e il file usciva con le coppie sbagliate o veniva rifiutato dalla dashboard.
+
 Controllo dell'app del telefono prima di Google Play (23 dicembre 2026).
 
 ### Corretto

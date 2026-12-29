@@ -130,6 +130,9 @@ enum class EsitoAvvioSerata {
 // Gli sport in cui si gioca a coppie e quindi si puo' fare una serata.
 private val SPORT_DELLA_SERATA = setOf(SportRegistry.PADEL, SportRegistry.TENNIS)
 
+// Chi gioca in una partita a coppie sono i primi due di ogni rosa: gli altri sono di riserva.
+private const val POSTI_DELLA_COPPIA = 2
+
 // Chiavi in app_prefs: l'ultimo arretrato dell'orologio applicato (per nodo, e l'ultimo di tutti).
 private const val PREF_BATCH_APPLICATO = "batch_applicato_"
 private const val PREF_BATCH_APPLICATO_ULTIMO = "batch_applicato_ultimo"
@@ -666,9 +669,15 @@ class MainViewModel(
                 )
             }
         if (ordine == sportRules.config.serveOrder) return
+        cambiaOrdineDiServizio(ordine)
+    }
+
+    /** Le regole con l'ordine nuovo, lo stesso registro: il motore si rifa' e lo stato si rilegge da li'. */
+    private fun cambiaOrdineDiServizio(ordine: List<Int>) {
+        val registro = engine.log
         sportRules = SportRegistry.forMatch(sportRules.id, ordine, sportRules.config.deuce)
         engine = MatchEngine(sportRules)
-        if (scelte.isNotEmpty()) engine.restoreLog(scelte)
+        if (registro.isNotEmpty()) engine.restoreLog(registro)
         _scoreDisplay.value = sportRules.display(engine.state)
         // Il tennis diventa doppio o singolare con le rose: i giocatori per lato seguono l'ordine.
         if (_sportCapabilities.value != sportRules.capabilities) _sportCapabilities.value = sportRules.capabilities
@@ -1246,12 +1255,59 @@ class MainViewModel(
         teamId: Int,
     ) {
         if (rimandataDalRipristino { removePlayerFromTeam(playerWithRoles, teamId) }) return
+        if (postoInPartita(playerWithRoles, teamId)) return
         if (teamId == 1) {
             _team1Players.value = _team1Players.value?.minus(playerWithRoles)
         } else {
             _team2Players.value = _team2Players.value?.minus(playerWithRoles)
         }
         refreshServeOrder()
+        salvaRoseDellaRigaViva()
+    }
+
+    /**
+     * [playerWithRoles] occupa un posto della partita a coppie gia' cominciata (dal primo punto fino al
+     * salvataggio): non si toglie, si puo' solo correggere con [sostituisciGiocatore].
+     *
+     * Toglierlo e rimetterne un altro riscriveva le rose ma non l'ordine di servizio: con un giocatore nuovo
+     * la dashboard rifiutava il file, e chi preparava le coppie della partita dopo prima di salvare questa le
+     * cambiava anche a questa, in silenzio. Chi e' oltre i due posti non gioca e si toglie sempre.
+     */
+    fun postoInPartita(
+        playerWithRoles: PlayerWithRoles,
+        teamId: Int,
+    ): Boolean {
+        if (_activeSport.value !in SPORT_DELLA_SERATA || !puntiSegnati()) return false
+        val rosa = (if (teamId == 1) _team1Players else _team2Players).value.orEmpty()
+        return rosa.indexOfFirst { it.player.playerId == playerWithRoles.player.playerId } in 0 until POSTI_DELLA_COPPIA
+    }
+
+    /** Il registro ha almeno un punto: la sola scelta di chi serve non e' ancora una partita, come in [refreshServeOrder]. */
+    private fun puntiSegnati(): Boolean = engine.log.any { it.event !is ScoringEvent.ServeChoice }
+
+    /**
+     * Era il nome sbagliato: [nuovo] prende il posto di [vecchio], anche a partita cominciata. Il posto resta
+     * quello, quindi cambia solo l'id nell'ordine di servizio: punti, servizio e punteggio sono gli stessi.
+     * Non fa niente se [vecchio] non e' piu' in squadra o [nuovo] e' gia' in campo.
+     */
+    fun sostituisciGiocatore(
+        vecchio: PlayerWithRoles,
+        nuovo: PlayerWithRoles,
+        teamId: Int,
+    ) {
+        if (rimandataDalRipristino { sostituisciGiocatore(vecchio, nuovo, teamId) }) return
+        val via = vecchio.player.playerId
+        val entra = nuovo.player.playerId
+        val inCampo = (_team1Players.value.orEmpty() + _team2Players.value.orEmpty()).map { it.player.playerId }
+        val rosa = if (teamId == 1) _team1Players else _team2Players
+        if (entra in inCampo || rosa.value.orEmpty().none { it.player.playerId == via }) return
+        rosa.value = rosa.value.orEmpty().map { if (it.player.playerId == via) nuovo else it }
+        if (puntiSegnati()) {
+            val ordine = sportRules.config.serveOrder.map { if (it == via) entra else it }
+            if (ordine != sportRules.config.serveOrder) cambiaOrdineDiServizio(ordine)
+        } else {
+            refreshServeOrder()
+        }
         salvaRoseDellaRigaViva()
     }
 

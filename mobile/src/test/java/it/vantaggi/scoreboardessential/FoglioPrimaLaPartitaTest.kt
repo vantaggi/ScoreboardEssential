@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.material.button.MaterialButton
+import it.vantaggi.scoreboardessential.core.SportRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -60,6 +61,23 @@ class FoglioPrimaLaPartitaTest {
             assertTrue("$nome non sta nel gruppo App", genitore === gruppo)
             assertEquals(listOf(nome), testi(riga))
         }
+    }
+
+    /** "Esporta partita" c'e' anche nella versione pubblica, solo nel padel; il PDF no. Rosso se torna fra le funzioni extra. */
+    @Test
+    fun `senza funzioni extra nel padel si condivide il testo o il file, negli altri sport il testo`() {
+        FunzioniExtra.attive = false
+        try {
+            assertEquals(listOf(R.string.share_as_text, R.string.export_match), modiDiCondividere(SportRegistry.PADEL))
+            assertEquals(listOf(R.string.share_as_text), modiDiCondividere(SportRegistry.TENNIS))
+            assertEquals(listOf(R.string.share_as_text), modiDiCondividere(SportRegistry.FOOTBALL))
+        } finally {
+            FunzioniExtra.attive = true
+        }
+        assertEquals(
+            listOf(R.string.share_as_text, R.string.share_as_pdf, R.string.export_match),
+            modiDiCondividere(SportRegistry.PADEL),
+        )
     }
 
     /** La prima versione di Google Play non ha le Statistiche: sparisce la mattonella e le altre tre stanno su una riga. */

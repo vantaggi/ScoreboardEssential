@@ -17,6 +17,7 @@ import com.google.android.material.floatingactionbutton.ExtendedFloatingActionBu
 import com.google.android.material.tabs.TabLayout
 import it.vantaggi.scoreboardessential.core.LoggedEvent
 import it.vantaggi.scoreboardessential.core.MatchLogCodec
+import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.database.Match
 import it.vantaggi.scoreboardessential.database.MatchWithTeams
 import it.vantaggi.scoreboardessential.database.Team
@@ -438,6 +439,29 @@ class ContornoDelTelefonoG4Test {
                 .getStateDescription(vista)
                 ?.toString(),
         )
+    }
+
+    /** Anche la versione pubblica esporta dallo Storico. Rosso se il comando torna fra le funzioni extra. */
+    @Test
+    fun `senza funzioni extra lo storico tiene Esporta partita dove il file si puo' fare`() {
+        FunzioniExtra.attive = false
+        try {
+            val adapter = MatchHistoryAdapter({}, {}, {}, {})
+            val partita = partita(1)
+            val stati =
+                listOf(SportRegistry.PADEL, SportRegistry.TENNIS).map {
+                    val match = partita.match.copy(sportId = it, isActive = false, eventLog = "+A")
+                    MatchHistoryUiState(partita.copy(match = match), "", null)
+                }
+            adapter.submitList(stati.map { RigaDelloStorico.Partita(it) })
+            val riga = adapter.onCreateViewHolder(FrameLayout(contesto), 0)
+            listOf(View.VISIBLE, View.GONE).forEachIndexed { posto, attesa ->
+                adapter.onBindViewHolder(riga, posto)
+                assertEquals(attesa, riga.itemView.findViewById<View>(R.id.export_match_button).visibility)
+            }
+        } finally {
+            FunzioniExtra.attive = true
+        }
     }
 
     @Test

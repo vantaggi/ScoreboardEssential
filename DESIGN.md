@@ -3119,8 +3119,8 @@ Richiesta di Cioti: rivedere posizioni, scritte e a capo di ogni schermata. Circ
 Cioti ha scelto di pubblicare l'app senza Padel Elite e, per la 1.0, solo con le funzioni gratis. Nella build di ogni giorno cambia una cosa sola, la riga dell'informativa; il resto vale con `-Pplay`.
 
 - **Piano (UI Constitution).** *Gerarchia:* invariata. *Layout:* in fondo al gruppo App delle Impostazioni, sotto l'alto contrasto, la riga "Informativa sulla privacy"; con `-Pplay` nel foglio Partita spariscono il gruppo Serata e la riga Statistiche con la sua linea, e nella Cronaca restano tabellone, game e tempi. *Componenti riusati:* la riga di Lingua e Aspetto (`Widget.App.Pressable`, `bg_focus_ring`, `control_touch`, `RowTitle`), `Widget.App.RowDivider`, l'icona `ic_open_in_new` (concetto "Apre fuori dall'app", tabella G-3), la Snackbar. *Stati:* normale, premuto, a fuoco; senza browser un messaggio dice che ne serve uno. *Movimento:* nessuno nuovo. *Accessibilita':* il testo e' il nome della riga, l'icona e' decorativa. *Schermo stretto e 200%:* il testo ha il peso della riga e va a capo, l'icona tiene la sua misura.
-- **Un punto solo.** `FunzioniExtra.attive`: chi mostra Serata, Statistiche, PDF, file della partita o le tre sezioni della Cronaca chiede li'. Quando arrivera' lo sblocco a pagamento cambia solo quella risposta.
-- **Condividi.** Senza funzioni extra resta un modo solo, il messaggio: si apre subito, senza una scelta fra una voce.
+- **Un punto solo.** `FunzioniExtra.attive`: chi mostra Serata, Statistiche, PDF o le tre sezioni della Cronaca chiede li'. Quando arrivera' lo sblocco a pagamento cambia solo quella risposta.
+- **Condividi.** Senza funzioni extra nel calcio e nel tennis resta un modo solo, il messaggio: si apre subito, senza una scelta fra una voce. Nel padel la scelta e' fra il testo e "Esporta partita" (dal 29 dicembre 2026).
 - **Niente promesse a schermo.** Le funzioni spente non lasciano un posto vuoto ne' un lucchetto, e la riga in fondo alla Cronaca non dice che il servizio non e' stato registrato.
 - **Conflitti:** nessuno. **Componenti e token nuovi:** nessuno.
 - **Pattern vietati (10-review).** Nessun valore scritto a mano (misura a zero), nessuna emoji, nessun secondo primario.
@@ -3214,3 +3214,15 @@ Mai in ambient, mai nei 500ms dopo il risveglio, mai cambiando sport; `onStop` l
 **Diverso dalla bozza.** Menu con le icone e il testo a inizio riga, non centrato; ordine delle voci e "Salta" dove stavano; niente numeri accanto ai giocatori (il telefono non li manda); a partita finita niente bottone "Salva" sul quadrante (si salva dal menu).
 
 **Controllo.** `misura-ui`: 0 in ogni riga dell'orologio. `GeometriaDelPolsoTest`: 0 fuori misura su 215, sette forme. Viste le tavole in 192, 227 e 180dp, italiano e inglese, carattere a 1,24, e i fotogrammi del giro ogni 10ms. Da vedere su un orologio vero: fluidita', contorno in ambient, corona.
+
+### Correggere un nome a partita iniziata, ed Esporta partita per tutti (29 dicembre 2026)
+
+Cioti vuole che chi usa la versione pubblica mandi la partita di padel in un file, e che un admin la importi nella dashboard. Il file porta le coppie com'erano: per questo a partita iniziata non si cambiano piu'.
+
+- **Piano (UI Constitution).** *Gerarchia e layout:* invariati. *Componenti riusati:* `MaterialAlertDialogBuilder`, l'elenco dei giocatori di "Aggiungi giocatore" (dell'app o della dashboard), `snackbarSopraLaStriscia`; nello Storico il comando Esporta che c'e' gia'. *Movimento:* quello dei dialoghi di Material. *Accessibilita':* il bottone dice l'azione ("Scegli il giocatore"), il titolo dell'elenco dice al posto di chi; dialoghi di sistema, quindi TalkBack, indietro e testo al 200% come gli altri.
+- **Stati.** Padel e tennis, chi e' nei due posti: prima del primo punto si toglie come sempre; dal primo punto al salvataggio, anche a partita finita, il tocco apre "Correggere il giocatore?". Annullati tutti i punti, si toglie di nuovo. Le riserve e il calcio non cambiano. Nessun altro giocatore libero: il messaggio e il comando di "Aggiungi giocatore".
+- **Scelte.** Il dialogo dice anche cosa fare per la partita dopo (salvare questa), perche' e' il motivo piu' comune del tocco. Un posto rimasto vuoto si riempie anche a partita iniziata.
+- **Conflitti:** nessuno. **Componenti e token nuovi:** nessuno.
+- **Debiti.** Due nomi scambiati fra le due coppie non si correggono in un colpo: chi e' gia' in campo non e' nell'elenco. Si annullano i punti, oppure li sceglie giusti l'admin all'importazione.
+- **Pattern vietati (10-review).** `scripts/misura-ui.py --blocca` a zero; nessun valore o testo scritto a mano, nessuna icona nuova, nessun secondo primario.
+- **Non visto a schermo.** Provato con Robolectric; da guardare sul telefono i due dialoghi nei tre temi e al 200%, e l'invio del file da WhatsApp con la versione `-Pplay`.
