@@ -633,6 +633,118 @@ class MainActivityTest {
         )
     }
 
+    /**
+     * Prove del 29 dicembre: dopo un aggiornamento dell'app il polso e' rimasto sullo 0-0 col telefono sull'1-1.
+     * La richiesta fatta alla nascita e la consegna al servizio si possono perdere, e a partita non cominciata
+     * nessuno riprovava. Qui [presenti] e' quello che c'e' sull'orologio, e il servizio non viene mai chiamato.
+     */
+    private fun conIDataItem(
+        presenti: List<DataItem>,
+        prova: () -> Unit,
+    ) {
+        val buffer = Mockito.mock(DataItemBuffer::class.java)
+        Mockito.`when`(buffer.iterator()).thenAnswer { presenti.toMutableList().iterator() }
+        val dataClient = Mockito.mock(DataClient::class.java)
+        Mockito.`when`(dataClient.dataItems).thenAnswer { Tasks.forResult(buffer) }
+        val nodo = Mockito.mock(Node::class.java)
+        Mockito.`when`(nodo.id).thenReturn("orologio-locale")
+        val nodeClient = Mockito.mock(NodeClient::class.java)
+        Mockito.`when`(nodeClient.localNode).thenReturn(Tasks.forResult(nodo))
+        NodoLocale.azzera()
+        try {
+            Mockito.mockStatic(Wearable::class.java).use { wearable ->
+                wearable
+                    .`when`<DataClient> { Wearable.getDataClient(ArgumentMatchers.any(Activity::class.java)) }
+                    .thenReturn(dataClient)
+                wearable
+                    .`when`<NodeClient> { Wearable.getNodeClient(ArgumentMatchers.any(Context::class.java)) }
+                    .thenReturn(nodeClient)
+                controller.resume()
+                idle()
+                idle()
+                prova()
+            }
+        } finally {
+            NodoLocale.azzera()
+        }
+    }
+
+    private fun statoSulPolso(
+        punti: String,
+        versione: Long,
+    ): DataItem {
+        val mappa =
+            DataMap().apply {
+                putString(WearConstants.KEY_SIDE1_PRIMARY, punti)
+                putString(WearConstants.KEY_SIDE2_PRIMARY, punti)
+                putString(WearConstants.KEY_SPORT_ID, "football")
+                putLong(WearConstants.KEY_STATE_VERSION, versione)
+            }
+        val item = Mockito.mock(DataItem::class.java)
+        Mockito.`when`(item.uri).thenReturn(Uri.parse("wear://telefono${WearConstants.PATH_STATE_V2}"))
+        Mockito.`when`(item.data).thenReturn(mappa.toByteArray())
+        Mockito.`when`(item.freeze()).thenReturn(item)
+        return item
+    }
+
+    private fun passanoSecondi(secondi: Long) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(secondi))
+        idle()
+    }
+
+    @Test
+    fun `uno stato arrivato sull'orologio ma non consegnato si recupera da solo a schermo aperto`() {
+        val presenti = mutableListOf(statoSulPolso("0", 5L))
+        conIDataItem(presenti) {
+            assertEquals("0", viewModel.scoreState.value?.side1Primary)
+
+            presenti[0] = statoSulPolso("1", 6L)
+            passanoSecondi(16)
+
+            assertEquals("1", viewModel.scoreState.value?.side1Primary)
+        }
+    }
+
+    @Test
+    fun `lo stato non consegnato si recupera subito rientrando nell'app`() {
+        val presenti = mutableListOf(statoSulPolso("0", 5L))
+        conIDataItem(presenti) {
+            controller.pause()
+            presenti[0] = statoSulPolso("1", 6L)
+            controller.resume()
+            idle()
+
+            assertEquals("1", viewModel.scoreState.value?.side1Primary)
+        }
+    }
+
+    @Test
+    fun `uno stato gia' visto non si rigioca`() {
+        val visto = statoSulPolso("1", 6L)
+        val nuovo = statoSulPolso("2", 7L)
+
+        assertEquals(emptyList<DataItem>(), MainActivity.statiMaiVisti(listOf(visto), 6L) { false })
+        assertEquals(listOf(nuovo), MainActivity.statiMaiVisti(listOf(visto, nuovo), 6L) { false })
+        assertEquals(emptyList<DataItem>(), MainActivity.statiMaiVisti(listOf(nuovo), 6L) { true })
+    }
+
+    @Test
+    fun `lo stato si richiede finche' il telefono non ha parlato, poi basta`() {
+        fun richieste() =
+            Mockito.mockingDetails(telefono).invocations.count {
+                it.method.name == "sendMessage" && it.arguments[0] == WearConstants.MSG_REQUEST_SYNC
+            }
+        conIDataItem(emptyList()) {
+            val allaNascita = richieste()
+            passanoSecondi(16)
+            assertEquals("la richiesta persa si ripete", allaNascita + 1, richieste())
+
+            viewModel.applyStateV2(stato(hasClock = true))
+            passanoSecondi(31)
+            assertEquals(allaNascita + 1, richieste())
+        }
+    }
+
     private fun mettiInCoda(quanti: Int) {
         val coda = PendingIntents(RuntimeEnvironment.getApplication())
         repeat(quanti) { coda.add(PendingIntent("point", 1, 1_000L + it)) }
