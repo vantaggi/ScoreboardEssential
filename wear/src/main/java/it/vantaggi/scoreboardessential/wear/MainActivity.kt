@@ -107,6 +107,18 @@ class MainActivity : ComponentActivity() {
                 .sortedBy { ORDINE_RILETTURA.indexOf(it.uri.path).let { i -> if (i < 0) ORDINE_RILETTURA.size else i } } + ultimi
         }
 
+        /**
+         * Gli stati scritti dal telefono che il polso non ha mai visto: il Data Layer li ha portati fin qui, ma la
+         * consegna al servizio e' andata persa (per esempio mentre l'app si aggiornava). Di norma nessuno.
+         */
+        internal fun statiMaiVisti(
+            items: List<DataItem>,
+            versioneVista: Long,
+            eLocale: (String?) -> Boolean,
+        ): List<DataItem> =
+            daRigiocare(items.filter { it.uri.path == WearConstants.PATH_STATE_V2 }, eLocale)
+                .filter { WearScoreState.versioneDelloStato(DataMapItem.fromDataItem(it).dataMap) > versioneVista }
+
         private const val PREFS_PARTITA_IN_CORSO = "wear_partita_in_corso"
         private const val CHIAVE_PERMESSO_CHIESTO = "permesso_notifiche_chiesto"
     }
@@ -486,11 +498,35 @@ class MainActivity : ComponentActivity() {
      * Quali e in che ordine lo dice [daRigiocare].
      */
     private fun restoreStateFromDataItems() {
-        if (stateRestored) return
+        if (stateRestored) {
+            recuperaLoStatoPerso()
+            return
+        }
         stateRestored = true
         // Prima l'id del nodo locale, poi i DataItem: se il Data Layer non lo da', si rigioca tutto
         // come prima.
         NodoLocale.leggi(this) { rilettura() }
+    }
+
+    /**
+     * Una consegna persa non si ripete da sola: il punteggio restava fermo finche' il telefono non segnava ancora.
+     * Lo stato pero' e' gia' sull'orologio, e rileggerlo non accende la radio. Solo il punteggio, e solo se piu'
+     * nuovo dell'ultimo visto: i tempi rigiocati tornerebbero indietro.
+     */
+    private fun recuperaLoStatoPerso() {
+        Wearable
+            .getDataClient(this)
+            .dataItems
+            .addOnSuccessListener { buffer ->
+                try {
+                    statiMaiVisti(buffer.toList(), LastKnownMatch(this).versioneStato, NodoLocale::eLocale)
+                        .forEach { WearDataLayerService.dispatchDataItem(this, it, dalVivo = false) }
+                } finally {
+                    buffer.release()
+                }
+            }.addOnFailureListener { e ->
+                Log.w(TAG, "Rilettura dello stato fallita", e)
+            }
     }
 
     private fun rilettura() {
@@ -1609,7 +1645,13 @@ class MainActivity : ComponentActivity() {
                         delay(INTERVALLO_CON_LA_CODA_MS)
                         atteso += INTERVALLO_CON_LA_CODA_MS
                     } while (atteso < INTERVALLO_VERIFICA_MS && viewModel.pendingCount.value == 0)
-                    if (!ambient) viewModel.refreshConnectionSePartitaInCorso()
+                    if (!ambient) {
+                        viewModel.refreshConnectionSePartitaInCorso()
+                        if (atteso >= INTERVALLO_VERIFICA_MS) {
+                            viewModel.chiediLoStatoSeMaiArrivato()
+                            recuperaLoStatoPerso()
+                        }
+                    }
                 }
             }
         }

@@ -671,6 +671,21 @@ class WearViewModel(
         if (partitaInCorso || _pendingCount.value > 0) refreshConnection()
     }
 
+    /**
+     * La richiesta dello stato fatta alla nascita puo' andare persa (il telefono non c'e' ancora, o la sua app si
+     * sta aggiornando) e nessuno la ripeteva: a partita non cominciata il polso restava sullo 0-0. Si ripete
+     * finche' il telefono non ha parlato una volta.
+     */
+    fun chiediLoStatoSeMaiArrivato() {
+        if (statoVivoVisto || richiestaInizialeJob?.isActive == true) return
+        richiestaInizialeJob =
+            viewModelScope.launch {
+                withTimeoutOrNull(TIMEOUT_INVIO_MS) { connectionManager.sendMessage(WearConstants.MSG_REQUEST_SYNC) }
+            }
+    }
+
+    private var richiestaInizialeJob: Job? = null
+
     /** Un messaggio che dura 2-3s sopra la riga di stato, poi la riga torna da sola. */
     fun mostraTransitorio(
         messaggio: Transitorio,

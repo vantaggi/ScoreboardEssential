@@ -23,6 +23,7 @@ Controllo dell'app del telefono prima di Google Play (23 dicembre 2026).
   scuro tenevano i colori di prima finche' non si riapriva l'app.
 - Il foglio Partita aperto arriva sempre in fondo: quando era alto quasi quanto lo schermo si fermava un po' sopra e
   sotto si vedevano i pulsanti "+".
+- L'orologio che non ha ricevuto il punteggio dal telefono lo recupera da solo, senza riaprire l'app.
 - Scartare o cancellare una partita toglie anche i gol che aveva contato nelle statistiche.
 - I punti segnati al polso senza telefono non ripetono piu' nel registro quelli gia' segnati al telefono.
 - Lo stesso giocatore non puo' stare in tutte e due le squadre.
