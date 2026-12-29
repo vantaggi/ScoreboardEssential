@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Non rilasciato]
 
+## [1.0.2] - 2026-12-29
+
 ### Corretto
 - Il nome della squadra cambiato dal tabellone resta, anche alla partita dopo: tornava quello delle Impostazioni appena
   ne cambiava una, per esempio il colore scelto nella stessa finestra.
