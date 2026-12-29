@@ -147,7 +147,7 @@ keyPassword=...
 ./gradlew -Pplay :mobile:bundleRelease :wear:bundleRelease
 ```
 
-- `-Pplay` spegne Serata, Statistiche, report PDF, file della partita e, nella Cronaca, andamento, servizio e
+- `-Pplay` spegne Serata, Statistiche, report PDF e, nella Cronaca, andamento, servizio e
   momenti chiave (`FunzioniExtra`, un punto solo). Ogni altra build le ha.
 - `-Pplay` toglie Padel Elite anche se in `local.properties` ci sono le chiavi; `controllaPlay` ferma la build
   se nel manifest resta il permesso di internet o un componente di Padel Elite. **Senza `-Pplay` il pacchetto

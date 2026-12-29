@@ -1407,11 +1407,6 @@ class MainActivity :
         }
 
         findViewById<Button>(R.id.share_match_button).setOnClickListener {
-            // Senza funzioni extra resta un modo solo: niente scelta fra una voce.
-            if (!FunzioniExtra.attive) {
-                shareMatchSummary()
-                return@setOnClickListener
-            }
             // Due modi di condividere la stessa partita, non due pulsanti. Il riassunto testuale
             // e' quello che si manda al gruppo appena finito di giocare; il PDF resta per chi
             // vuole archiviare. Una scelta in piu' al momento dell'uso, zero controlli in piu'
@@ -1420,18 +1415,18 @@ class MainActivity :
             // era un quarto pulsante in fila: con quattro comandi sulla stessa riga, i due con
             // testo (HISTORY, END MATCH) restavano schiacciati dai due con icona. Entra qui, e la
             // riga torna a tre comandi in ogni sport.
-            val voci =
-                buildList {
-                    add(getString(R.string.share_as_text))
-                    add(getString(R.string.share_as_pdf))
-                    if (viewModel.activeSport.value == SportRegistry.PADEL) add(getString(R.string.export_match))
-                }
+            val voci = modiDiCondividere(viewModel.activeSport.value)
+            // Un modo solo: niente scelta fra una voce.
+            if (voci.size == 1) {
+                shareMatchSummary()
+                return@setOnClickListener
+            }
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.share_choose_title)
-                .setItems(voci.toTypedArray()) { _, quale ->
-                    when (quale) {
-                        0 -> shareMatchSummary()
-                        1 -> viewModel.shareMatchResults()
+                .setItems(voci.map(::getString).toTypedArray()) { _, quale ->
+                    when (voci[quale]) {
+                        R.string.share_as_text -> shareMatchSummary()
+                        R.string.share_as_pdf -> viewModel.shareMatchResults()
                         else -> exportMatchToPadel()
                     }
                 }.show()
@@ -1769,11 +1764,14 @@ class MainActivity :
     /**
      * "Aggiungi un giocatore". Con un gruppo di Padel Elite (padel, accesso, gruppo scelto) l'elenco offre anche
      * la rosa della dashboard, senza averla collegata prima: vedi [mostraLaSceltaConLaDashboard]. Senza, e' il
-     * dialogo di sempre coi giocatori dell'app.
+     * dialogo di sempre coi giocatori dell'app. [alPostoDi] e' chi si sta correggendo a partita iniziata.
      */
-    private fun showAddPlayerToTeamDialog(team: Int) {
+    private fun showAddPlayerToTeamDialog(
+        team: Int,
+        alPostoDi: PlayerWithRoles? = null,
+    ) {
         if (!viewModel.sceltaDalGruppoPossibile()) {
-            mostraIGiocatoriDellApp(team)
+            mostraIGiocatoriDellApp(team, alPostoDi)
             return
         }
         // In corso: la prima lettura della rosa puo' chiedere un attimo, e un secondo tocco non apre due dialoghi.
@@ -1787,9 +1785,9 @@ class MainActivity :
                     bottone.isEnabled = true
                 }
             when {
-                elenco == null -> mostraIGiocatoriDellApp(team)
+                elenco == null -> mostraIGiocatoriDellApp(team, alPostoDi)
                 elenco.voci.isEmpty() -> nessunGiocatoreDisponibile()
-                else -> mostraLaSceltaConLaDashboard(team, elenco)
+                else -> mostraLaSceltaConLaDashboard(team, elenco, alPostoDi)
             }
         }
     }
@@ -1801,7 +1799,21 @@ class MainActivity :
             }.show()
     }
 
-    private fun mostraIGiocatoriDellApp(team: Int) {
+    /** Il titolo dell'elenco dei giocatori: dove va chi si sceglie, o al posto di chi. */
+    private fun titoloDellaScelta(
+        team: Int,
+        alPostoDi: PlayerWithRoles?,
+    ): String =
+        if (alPostoDi == null) {
+            getString(R.string.add_player_title, team)
+        } else {
+            getString(R.string.correct_player_choice_title, alPostoDi.player.playerName)
+        }
+
+    private fun mostraIGiocatoriDellApp(
+        team: Int,
+        alPostoDi: PlayerWithRoles?,
+    ) {
         val allPlayers = viewModel.allPlayers.value ?: emptyList()
         // Chi e' gia' in campo, da una parte o dall'altra: la partita salvata tiene un lato solo per giocatore, e chi
         // stava in tutte e due le squadre ne perdeva una. L'elenco con la dashboard lo faceva gia'.
@@ -1819,8 +1831,8 @@ class MainActivity :
 
         val playerNames = availablePlayers.map { it.player.playerName }.toTypedArray()
         MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.add_player_title, team))
-            .setItems(playerNames) { _, which -> mettiInSquadra(availablePlayers[which], team) }
+            .setTitle(titoloDellaScelta(team, alPostoDi))
+            .setItems(playerNames) { _, which -> mettiInSquadra(availablePlayers[which], team, alPostoDi) }
             .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
@@ -1828,7 +1840,16 @@ class MainActivity :
     private fun mettiInSquadra(
         selectedPlayer: PlayerWithRoles,
         team: Int,
+        alPostoDi: PlayerWithRoles?,
     ) {
+        if (alPostoDi != null) {
+            viewModel.sostituisciGiocatore(alPostoDi, selectedPlayer, team)
+            snackbarSopraLaStriscia(
+                getString(R.string.player_corrected_message, selectedPlayer.player.playerName, alPostoDi.player.playerName),
+                Snackbar.LENGTH_SHORT,
+            ).show()
+            return
+        }
         viewModel.addPlayerToTeam(selectedPlayer, team)
         val teamName = if (team == 1) viewModel.team1Name.value else viewModel.team2Name.value
         snackbarSopraLaStriscia(
@@ -1841,13 +1862,14 @@ class MainActivity :
     private fun mettiInSquadra(
         localId: Int?,
         team: Int,
+        alPostoDi: PlayerWithRoles?,
     ) {
         lifecycleScope.launch {
             val giocatore = localId?.let { viewModel.giocatoreDellApp(it) }
             if (giocatore == null) {
                 snackbarSopraLaStriscia(getString(R.string.scelta_dashboard_failed), Snackbar.LENGTH_LONG).show()
             } else {
-                mettiInSquadra(giocatore, team)
+                mettiInSquadra(giocatore, team, alPostoDi)
             }
         }
     }
@@ -1860,10 +1882,11 @@ class MainActivity :
     private fun mostraLaSceltaConLaDashboard(
         team: Int,
         elenco: ElencoDellaScelta,
+        alPostoDi: PlayerWithRoles?,
     ) {
         val righe = righeDellaScelta(this, elenco)
         MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.add_player_title, team))
+            .setTitle(titoloDellaScelta(team, alPostoDi))
             .setAdapter(RigheDelDialogo(this, righe)) { _, which ->
                 when (val voce = elenco.voci[which]) {
                     is VoceDellaScelta.Intestazione -> {
@@ -1871,14 +1894,14 @@ class MainActivity :
                     }
 
                     is VoceDellaScelta.SoloNellApp -> {
-                        mettiInSquadra(voce.localId, team)
+                        mettiInSquadra(voce.localId, team, alPostoDi)
                     }
 
                     is VoceDellaScelta.DallaDashboard -> {
                         if (voce.localId != null) {
-                            mettiInSquadra(voce.localId, team)
+                            mettiInSquadra(voce.localId, team, alPostoDi)
                         } else {
-                            scegliDallaDashboard(elenco.gruppo, voce.remote, team)
+                            scegliDallaDashboard(elenco.gruppo, voce.remote, team, alPostoDi)
                         }
                     }
                 }
@@ -1891,12 +1914,13 @@ class MainActivity :
         gruppo: String,
         remote: RemotePlayer,
         team: Int,
+        alPostoDi: PlayerWithRoles?,
     ) {
         lifecycleScope.launch {
             when (val esito = viewModel.scegliDallaDashboard(gruppo, remote)) {
                 null -> snackbarSopraLaStriscia(getString(R.string.scelta_dashboard_failed), Snackbar.LENGTH_LONG).show()
-                is SceltaDallaDashboard.Pronto -> mettiInSquadra(esito.localId, team)
-                is SceltaDallaDashboard.Omonimi -> chiediSeELoStesso(gruppo, esito, team)
+                is SceltaDallaDashboard.Pronto -> mettiInSquadra(esito.localId, team, alPostoDi)
+                is SceltaDallaDashboard.Omonimi -> chiediSeELoStesso(gruppo, esito, team, alPostoDi)
             }
         }
     }
@@ -1910,6 +1934,7 @@ class MainActivity :
         gruppo: String,
         omonimi: SceltaDallaDashboard.Omonimi,
         team: Int,
+        alPostoDi: PlayerWithRoles?,
     ) {
         val righe = righeDellaDomanda(this, omonimi.remote.name, omonimi.candidati)
         MaterialAlertDialogBuilder(this)
@@ -1925,7 +1950,7 @@ class MainActivity :
                         } else {
                             viewModel.creaDallaDashboard(gruppo, omonimi.remote)
                         }
-                    mettiInSquadra(id, team)
+                    mettiInSquadra(id, team, alPostoDi)
                 }
             }.setNegativeButton(getString(R.string.cancel), null)
             .show()
@@ -1935,6 +1960,10 @@ class MainActivity :
         playerWithRoles: PlayerWithRoles,
         team: Int,
     ) {
+        if (viewModel.postoInPartita(playerWithRoles, team)) {
+            chiediDiCorreggere(playerWithRoles, team)
+            return
+        }
         val teamName = if (team == 1) viewModel.team1Name.value else viewModel.team2Name.value
         MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.remove_player_title))
@@ -1946,6 +1975,22 @@ class MainActivity :
                     Snackbar.LENGTH_SHORT,
                 ).show()
             }.setNegativeButton(getString(R.string.cancel), null)
+            .show()
+    }
+
+    /**
+     * A partita a coppie iniziata un giocatore non si toglie: si corregge il nome sbagliato, e il messaggio dice
+     * che le coppie della prossima partita si fanno dopo aver salvato questa.
+     */
+    private fun chiediDiCorreggere(
+        playerWithRoles: PlayerWithRoles,
+        team: Int,
+    ) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.correct_player_title)
+            .setMessage(getString(R.string.correct_player_message, playerWithRoles.player.playerName))
+            .setPositiveButton(R.string.correct_player_choose) { _, _ -> showAddPlayerToTeamDialog(team, playerWithRoles) }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
@@ -2684,3 +2729,14 @@ private inline fun <reified T : View> ViewGroup.vistePerTipo(): List<T> {
     }
     return trovate
 }
+
+/**
+ * I modi di condividere la partita in corso, nell'ordine del dialogo: il testo sempre, il PDF con le
+ * [FunzioniExtra], il file della partita solo nel padel (e' l'unico sport che si importa altrove).
+ */
+internal fun modiDiCondividere(sport: String?): List<Int> =
+    buildList {
+        add(R.string.share_as_text)
+        if (FunzioniExtra.attive) add(R.string.share_as_pdf)
+        if (sport == SportRegistry.PADEL) add(R.string.export_match)
+    }

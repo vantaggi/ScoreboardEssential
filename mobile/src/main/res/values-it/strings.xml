@@ -92,6 +92,12 @@
     <string name="remove_player_title">Rimuovere il giocatore?</string>
     <string name="remove_player_message">Rimuovere %1$s da %2$s?</string>
     <string name="remove">Rimuovi</string>
+    <!-- Partita a coppie iniziata: un nome si corregge, non si toglie. -->
+    <string name="correct_player_title">Correggere il giocatore?</string>
+    <string name="correct_player_message">La partita è iniziata. Se %1$s è il nome sbagliato, scegli chi sta giocando. Per la prossima partita, salva prima questa.</string>
+    <string name="correct_player_choose">Scegli il giocatore</string>
+    <string name="correct_player_choice_title">Al posto di %1$s</string>
+    <string name="player_corrected_message">%1$s al posto di %2$s</string>
     <string name="player_removed_message">%1$s rimosso da %2$s</string>
     <!-- Striscia dell'ultima azione: testo base dal primo SCORE del registro, sempre su una riga. -->
     <string name="strip_none_goal">Nessun gol</string>

@@ -50,6 +50,7 @@ DOPO LA PARTITA
 • Lo storico tiene tutte le partite, giorno per giorno.
 • Di padel e tennis la Cronaca mostra i game uno per uno e i tempi.
 • Condividi il risultato con un messaggio.
+• Di padel puoi esportare la partita in un file, punto per punto.
 
 NIENTE ACCOUNT
 • Nessuna registrazione, nessuna pubblicità, nessuna statistica d'uso.
@@ -91,6 +92,7 @@ AFTER THE MATCH
 • The history keeps every match, day by day.
 • For padel and tennis, the Chronicle shows every game in order and the times.
 • Share the result as a message.
+• For padel, you can export the match to a file, point by point.
 
 NO ACCOUNT
 • No sign-up, no ads, no usage tracking.

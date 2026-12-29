@@ -1,6 +1,6 @@
 # Privacy Policy - ScoreboardEssential
 
-**Last updated:** December 23, 2026 · [Leggi in italiano](PRIVACY_POLICY.it.md)
+**Last updated:** December 29, 2026 · [Leggi in italiano](PRIVACY_POLICY.it.md)
 
 This policy covers the ScoreboardEssential app for Android phones and its companion app for Wear OS
 watches, as published on Google Play (together, the "App"). Its developer, named on the
@@ -33,7 +33,9 @@ We have no access to it.
 
 ## 3. Sharing
 
-When you tap Share, the App prepares a text with the result and opens the Android share sheet. The content goes only to the app or person you choose, and is then handled under the rules
+When you tap Share, the App prepares a text with the result and opens the Android share sheet.
+With Export match, in padel, it prepares a file with the match instead: date and time, player names, points and
+times, App version. The content goes only to the app or person you choose, and is then handled under the rules
 of the app you chose.
 
 ## 4. Permissions

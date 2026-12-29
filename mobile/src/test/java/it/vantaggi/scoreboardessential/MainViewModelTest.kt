@@ -3846,6 +3846,88 @@ class MainViewModelTest {
             }
         }
 
+    /**
+     * Dal primo punto fino al salvataggio chi gioca nel padel non si toglie: a partita finita e non salvata, le
+     * coppie della prossima finivano dentro questa. Rosso senza la guardia in removePlayerFromTeam.
+     */
+    @Test
+    fun `nel padel iniziato chi gioca non si toglie, e a zero punti si toglie ancora`() =
+        runTest {
+            val db = databaseInMemoria()
+            try {
+                val playerDao = db.playerDao()
+                usaDao(playerDao = playerDao, matchDao = db.matchDao())
+                viewModel.selectSport(SportRegistry.PADEL)
+                advanceUntilIdle()
+                val (marco, _, luca, _) = quattroDelPadel(playerDao)
+                val riserva =
+                    PlayerWithRoles(
+                        Player(playerDao.insert(Player(playerName = "Ugo", appearances = 0, goals = 0)).toInt(), "Ugo", 0, 0),
+                        emptyList(),
+                    )
+                viewModel.addPlayerToTeam(riserva, 1)
+                val primo = viewModel.team1Players.value!!.first()
+                assertEquals("a registro vuoto si cambia tutto", false, viewModel.postoInPartita(primo, 1))
+
+                viewModel.addScore(1)
+                advanceUntilIdle()
+                assertTrue(viewModel.postoInPartita(primo, 1))
+                viewModel.removePlayerFromTeam(primo, 1)
+                assertEquals(listOf(marco, luca, riserva.player.playerId), rosa(viewModel, 1))
+
+                assertEquals("la riserva non gioca", false, viewModel.postoInPartita(riserva, 1))
+                viewModel.removePlayerFromTeam(riserva, 1)
+                assertEquals(listOf(marco, luca), rosa(viewModel, 1))
+            } finally {
+                chiudiDatabase(db)
+            }
+        }
+
+    /**
+     * Il nome sbagliato si corregge a partita iniziata: stesso posto, stesso punteggio, e l'export porta il nome
+     * giusto nelle rose e nell'ordine di servizio. Prima il file usciva coi punti serviti da chi non era in rosa
+     * e la dashboard lo rifiutava. Rosso se sostituisciGiocatore non riscrive l'ordine di servizio.
+     */
+    @Test
+    fun `nel padel iniziato un giocatore si corregge e l'export resta coerente`() =
+        runTest {
+            val db = databaseInMemoria()
+            try {
+                val playerDao = db.playerDao()
+                usaDao(playerDao = playerDao, matchDao = db.matchDao())
+                viewModel.selectSport(SportRegistry.PADEL)
+                advanceUntilIdle()
+                val (marco, anna, luca, sara) = quattroDelPadel(playerDao)
+                val ugo = playerDao.insert(Player(playerName = "Ugo", appearances = 0, goals = 0)).toInt()
+                val chiUgo = PlayerWithRoles(Player(ugo, "Ugo", 0, 0), emptyList())
+                repeat(9) { viewModel.addScore(if (it % 3 == 0) 2 else 1) }
+                advanceUntilIdle()
+                val prima = (viewModel.buildExport() as ExportResult.Ready).export
+                val punteggio = viewModel.scoreDisplay.value
+
+                viewModel.sostituisciGiocatore(viewModel.team1Players.value!!.first(), chiUgo, 1)
+                advanceUntilIdle()
+
+                assertEquals(listOf(ugo, luca), rosa(viewModel, 1))
+                assertEquals(punteggio, viewModel.scoreDisplay.value)
+                val riga = db.matchDao().getActiveMatchOnce()!!
+                assertEquals(listOf(ugo to 1, luca to 1, anna to 2, sara to 2), formazioni(db, riga.matchId))
+                val dopo = (viewModel.buildExport() as ExportResult.Ready).export
+                assertEquals(prima.config.serveOrder.map { if (it == marco) ugo else it }, dopo.config.serveOrder)
+                assertEquals(prima.timeline.map { it.side }, dopo.timeline.map { it.side })
+                assertEquals(
+                    prima.timeline.map { if (it.servingPlayerId == marco) ugo else it.servingPlayerId },
+                    dopo.timeline.map { it.servingPlayerId },
+                )
+                assertEquals(listOf("Ugo", "Luca", "Anna", "Sara"), dopo.players.map { it.name })
+
+                viewModel.sostituisciGiocatore(viewModel.team1Players.value!!.first(), viewModel.team2Players.value!!.first(), 1)
+                assertEquals("chi e' gia' in campo non entra due volte", listOf(ugo, luca), rosa(viewModel, 1))
+            } finally {
+                chiudiDatabase(db)
+            }
+        }
+
     /** Gli id nell'ordine delle rose di [squadra]. */
     private fun rosa(
         vm: MainViewModel,

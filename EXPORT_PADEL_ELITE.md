@@ -14,7 +14,7 @@ Nessun invio diretto. L'app scrive un file JSON UTF-8, nome `<data>_<partita>.js
 `application/json`, e lo condivide con il foglio di condivisione di Android
 (`mobile/.../utils/MatchExportUtils.kt`). Si esporta da due posti, con lo stesso file:
 
-- **dalla partita in corso**: Condividi, poi "Esporta partita" (solo padel);
+- **dalla partita in corso**: Condividi, poi "Esporta partita" (solo padel, in ogni versione dell'app, anche quella pubblica);
 - **dallo storico**, a partita chiusa: il comando "Esporta partita" sulla card di ogni partita di
   padel con un registro. Il motore si rifa' dal registro salvato con lo sport e l'ordine di
   servizio della riga; nel nome del file va la data della partita, non quella dell'export.

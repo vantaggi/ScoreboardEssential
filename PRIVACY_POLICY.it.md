@@ -1,6 +1,6 @@
 # Informativa sulla privacy - ScoreboardEssential
 
-**Ultimo aggiornamento:** 23 dicembre 2026 · [Read in English](PRIVACY_POLICY.md)
+**Ultimo aggiornamento:** 29 dicembre 2026 · [Read in English](PRIVACY_POLICY.md)
 
 Questa informativa riguarda l'app ScoreboardEssential per telefoni Android e la sua app per orologi
 Wear OS, nella versione pubblicata su Google Play (insieme, l'"App"). Lo sviluppatore, indicato
@@ -33,7 +33,9 @@ dispositivi. Noi non vi abbiamo accesso.
 
 ## 3. Condivisione
 
-Quando tocchi Condividi, l'App prepara un testo con il risultato e apre il menu di condivisione di Android. Il contenuto va solo all'app o alla persona che scegli, e da lì valgono le regole
+Quando tocchi Condividi, l'App prepara un testo con il risultato e apre il menu di condivisione di Android.
+Con Esporta partita, nel padel, prepara invece un file con la partita: data e ora, nomi dei giocatori, punti e
+tempi, versione dell'App. Il contenuto va solo all'app o alla persona che scegli, e da lì valgono le regole
 dell'app che hai scelto.
 
 ## 4. Permessi
