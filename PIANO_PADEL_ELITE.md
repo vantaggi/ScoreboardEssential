@@ -458,4 +458,6 @@ solo gli admin del gruppo; la lettura pubblica (`?g=`) resta com'e' (non decisa)
 
 **29 dicembre 2026 - Alto contrasto subito sul tabellone, foglio Partita fino in fondo (unito su `main`, PR 272, merge `7de7364`).** Due difetti visti sull'emulatore. Ogni schermata aperta si ricrea quando torna davanti se il contrasto e' cambiato (`AltoContrasto.registra`); `FoglioFinoInFondo` copre il caso in cui al foglio manca meno della barra di stato. Un test ciascuno, rossi senza la correzione. Provata sugli emulatori prima dell'unione.
 
-**29 dicembre 2026 - il registro segue la lingua (in PR).** Cambiata la lingua a partita aperta, le righe gia' scritte si riscrivono (`VoceDelRegistro`, `rileggiLaLingua`), coi nomi predefiniti e il ruolo del marcatore. Un test, rosso senza la correzione. Da riprovare sull'emulatore.
+**29 dicembre 2026 - il registro segue la lingua (unito su `main`, PR 274, merge `66166e0`).** Cambiata la lingua a partita aperta, le righe gia' scritte si riscrivono (`VoceDelRegistro`, `rileggiLaLingua`), coi nomi predefiniti e il ruolo del marcatore. Un test, rosso senza la correzione. Da riprovare sull'emulatore.
+
+**29 dicembre 2026 - i comandi dei dialoghi sopra la tastiera (in PR).** `adjustResize` nel tema dei dialoghi al posto di `adjustPan`; Nuovo giocatore e l'ospite della serata scorrono. Quattro misure in `DialoghiConLaTastieraTest`: verticale e orizzontale, testo al 100% e al 200%. Da riprovare sull'emulatore.

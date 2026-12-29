@@ -3254,3 +3254,13 @@ Cambiando lingua a partita aperta, le righe gia' scritte nel registro restavano 
 
 - **Piano (UI Constitution).** Gerarchia, layout, componenti, movimento e accessibilita' invariati. Token, testi e conflitti nuovi: nessuno. `scripts/misura-ui.py --blocca` a zero.
 - **Non visto a schermo.** Provato con Robolectric su Android 11; da riprovare sull'emulatore.
+
+### I comandi dei dialoghi sopra la tastiera (29 dicembre 2026)
+
+Visto sul Pixel_9a: nel nome della squadra la tastiera copriva «Salva» e «Annulla». Material da' ai dialoghi `adjustPan`: la finestra si sposta fino al campo e non si accorcia. `ThemeOverlay.App.MaterialAlertDialog` ora chiede `adjustResize`, quindi vale per tutti i dialoghi, chiari e scuri.
+
+- **Piano (UI Constitution).** Gerarchia, testi e movimento invariati. Layout: Nuovo giocatore e l'ospite della serata scorrono, come gia' il nome della squadra; senza, con poco spazio il campo si schiacciava a zero. Token, componenti e conflitti nuovi: nessuno.
+- **Misure** (dp fra barra di stato e tastiera). Verticale 560, testo al 100% e al 200%: campo e comandi interi. Orizzontale 190: comandi interi, il campo si vede in parte (34dp al 100%, da 6 a 17 al 200%) e scorre.
+- **Debito.** In orizzontale non c'e' posto per tutto: titolo e comandi prendono 136dp. Di solito li' la tastiera di Android scrive a tutto schermo e copre il dialogo finche' non si tocca Fine; non e' stato cambiato. Il nome della squadra si apre solo dalla partita, bloccata in verticale.
+- **Pattern vietati (10-review).** `scripts/misura-ui.py --blocca` a zero.
+- **Non visto a schermo.** Misurato con Robolectric; da riprovare sull'emulatore.
