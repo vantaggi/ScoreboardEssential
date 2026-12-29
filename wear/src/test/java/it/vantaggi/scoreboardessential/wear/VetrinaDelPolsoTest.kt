@@ -160,7 +160,7 @@ class VetrinaDelPolsoTest {
     @Config(qualifiers = "en-w227dp-h227dp-round-notnight-xhdpi")
     fun calcio() {
         apri()
-        val nomi = if (lingua == "it") listOf("Rossi", "Blu") else listOf("Reds", "Blues")
+        val nomi = if (lingua == "it") listOf("Arancio", "Celesti") else listOf("Oranges", "Blues")
         viewModel.applicaCoppie(CoppieDalTelefono(versione = 1))
         viewModel.setTeamNames(nomi[0], nomi[1])
         viewModel.applyStateV2(

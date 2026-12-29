@@ -352,6 +352,12 @@ class MatchTimerService : Service() {
         saveState()
     }
 
+    /** La durata scelta cambia a conto in corso: il conto resta, ma pausa e ripresa mandano quella nuova. */
+    fun cambiaLaDurataDelPortiere(durationMillis: Long) {
+        keeperDuration = durationMillis
+        saveState()
+    }
+
     fun pauseKeeperTimer(fromRemote: Boolean = false) {
         if (!_isKeeperTimerRunning.value) return
         _isKeeperTimerRunning.value = false
@@ -414,7 +420,9 @@ class MatchTimerService : Service() {
 
     /**
      * Il messaggio del portiere: [KEY_KEEPER_MILLIS] con gli stessi valori di sempre, per chi non
-     * e' aggiornato, piu' la durata configurata a parte quando e' nota.
+     * e' aggiornato, piu' la durata configurata a parte quando e' nota. A conto finito o azzerato la
+     * durata non si manda: quella ricordata qui e' dell'ultimo conto partito, e se nel frattempo e'
+     * cambiata il polso tornava alla vecchia ("K 2:00" col telefono a 5:00) fino allo stato dopo.
      */
     private fun keeperMessage(
         millis: Long,
@@ -423,7 +431,7 @@ class MatchTimerService : Service() {
         buildMap {
             put(WearConstants.KEY_KEEPER_MILLIS, millis)
             put(WearConstants.KEY_KEEPER_RUNNING, running)
-            if (keeperDuration > 0) put(WearConstants.KEY_KEEPER_DURATION, keeperDuration)
+            if (keeperDuration > 0 && millis > 0) put(WearConstants.KEY_KEEPER_DURATION, keeperDuration)
         }
 
     private fun triggerKeeperTimerExpiredVibration() {

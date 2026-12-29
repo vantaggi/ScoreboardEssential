@@ -118,8 +118,8 @@ private const val DURATA_MESSAGGIO_STRISCIA_MS = 3000L
 
 // I token piu' larghi che il punteggio di uno sport puo' mostrare: in Anton "40" supera "AV". Con questi si
 // misura il numero una volta sola, invece di ridimensionarlo a ogni punto.
-private val TOKEN_LARGHI_CALCIO = listOf("88")
-private val TOKEN_LARGHI_RACCHETTA = listOf("40", "AV", "PV")
+internal val TOKEN_LARGHI_CALCIO = listOf("88")
+internal val TOKEN_LARGHI_RACCHETTA = listOf("40", "AV", "PV")
 
 // La dimensione a cui si misura il token; il risultato si scala linearmente.
 private const val PROVA_DI_MISURA = 100f
@@ -695,10 +695,7 @@ class MainActivity :
         // posto resta l'unico annullamento che c'e' gia', quello della striscia. Per lo stesso
         // motivo negli sport a set compare il dettaglio (game, set) sotto i numeri.
         val sportASet = sportCapabilities.decrementIsUndo
-        findViewById<View>(R.id.team1_subtract_button_card).visibility = if (sportASet) View.GONE else View.VISIBLE
-        findViewById<View>(R.id.team2_subtract_button_card).visibility = if (sportASet) View.GONE else View.VISIBLE
-        findViewById<View>(R.id.team1_detail_textview).visibility = if (sportASet) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.team2_detail_textview).visibility = if (sportASet) View.VISIBLE else View.GONE
+        mostraMenoUnoODettaglio(findViewById(R.id.score_row), sportASet)
         mostraGliSlotDelServizio(findViewById(R.id.score_row), sportASet)
 
         // Il tempo e il portiere sono slot della barra: senza cronometro spariscono e il testo del
@@ -2368,6 +2365,22 @@ internal fun mostraNomeSquadra(
 ) {
     testo.text = nome
     contenitore.contentDescription = contenitore.context.getString(R.string.cd_edit_team_name, nome)
+}
+
+/**
+ * Il -1 accanto al nome negli sport a punti, il dettaglio (game, set) sotto la cifra in quelli a set: mai tutti e due.
+ * Fuori dall'Activity perche' lo usano anche le immagini del negozio, che mostravano il -1 nel padel e non i game.
+ */
+internal fun mostraMenoUnoODettaglio(
+    radice: View,
+    sportASet: Boolean,
+) {
+    listOf(R.id.team1_subtract_button_card, R.id.team2_subtract_button_card).forEach {
+        radice.findViewById<View>(it).visibility = if (sportASet) View.GONE else View.VISIBLE
+    }
+    listOf(R.id.team1_detail_textview, R.id.team2_detail_textview).forEach {
+        radice.findViewById<View>(it).visibility = if (sportASet) View.VISIBLE else View.GONE
+    }
 }
 
 /**

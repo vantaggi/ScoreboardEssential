@@ -833,6 +833,9 @@ Moduli `:wear` e `:shared` e i messaggi dei tempi del telefono, riletti sul main
 | [media] Uno stato partito prima dell'arretrato e arrivato dopo riportava indietro il punteggio per mezzo secondo | dalla lunghezza del registro si sa quali punti lo stato contiene; dopo 10 s vale comunque il telefono |
 | [bassa] Il permesso delle notifiche copriva il tabellone al primo punto | si chiede all'apertura, a partita ferma |
 | [bassa] Portiere in pausa e durata accorciata sotto il tempo rimasto: il polso si azzerava | resta in pausa col suo residuo |
+| [bassa] "n rifiutati" restava anche a partite nuove, finche' non lo si scartava dal menu | dura la partita dopo il rifiuto e se ne va quando ne comincia un'altra |
+| [bassa] Le conferme arrivavano ma lo stato no: il polso restava su un altro punteggio senza dirlo | dopo 3 s senza stato il polso lo chiede, e una seconda volta 10 s dopo |
+| [bassa] A partita azzerata il polso diceva "K 2:00" e il telefono 5:00: il servizio rimandava la durata dell'ultimo conto partito | azzerando la durata non si manda; cambiata a conto in corso, il servizio la impara |
 | [bassa] La cifra che esce passava sopra i pallini e le sigle di chi serve | ritaglio della fascia in `NumberRoll`, controllato a fotogrammi |
 | [bassa] Col solo portiere acceso l'app non risultava in uso e il sistema poteva congelarla | conta come partita in corso |
 | [bassa] In una lingua con cifre proprie il cronometro le usava, e i minuti si leggono da li' (dalla lettura, senza un test) | cifre fisse |

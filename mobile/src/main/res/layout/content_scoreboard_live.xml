@@ -237,6 +237,7 @@
                         android:contentDescription="@string/cd_edit_team_1_name"
                         android:gravity="center"
                         android:orientation="horizontal"
+                        android:paddingStart="@dimen/space_4"
                         android:stateListAnimator="?attr/pressFeedback"
                         tools:ignore="NestedWeights">
 
@@ -379,6 +380,7 @@
                         android:contentDescription="@string/cd_edit_team_2_name"
                         android:gravity="center"
                         android:orientation="horizontal"
+                        android:paddingEnd="@dimen/space_4"
                         android:stateListAnimator="?attr/pressFeedback"
                         tools:ignore="NestedWeights">
 

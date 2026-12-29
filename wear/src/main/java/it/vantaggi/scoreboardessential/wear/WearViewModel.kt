@@ -267,6 +267,9 @@ class WearViewModel(
          */
         internal const val ATTESA_STATO_DOPO_BLOCCO_MS = 10_000L
 
+        /** Dopo una conferma lo stato arriva subito: se manca, lo si chiede dopo queste attese, una in fila all'altra. */
+        internal val ATTESE_RICHIESTA_STATO_MS = listOf(3_000L, 10_000L)
+
         /**
          * Quanto deve passare fra il tick del tocco e la conferma di lato dello stesso tocco. Il
          * vocabolario conta gli impulsi: un tick subito seguito dall'impulso della conferma
@@ -384,6 +387,24 @@ class WearViewModel(
             arrivate < 0 || voci.any { it.kind != WearConstants.INTENT_POINT } -> emptyList()
             else -> voci.drop(arrivate)
         }
+    }
+
+    private var richiestaStatoJob: Job? = null
+
+    /**
+     * Il telefono ha confermato dei tocchi ma il suo stato non e' arrivato: il polso resterebbe sul suo conto, che
+     * puo' essere diverso, senza accorgersene. Lo stato si chiede, e se nel frattempo arriva non si chiede piu'.
+     */
+    private fun chiediLoStatoSeManca() {
+        richiestaStatoJob?.cancel()
+        richiestaStatoJob =
+            viewModelScope.launch {
+                ATTESE_RICHIESTA_STATO_MS.forEach { attesa ->
+                    delay(attesa)
+                    if (bloccoSenzaStato == null && confermateSenzaStato.isEmpty()) return@launch
+                    withTimeoutOrNull(TIMEOUT_INVIO_MS) { connectionManager.sendMessage(WearConstants.MSG_REQUEST_SYNC) }
+                }
+            }
     }
 
     /** Il telefono ha preso [voci], che vengono dopo un registro lungo [prima]: restano nel conto finche' uno stato le porta. */
@@ -1032,6 +1053,7 @@ class WearViewModel(
         if (state.keeperSeconds > 0) updateKeeperTimerDuration(state.keeperSeconds * 1000L)
         if (dalVivo) {
             statoVivoVisto = true
+            if (pending.rifiutateFinoAllaPartitaDopo(state.matchUuid)) _rifiutati.value = 0
             ultimoStatoVivoAlle = orologio()
             // Solo un telefono che parla adesso puo' dire "preso": una rilettura dei DataItem al
             // risveglio e' una copia, e chiuderebbe una ricevuta con uno stato vecchio.
@@ -1273,6 +1295,7 @@ class WearViewModel(
             ricevuta.scadenza?.cancel()
             // Il telefono ce l'ha ma non l'ha ancora contato: resta nel conto a schermo.
             ricevuta.registroBase?.let { tieniFinoAlloStato(listOf(PendingIntent(ricevuta.kind, ricevuta.side, ricevuta.quando, seq)), it) }
+            chiediLoStatoSeManca()
             suonaDopoIlTick(
                 ricevuta.tickAlle,
                 if (ricevuta.kind == WearConstants.INTENT_POINT) WearPatterns.inCoda(ricevuta.side) else patternConferma(ricevuta),
@@ -1922,6 +1945,7 @@ class WearViewModel(
                 else -> lunghezzaAlDubbio
             }
         if (dopo == null && telefonoConId && prima != null) tieniFinoAlloStato(voci, prima)
+        if (bloccoSenzaStato != null) chiediLoStatoSeManca()
         when {
             dopo != null -> pending.confermaBatch(blocco.id, improntaDi(dopo), dopo.matchUuid)
             !telefonoConId -> pending.confermaBatch(blocco.id, pending.base, pending.partita)
@@ -1974,8 +1998,8 @@ class WearViewModel(
      * Passeggero: nessuno ha applicato (app chiusa sul telefono), il tentativo scade e il blocco si
      * rimanda al prossimo collegamento con lo stesso id. Definitivo: la partita del telefono non e'
      * quella su cui la coda e' nata (la base e' salvata con lei e non cambia). La coda passa fra i
-     * tocchi rifiutati, da parte: la riga dice "n RIFIUTATI" finche' l'utente non li scarta dal menu,
-     * e non si applicano mai in silenzio alla partita dopo ne' si rimandano da un ViewModel nuovo. I
+     * tocchi rifiutati, da parte: la riga dice "n RIFIUTATI" finche' l'utente non li scarta dal menu
+     * o non comincia la partita dopo, e non si applicano mai in silenzio alla partita dopo ne' si rimandano da un ViewModel nuovo. I
      * tocchi segnati da qui in poi aprono una coda nuova, con la base del registro che il polso vede
      * adesso.
      */

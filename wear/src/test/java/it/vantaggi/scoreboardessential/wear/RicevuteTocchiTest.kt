@@ -510,6 +510,27 @@ class RicevuteTocchiTest {
         assertEquals("0", primo())
     }
 
+    /** Prove del 23 dicembre 2026: le conferme arrivavano, lo stato no, e il polso restava su un altro punteggio. */
+    @Test
+    fun `se dopo la conferma lo stato non arriva il polso lo chiede, e smette quando arriva`() {
+        viewModel.incrementScore(1)
+        assestati()
+        avanza(WearViewModel.SCADENZA_RICEVUTA_MS)
+        val id = idDelBatch()
+        val prima = invii(WearConstants.MSG_REQUEST_SYNC)
+        viewModel.onBatchAck(sequenzaDelBatch(), id)
+        val (breve, lunga) = WearViewModel.ATTESE_RICHIESTA_STATO_MS
+
+        avanza(breve - 1)
+        assertEquals("lo stato di solito arriva subito", prima, invii(WearConstants.MSG_REQUEST_SYNC))
+        avanza(1)
+        assertEquals(prima + 1, invii(WearConstants.MSG_REQUEST_SYNC))
+
+        viewModel.applyStateV2(stato(registro(1), lastBatchId = id))
+        avanza(lunga * 2)
+        assertEquals(prima + 1, invii(WearConstants.MSG_REQUEST_SYNC))
+    }
+
     // --- L5 custodia: il telefono ha messo da parte il tocco (la sua app e' chiusa) ---
 
     /** La sequenza dell'ultimo tocco spedito, letta da quello che il telefono ha ricevuto. */
