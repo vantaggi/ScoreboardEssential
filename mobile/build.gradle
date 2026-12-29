@@ -48,8 +48,8 @@ android {
         buildConfigField "boolean", "FUNZIONI_EXTRA", "${!perPlay}"
         minSdk 30
         targetSdk 36
-        versionCode 4
-        versionName "1.0.1"
+        versionCode 5
+        versionName "1.0.2"
 
         testInstrumentationRunner "it.vantaggi.scoreboardessential.ProvaRunner"
     }

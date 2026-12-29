@@ -9,7 +9,8 @@ PC, dopo le prove su telefono e orologio e con un suo ok a pubblicare. Le decisi
 ## Ordine da seguire, e chi fa che cosa
 
 **Claude** compila; il proprietario conferma le risposte, poi si salva. Provato sulla console il 29 dicembre 2026:
-l'app e' creata e la 1.0.0 e' nel test interno, telefono e orologio in due canali separati.
+l'app e' creata, la 1.0.1 e' nel test interno (telefono e orologio in due canali separati) e la stessa 1.0.1 e',
+approvata da Google, nel test chiuso, solo Italia.
 
 | # | Schermata | Claude | Proprietario |
 |---|---|---|---|
@@ -23,13 +24,14 @@ l'app e' creata e la 1.0.0 e' nel test interno, telefono e orologio in due canal
 | 8 | Sicurezza dei dati (sezione 3) | Prepara le risposte | Rilegge e invia: ne risponde lui |
 | 9 | Chiave di upload e pacchetti (sezione 6) | Comandi pronti | Crea la chiave, scrive le password, tiene la copia |
 | 10 | Configurazione avanzata, Fattori di forma | Aggiunge Wear OS | Accetta le condizioni, se richieste |
-| 11 | Release del telefono e release "solo Wear OS" | Note di rilascio | Accetta la firma di Google Play e **carica i due file `.aab`** |
+| 11 | Release del telefono e release "solo Wear OS" | Note di rilascio | Accetta la firma di Google Play e **firma i due file `.aab`** (sezione 6) |
 | 12 | Servizi in primo piano (sezione 4), di solito dopo il caricamento | Incolla testi e link | Gira il video e lo mette su YouTube, poi invia la dichiarazione |
 | 13 | Test chiuso: l'account lo richiede (sezione 0) | Prepara il testo dell'invito | Trova i tester e dà gli indirizzi |
 | 14 | Riepilogo della pubblicazione | Controlla che non manchi niente | Preme **Invia per la revisione** |
 
 **File.** Claude lavora in Chrome con la sua estensione e non puo' usare la finestra di Windows che sceglie un file:
-i due `.aab` li sceglie il proprietario, ognuno nella release col nome giusto (le due pagine hanno lo stesso titolo).
+i due `.aab` firmati li carica una sessione di Claude aperta **sul PC** (Remote Control), che puo' leggerli dal disco;
+altrimenti li sceglie il proprietario, ognuno nella release col nome giusto (le due pagine hanno lo stesso titolo).
 Un pacchetto finito nella release sbagliata si toglie e si riprende con **Aggiungi dalla raccolta**, senza ricaricarlo.
 Le immagini le carica Claude: le legge da `docs/play/` su `main` (il repository e' pubblico) e le trascina nella
 pagina, una alla volta perche' restino in ordine.
@@ -120,6 +122,16 @@ cronometro; 2) tornare alla schermata iniziale e mostrare la notifica che scorre
 segnare dall'orologio, riaccendere e mostrare il punteggio aggiornato; 4) sul quadrante, toccare l'icona della
 partita in corso; 5) terminare la partita e mostrare che le notifiche spariscono.
 
+Il modulo ha **un solo campo** per la descrizione e uno per il video: i tre testi vanno uniti in uno.
+
+### Test chiuso
+
+Due canali anche qui: "Alpha" per il telefono e "Orologio" (Wear OS), ognuno con release, paese ed elenco di
+tester; il link per partecipare e' uno solo, <https://play.google.com/apps/testing/it.vantaggi.tabellone>. L'elenco
+e' dell'account, **"Tester Mad Town"**, e vale per tutte le app: si seleziona, non se ne crea un altro. Gli indirizzi
+stanno solo in Play Console. **Salva** porta le modifiche nella Panoramica della pubblicazione; partono solo con
+**Invia per la revisione**, che vuole il si' del proprietario.
+
 ## 5. Scheda del negozio
 
 Testi in `STORE_LISTING.md`, immagini in `docs/play/` (`it/` e `en/`): `icona-512.png`,
@@ -136,7 +148,8 @@ keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4
 
 `keytool` chiede la password: va salvata nel gestore di password insieme a una copia del file. La chiave esiste dal
 29 dicembre 2026. I pacchetti si costruiscono **senza firma** (nel cloud o sul PC) e il proprietario li firma sul suo
-PC con `jarsigner`, che chiede la password a lui: chi costruisce non vede ne' chiave ne' password.
+PC con un doppio clic su `play-da-caricare\FIRMA.cmd` (usa `jarsigner`), che chiede la password a lui: chi costruisce
+non vede ne' chiave ne' password.
 
 ```bash
 ./gradlew -Pplay :mobile:bundleRelease :wear:bundleRelease
