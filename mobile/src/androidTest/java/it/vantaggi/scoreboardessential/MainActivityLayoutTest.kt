@@ -395,6 +395,7 @@ class MainActivityLayoutTest {
                     modello.team1Name.value
                         .orEmpty()
             }
+            // Il nome sta in fondo in italiano ("serve Squadra 1") e in mezzo in inglese ("Team 1 serves").
             assertTrue(
                 "la barra non dice Padel e il servente: \"${testoDi(scenario, R.id.match_period_textview)}\"",
                 aspettaCheAttivi(scenario) {
@@ -407,7 +408,7 @@ class MainActivityLayoutTest {
                             .findViewById<TextView>(R.id.match_period_textview)
                             .text
                             .toString()
-                            .endsWith(nome1)
+                            .contains(nome1)
                 },
             )
             scenario.onActivity {
@@ -435,7 +436,7 @@ class MainActivityLayoutTest {
                         .findViewById<TextView>(R.id.match_period_textview)
                         .text
                         .toString()
-                        .endsWith(nome2),
+                        .contains(nome2),
                 )
             }
             assertNonSiSposta("dopo il cambio di servizio", iniziale, postiFissi(scenario))
@@ -1181,6 +1182,12 @@ class MainActivityLayoutTest {
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             Thread.sleep(500)
 
+            // Con le rose vuote il foglio e' piu' corto dello schermo e si ferma prima, com'e' giusto: qui serve pieno.
+            scenario.onActivity {
+                it.findViewById<View>(R.id.scoreboard_details).minimumHeight = it.findViewById<View>(R.id.main_root).height
+            }
+            Thread.sleep(500)
+
             // In alto il foglio sale fino al bordo, senza strisce dove si vede la colonna di gioco,
             // e il suo contenuto sta sotto le icone di stato.
             scenario.onActivity { activity ->
@@ -1192,7 +1199,11 @@ class MainActivityLayoutTest {
                 assertTrue("il titolo comincia a ${cimaTitolo}px, dentro la barra di stato che arriva a ${stato}px", cimaTitolo >= stato)
             }
 
-            // In basso l'ultimo pulsante sta sopra la barra di navigazione.
+            // In basso l'ultimo pulsante sta sopra la barra di navigazione, col foglio alto quanto i suoi comandi.
+            scenario.onActivity {
+                it.findViewById<View>(R.id.scoreboard_details).minimumHeight = 0
+            }
+            Thread.sleep(500)
             scorriInFondo(scenario)
             scenario.onActivity { activity ->
                 val foglio = activity.findViewById<View>(R.id.match_sheet)

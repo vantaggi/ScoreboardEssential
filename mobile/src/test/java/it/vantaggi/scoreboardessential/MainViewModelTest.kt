@@ -619,6 +619,7 @@ class MainViewModelTest {
         viewModel.startKeeperTimer()
 
         // Assert
+        verify(mockMatchTimerService).cambiaLaDurataDelPortiere(duration)
         verify(mockMatchTimerService).startKeeperTimer(duration)
     }
 
@@ -1406,6 +1407,27 @@ class MainViewModelTest {
             advanceUntilIdle()
             viewModel.setKeeperTimer(45)
             assertTrue(righeDelRegistro().contains("Keeper timer set to 00:45"))
+            viewModel.matchEvents.removeObserver(eventiObserver)
+        }
+
+    /** Rosso se un gol a cronometro mai partito porta "1'": visto sull'emulatore, accanto a righe senza minuto. */
+    @Test
+    fun `senza cronometro il gol non ha minuto, dal primo istante si'`() =
+        runTest {
+            val eventiObserver = Observer<List<MatchEvent>> {}
+            viewModel.matchEvents.observeForever(eventiObserver)
+            shadowOf(Looper.getMainLooper()).idle()
+            advanceUntilIdle()
+
+            viewModel.addScore(1)
+            advanceUntilIdle()
+            assertEquals(listOf(""), righeDiPunto().map { it.timestamp })
+
+            @Suppress("UNCHECKED_CAST")
+            (campo("_isMatchTimerRunning") as androidx.lifecycle.MutableLiveData<Boolean>).value = true
+            viewModel.addScore(2)
+            advanceUntilIdle()
+            assertEquals(listOf("1'", ""), righeDiPunto().map { it.timestamp })
             viewModel.matchEvents.removeObserver(eventiObserver)
         }
 

@@ -2570,6 +2570,7 @@ class MainViewModel(
         registra: Boolean = true,
     ) {
         keeperTimerDuration = seconds * 1000
+        matchTimerService?.cambiaLaDurataDelPortiere(keeperTimerDuration)
         val inCorso = seconds > 0 && matchTimerService?.isKeeperTimerRunning?.value == true
         // Il conto in corso finisce com'era partito, sui due schermi: la durata nuova vale dal prossimo.
         if (!inCorso) _keeperTimerValue.value = keeperTimerDuration
@@ -2669,10 +2670,12 @@ class MainViewModel(
         minuto: String? = null,
     ) {
         // Il minuto viene dai millisecondi, non da una Date: vedi TimeUtils.matchMinute. Senza
-        // cronometro (padel, tennis) un minuto sarebbe sempre 1' e non direbbe niente.
+        // cronometro (padel, tennis), o col cronometro mai partito, un minuto sarebbe sempre 1' e non direbbe niente.
+        val tempo = matchTimerValue.value ?: 0L
+        val partito = tempo > 0L || isMatchTimerRunning.value == true
         val timestamp =
-            minuto ?: if (sportRules.capabilities.clock != ClockMode.NONE) {
-                TimeUtils.matchMinute(matchTimerValue.value ?: 0L)
+            minuto ?: if (partito && sportRules.capabilities.clock != ClockMode.NONE) {
+                TimeUtils.matchMinute(tempo)
             } else {
                 ""
             }
