@@ -3,6 +3,7 @@ package it.vantaggi.scoreboardessential
 import android.app.Application
 import android.content.BroadcastReceiver
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Looper
@@ -4007,6 +4008,70 @@ class MainViewModelTest {
                     listOf(marco, sara, luca, anna),
                     (campoMotore.get(nuovo) as MatchEngine).rules.config.serveOrder,
                 )
+            } finally {
+                chiudiDatabase(db)
+            }
+        }
+
+    /**
+     * Rosso se le squadre fatte prima del primo punto si perdono con la morte del processo: si salvavano solo con la
+     * riga viva, che nasce col primo punto. Vale anche fra una partita e l'altra, dove le rose restano.
+     */
+    @Test
+    fun `le squadre tornano anche senza punti, dopo una partita scartata, con l'ordine di servizio`() =
+        runTest {
+            val db = databaseInMemoria()
+            try {
+                usaDao(playerDao = db.playerDao(), matchDao = db.matchDao())
+                viewModel.selectSport(SportRegistry.PADEL)
+                advanceUntilIdle()
+                val (marco, anna, luca, sara) = quattroDelPadel(db.playerDao())
+                viewModel.addScore(1)
+                advanceUntilIdle()
+                assertTrue(viewModel.discardMatch())
+                advanceUntilIdle()
+                viewModel.swapPlayers(2)
+                advanceUntilIdle()
+
+                val nuovo = nuovoViewModel(sportSalvato = SportRegistry.PADEL)
+                advanceUntilIdle()
+
+                assertEquals(listOf(marco, luca), rosa(nuovo, 1))
+                assertEquals(listOf(sara, anna), rosa(nuovo, 2))
+                val campoMotore = MainViewModel::class.java.getDeclaredField("engine")
+                campoMotore.isAccessible = true
+                assertEquals(
+                    listOf(marco, sara, luca, anna),
+                    (campoMotore.get(nuovo) as MatchEngine).rules.config.serveOrder,
+                )
+                assertEquals("nessuna partita vuota nel database", null, db.matchDao().getActiveMatchOnce())
+            } finally {
+                chiudiDatabase(db)
+            }
+        }
+
+    /** Rosso se le squadre della settimana prima tornano da sole: valgono per la serata, dall'ultima volta che servono. */
+    @Test
+    fun `le squadre di ieri non tornano`() =
+        runTest {
+            val db = databaseInMemoria()
+            try {
+                usaDao(playerDao = db.playerDao(), matchDao = db.matchDao())
+                quattroDelPadel(db.playerDao())
+                advanceUntilIdle()
+                val prefs =
+                    ApplicationProvider
+                        .getApplicationContext<Application>()
+                        .getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+                val salvate = prefs.getLong("squadre_salvate_alle", 0L)
+                assertTrue("le squadre si salvano", salvate > 0L)
+                prefs.edit().putLong("squadre_salvate_alle", salvate - 13 * 60 * 60 * 1000L).commit()
+
+                val nuovo = nuovoViewModel(sportSalvato = SportRegistry.FOOTBALL)
+                advanceUntilIdle()
+
+                assertEquals(emptyList<Int>(), rosa(nuovo, 1))
+                assertEquals(emptyList<Int>(), rosa(nuovo, 2))
             } finally {
                 chiudiDatabase(db)
             }

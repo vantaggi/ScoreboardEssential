@@ -134,6 +134,12 @@ private val SPORT_DELLA_SERATA = setOf(SportRegistry.PADEL, SportRegistry.TENNIS
 // Chi gioca in una partita a coppie sono i primi due di ogni rosa: gli altri sono di riserva.
 private const val POSTI_DELLA_COPPIA = 2
 
+// Chiavi in app_prefs: le squadre fatte e quando. Tornano entro la serata, non la settimana dopo.
+private const val CHIAVE_SQUADRA_1 = "squadra_1"
+private const val CHIAVE_SQUADRA_2 = "squadra_2"
+private const val CHIAVE_SQUADRE_ALLE = "squadre_salvate_alle"
+private const val DURATA_DELLE_SQUADRE_MS = 12 * 60 * 60 * 1000L
+
 // Chiavi in app_prefs: l'ultimo arretrato dell'orologio applicato (per nodo, e l'ultimo di tutti).
 private const val PREF_BATCH_APPLICATO = "batch_applicato_"
 private const val PREF_BATCH_APPLICATO_ULTIMO = "batch_applicato_ultimo"
@@ -1280,7 +1286,7 @@ class MainViewModel(
         }
         addMatchEvent(voce(R.string.log_player_added, playerWithRoles.player.playerName, nomeSenzaSigle(teamId)), team = teamId)
         refreshServeOrder()
-        salvaRoseDellaRigaViva()
+        salvaLeRose()
     }
 
     fun removePlayerFromTeam(
@@ -1295,7 +1301,7 @@ class MainViewModel(
             _team2Players.value = _team2Players.value?.minus(playerWithRoles)
         }
         refreshServeOrder()
-        salvaRoseDellaRigaViva()
+        salvaLeRose()
     }
 
     /**
@@ -1341,7 +1347,7 @@ class MainViewModel(
         } else {
             refreshServeOrder()
         }
-        salvaRoseDellaRigaViva()
+        salvaLeRose()
     }
 
     // --- Giocatori dalla dashboard ---
@@ -1428,7 +1434,7 @@ class MainViewModel(
         if (giocatori.size < 2) return
         rosa.value = listOf(giocatori[1], giocatori[0]) + giocatori.drop(2)
         refreshServeOrder()
-        salvaRoseDellaRigaViva()
+        salvaLeRose()
     }
 
     /** La serata in corso, o null: una sola, ricordata fra due aperture dell'app finche' non si chiude. */
@@ -1452,7 +1458,7 @@ class MainViewModel(
      *
      * E' solo un modo di riempire le rose: il resto (ordine di servizio dai posti, riga viva, storico,
      * invio a Padel Elite) e' quello di ogni partita, perche' passa dalle stesse [refreshServeOrder] e
-     * [salvaRoseDellaRigaViva] di [addPlayerToTeam]. Come lo scambio, si fa solo a registro vuoto: dal
+     * [salvaLeRose] di [addPlayerToTeam]. Come lo scambio, si fa solo a registro vuoto: dal
      * primo punto le coppie sono quelle della partita. L'esito dice perche' non si e' avviata (partita in
      * corso, sport non a coppie, niente bozza) o che l'avvio e' rimandato alla fine del ripristino.
      *
@@ -1473,7 +1479,7 @@ class MainViewModel(
             _team1Players.value = bozza.squadra1.mapNotNull { giocatori[it] }
             _team2Players.value = bozza.squadra2.mapNotNull { giocatori[it] }
             refreshServeOrder()
-            salvaRoseDellaRigaViva()
+            salvaLeRose()
         }
         return EsitoAvvioSerata.AVVIATA
     }
@@ -1588,15 +1594,24 @@ class MainViewModel(
     }
 
     /**
-     * Riscrive le rose sulla riga viva, se c'e', in fila con le altre sue scritture.
+     * Salva le rose: nelle preferenze ([ripristinaLeSquadre]) e, se c'e', sulla riga viva, in fila con le altre sue
+     * scritture.
      *
      * Le rose vivevano solo in memoria: dopo la morte del processo la partita tornava senza
      * giocatori, END MATCH non salvava presenze ne' formazioni e l'export del padel diceva che
-     * ne mancavano quattro. Senza riga viva non si scrive niente: le scrive chi la crea.
+     * ne mancavano quattro. Sulla riga che non c'e' ancora le scrive chi la crea.
      */
-    private fun salvaRoseDellaRigaViva() {
+    private fun salvaLeRose() {
         // Le rose fanno parte del file della diretta (servono quattro giocatori): chi trasmette lo aggiorna.
         aggiornaLaDiretta()
+
+        fun ids(rosa: List<PlayerWithRoles>?) = rosa.orEmpty().joinToString(",") { it.player.playerId.toString() }
+        sharedPreferences
+            .edit()
+            .putString(CHIAVE_SQUADRA_1, ids(_team1Players.value))
+            .putString(CHIAVE_SQUADRA_2, ids(_team2Players.value))
+            .putLong(CHIAVE_SQUADRE_ALLE, System.currentTimeMillis())
+            .apply()
         inFilaSullaRigaViva {
             currentMatchId?.let { scriviRose(it) }
         }
@@ -1879,8 +1894,30 @@ class MainViewModel(
         }
     }
 
+    /**
+     * Nessuna partita aperta: tornano le squadre fatte da meno di [DURATA_DELLE_SQUADRE_MS]. La riga viva
+     * nasce col primo punto, e prima di quello, o fra due partite, la morte del processo le perdeva.
+     */
+    private suspend fun ripristinaLeSquadre() {
+        val eta = System.currentTimeMillis() - sharedPreferences.getLong(CHIAVE_SQUADRE_ALLE, 0L)
+        if (eta !in 0L..DURATA_DELLE_SQUADRE_MS) return
+        val (uno, due) =
+            listOf(CHIAVE_SQUADRA_1, CHIAVE_SQUADRA_2).map { chiave ->
+                sharedPreferences
+                    .getString(chiave, null)
+                    .orEmpty()
+                    .split(",")
+                    .mapNotNull { it.toIntOrNull() }
+            }
+        if (uno.isEmpty() && due.isEmpty()) return
+        val giocatori = playerDao.getPlayersWithRoles(uno + due).associateBy { it.player.playerId }
+        _team1Players.value = uno.mapNotNull { giocatori[it] }
+        _team2Players.value = due.mapNotNull { giocatori[it] }
+        refreshServeOrder()
+    }
+
     private suspend fun ripristina() {
-        val attiva = matchDao.getActiveMatchOnce() ?: return
+        val attiva = matchDao.getActiveMatchOnce() ?: return ripristinaLeSquadre()
         // Le rose della riga, lette prima di toccare lo stato: dopo, il ripristino non sospende
         // piu'. Nell'ordine salvato, che e' quello dell'export e dell'ordine di servizio.
         val schieramento = matchDao.getMatchLineup(attiva.matchId)
