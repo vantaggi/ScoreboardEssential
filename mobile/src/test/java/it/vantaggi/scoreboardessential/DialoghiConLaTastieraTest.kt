@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams.WRAP_CONTENT
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -117,6 +118,40 @@ class DialoghiConLaTastieraTest {
             if (campoIntero) assertEquals("$nome: il campo si vede tutto", scritto.height, visto)
             assertTrue("$nome: il campo non si schiaccia", scritto.height >= 48 * densita)
         }
+    }
+
+    /**
+     * Rosso se il titolo resta piu' piccolo dopo una misura stretta: il titolo di AppCompat che non ci sta si
+     * rimpicciolisce e non torna piu' grande. Rosso anche se un titolo lungo si tronca.
+     */
+    @Test
+    @Config(qualifiers = "it-w411dp-h923dp-port-xxhdpi")
+    fun `il titolo non cambia misura e va a capo se e' lungo`() {
+        val dialogo = dialoghi().getValue("ospite").first
+        val radice = dialogo.window!!.decorView
+        val titolo = dialogo.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)!!
+        shadowOf(Looper.getMainLooper()).idle()
+
+        fun misura(larghezza: Int): Pair<Float, Int> {
+            radice.measure(
+                View.MeasureSpec.makeMeasureSpec(larghezza, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(radice.height, View.MeasureSpec.AT_MOST),
+            )
+            // Una misura gia' vista esce dalla cache senza passare dai figli: e' la disposizione a rimisurarli.
+            radice.layout(0, 0, radice.measuredWidth, radice.measuredHeight)
+            return titolo.textSize to titolo.height
+        }
+        val intera = radice.width
+        val prima = misura(intera)
+        misura(intera / 3)
+        assertEquals(prima, misura(intera))
+
+        titolo.text = "Rossi Bianchi Verdi Neri e' gia' nell'app con lo stesso nome, e' la stessa persona di prima?"
+        assertEquals(prima.first, misura(intera).first)
+        val righe = titolo.layout
+        assertTrue("va a capo", righe.lineCount > 1)
+        assertEquals("si legge tutto", titolo.text.length, righe.getLineEnd(righe.lineCount - 1))
+        assertEquals("senza puntini", 0, righe.getEllipsisCount(righe.lineCount - 1))
     }
 
     /**
