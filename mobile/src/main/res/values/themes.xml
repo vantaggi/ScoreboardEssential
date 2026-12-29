@@ -46,6 +46,7 @@
         <item name="colorTextOnWatch">@color/text_on_watch_standard</item>
         <!-- I cartelli: fogli neri nel tema scuro, pieni del colore nel chiaro (ThemeOverlay.App.Chiaro). -->
         <item name="colorFoglio">@color/foglio_standard</item>
+        <item name="colorMarchioStudio">@color/marchio_studio_bianco</item>
         <item name="cartelliPieni">false</item>
         <item name="bordoDelFoglio">0dp</item>
         <item name="temaDelGioco">@style/ThemeOverlay.App.Gioco</item>
@@ -271,6 +272,7 @@
         <item name="colorBackgroundWatch">@color/background_watch_chiaro</item>
         <item name="colorTextOnWatch">@color/text_on_watch_chiaro</item>
         <item name="colorFoglio">@color/foglio_chiaro</item>
+        <item name="colorMarchioStudio">@color/marchio_studio_inchiostro</item>
         <item name="cartelliPieni">true</item>
         <!-- I colori del framework che la base scura fissa chiari: senza questi i campi scrivono bianco su bianco. -->
         <item name="android:textColorPrimary">?attr/colorTextPrimary</item>

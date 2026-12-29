@@ -431,6 +431,8 @@
     <string name="privacy_policy">Privacy policy</string>
     <string name="privacy_policy_url">https://github.com/vantaggi/ScoreboardEssential/blob/main/PRIVACY_POLICY.md</string>
     <string name="privacy_policy_no_browser">No browser on this phone to open the page.</string>
+    <string name="studio_name" translatable="false">Mad Town Apps</string>
+    <string name="studio_signature">an app by Cioti</string>
     <string name="history_empty_reason">A match shows up here once you save it at the end. Play and end a match to see it.</string>
     <string name="no_players_found">No players found</string>
     <string name="no_players_found_hint">Change the search or the role filter.</string>

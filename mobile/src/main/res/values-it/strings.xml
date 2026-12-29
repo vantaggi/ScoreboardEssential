@@ -435,6 +435,7 @@
     <string name="privacy_policy">Informativa sulla privacy</string>
     <string name="privacy_policy_url">https://github.com/vantaggi/ScoreboardEssential/blob/main/PRIVACY_POLICY.it.md</string>
     <string name="privacy_policy_no_browser">Per aprire la pagina serve un browser sul telefono.</string>
+    <string name="studio_signature">un\'app di Cioti</string>
     <string name="history_empty_reason">Una partita compare qui quando la salvi a fine partita. Gioca e termina una partita per vederla.</string>
     <string name="no_players_found">Nessun giocatore trovato</string>
     <string name="no_players_found_hint">Cambia la ricerca o il filtro del ruolo.</string>
