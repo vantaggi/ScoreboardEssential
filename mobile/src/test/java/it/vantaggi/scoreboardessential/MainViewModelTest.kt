@@ -1409,6 +1409,27 @@ class MainViewModelTest {
             viewModel.matchEvents.removeObserver(eventiObserver)
         }
 
+    /** Rosso se un gol a cronometro mai partito porta "1'": visto sull'emulatore, accanto a righe senza minuto. */
+    @Test
+    fun `senza cronometro il gol non ha minuto, dal primo istante si'`() =
+        runTest {
+            val eventiObserver = Observer<List<MatchEvent>> {}
+            viewModel.matchEvents.observeForever(eventiObserver)
+            shadowOf(Looper.getMainLooper()).idle()
+            advanceUntilIdle()
+
+            viewModel.addScore(1)
+            advanceUntilIdle()
+            assertEquals(listOf(""), righeDiPunto().map { it.timestamp })
+
+            @Suppress("UNCHECKED_CAST")
+            (campo("_isMatchTimerRunning") as androidx.lifecycle.MutableLiveData<Boolean>).value = true
+            viewModel.addScore(2)
+            advanceUntilIdle()
+            assertEquals(listOf("1'", ""), righeDiPunto().map { it.timestamp })
+            viewModel.matchEvents.removeObserver(eventiObserver)
+        }
+
     /**
      * Visto sull'emulatore: chiusa a forza e riaperta l'app, i gol di prima perdevano il minuto. Rosso se il
      * ripristino non lo riprende, o se prende quello di un'altra partita.
