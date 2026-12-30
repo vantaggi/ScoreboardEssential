@@ -29,8 +29,10 @@ import it.vantaggi.scoreboardessential.domain.models.MatchEventType
 import it.vantaggi.scoreboardessential.padelelite.PadelEliteConfig
 import it.vantaggi.scoreboardessential.service.MatchTimerService
 import it.vantaggi.scoreboardessential.shared.cartelli.FoglioCheGira
+import it.vantaggi.scoreboardessential.shared.communication.OptimizedWearDataSync
 import it.vantaggi.scoreboardessential.ui.scegliDaElenco
 import it.vantaggi.scoreboardessential.utils.LocaleHelper
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -41,6 +43,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.mockingDetails
+import org.mockito.kotlin.doSuspendableAnswer
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.stub
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -670,5 +676,62 @@ class PartitaASchermoTest {
         val nuova = Robolectric.buildActivity(MainActivity::class.java).setup(stato).get()
 
         assertEquals(11, righeASchermo(nuova))
+    }
+
+    /**
+     * Rosso senza il ricontrollo periodico: caduto il Bluetooth col tabellone davanti, l'icona restava "collegato".
+     * E rosso se continua a controllare con la schermata dietro.
+     */
+    @Test
+    fun `a schermo davanti l'orologio si ricontrolla da solo, dietro no`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        val connessione = mock<OptimizedWearDataSync>()
+        val campo = MainViewModel::class.java.getDeclaredField("connectionManager")
+        campo.isAccessible = true
+        campo.set(viewModel, connessione)
+        // Nella schermata vera la parola accanto a Chiudi c'e', intera.
+        val parola = activity.findViewById<TextView>(R.id.watch_status_text)
+        assertEquals("Scollegato", parola.text.toString())
+        assertTrue("la parola non si vede intera", parola.isShown && parola.width >= parola.paint.measureText("Scollegato"))
+
+        fun controlli() = mockingDetails(connessione).invocations.count { it.method.name == "refreshConnection" }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(3 * INTERVALLO_VERIFICA_OROLOGIO_MS))
+        assertTrue("controlli in 45 secondi: ${controlli()}", controlli() >= 3)
+
+        InstrumentationRegistry.getInstrumentation().callActivityOnPause(activity)
+        val prima = controlli()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(3 * INTERVALLO_VERIFICA_OROLOGIO_MS))
+        assertEquals("ha controllato anche dietro", prima, controlli())
+    }
+
+    /**
+     * Rosso se la richiesta vive nell'Activity: una pausa la interrompeva a meta', e una richiesta interrotta vale
+     * "scollegato". Rosso anche senza il limite di tempo: una richiesta senza risposta fermava tutte le altre.
+     */
+    @Test
+    fun `la pausa non interrompe la verifica dell'orologio, il tempo scaduto si'`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        val connessione = mock<OptimizedWearDataSync>()
+        var interrotte = 0
+        connessione.stub {
+            onBlocking { refreshConnection() } doSuspendableAnswer {
+                try {
+                    awaitCancellation()
+                } finally {
+                    interrotte++
+                }
+            }
+        }
+        val campo = MainViewModel::class.java.getDeclaredField("connectionManager")
+        campo.isAccessible = true
+        campo.set(viewModel, connessione)
+        val orologio = shadowOf(Looper.getMainLooper())
+        while (mockingDetails(connessione).invocations.isEmpty()) orologio.idleFor(Duration.ofMillis(100))
+
+        InstrumentationRegistry.getInstrumentation().callActivityOnPause(activity)
+        orologio.idle()
+        assertEquals("la pausa ha interrotto la verifica", 0, interrotte)
+        orologio.idleFor(Duration.ofMillis(TIMEOUT_VERIFICA_OROLOGIO_MS))
+        assertEquals("la verifica senza risposta non scade", 1, interrotte)
     }
 }

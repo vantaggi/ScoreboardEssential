@@ -1483,7 +1483,8 @@ La Constitution fissa il concetto, non il file (`Icons/README.md`: su Android Ma
 | Scambia i lati | `sync_alt` | `ic_sync_alt` | - |
 | Blocco, accedi di nuovo | `lock` | `ic_lock` | - |
 | Installa l'app sul telefono | `install_mobile` | - | `ic_install_mobile` |
-| Orologio collegato | `watch` | `ic_watch` | - |
+| Orologio | `watch` | `ic_watch` | - |
+| Orologio collegato | `watch_check` | `ic_watch_check` | - |
 | Orologio scollegato | `watch_off` | `ic_watch_off` | - |
 | Invio a Padel Elite | `send` | `ic_send` | - |
 | In coda (invio) | `schedule` | `ic_schedule` | - |
@@ -3299,3 +3300,20 @@ Segnalato dal proprietario con una schermata: sul 17-18 il registro aveva piu' d
 - **Resta cosi'.** «chi ha segnato?» compare anche senza giocatori in squadra, come nella striscia: toccandolo l'app dice di aggiungerli.
 - **Debito.** Toccando «Mostra meno» mentre la lista si sta aprendo, l'altezza torna indietro dal punto in cui si trova, ma le righe a meta' dissolvenza diventano piene per un fotogramma e poi sfumano. Succede nell'animatore predefinito della lista (`DefaultItemAnimator`), che a un'interruzione chiude la dissolvenza invece di riprenderla; visto solo a 5x, e correggerlo vorrebbe dire scriverne uno nuovo.
 - **Visto a schermo.** Pixel_9a emulato, scuro, italiano: foglio pieno a partita vuota, registro corto, apertura e chiusura a 1x e a 5x, scorrimento e riapertura. Non visti: TalkBack, tema chiaro e alto contrasto (questi due solo con Robolectric).
+
+### L'orologio collegato si vede (30 dicembre 2026)
+
+Dubbio di Cioti: l'icona bianca non dice che l'orologio e' collegato, dice solo che non e' barrata. E toccandola si apriva il foglio Partita, che del collegamento non parlava.
+
+- **Scelte del proprietario (30 dicembre).** L'icona collegata ha la spunta (`watch_check`); la parola sta nella testata del foglio, piccola fra il titolo e Chiudi, non in una riga sua che lo allungherebbe.
+- **Difensore.** La spunta e' una forma, non un colore: conferma senza rompere la regola che il colore e' solo delle squadre. La parola sta dove porta il tocco sull'icona.
+- **Attaccante.** Il telefono guardava il collegamento solo all'avvio e al ritorno sulla schermata: caduto il Bluetooth col tabellone davanti, la spunta sarebbe rimasta li'. Scartati il verde e un messaggio di 3 secondi nella striscia, che uscirebbe a ogni avvio e coprirebbe l'ultima azione.
+- **Verdetto.** Spunta e parola, e il telefono ricontrolla ogni 15 secondi a schermo davanti, come fa l'orologio. Dal secondo giro: `space_8` in piu' prima di Chiudi, perche' "Collegato Chiudi" non si legga come una frase.
+- **Piano (UI Constitution).** *Gerarchia:* il titolo e Chiudi restano primari, lo stato e' in `text_secondary`. *Layout:* il foglio non cambia altezza. *Componenti:* `TextAppearance.App.Caption`, `icon_standard`. *Movimento:* nessuno, l'icona cambia di colpo come prima. *Accessibilita':* TalkBack legge "Orologio collegato" o "Orologio scollegato", una fermata sola.
+- **Stati.** Collegato, scollegato (anche senza orologio: l'app non li distingue, la parola e' la stessa del polso). Con punti rifiutati l'icona in partita torna senza spunta accanto al badge rosso, che direbbe il contrario; nella testata resta il collegamento.
+- **Schermo stretto e testo al 200%.** A 360dp la parola c'e' fino a 1,3; col testo doppio, a 320 e 360dp, resta la sola icona. Titolo e Chiudi mai tagliati.
+- **Componente nuovo:** `StatoDellOrologioView`, che decide mentre si misura se la parola entra. Token nuovi: nessuno.
+- **Conflitto dichiarato.** "Un'icona di stato ha sempre una parola": col testo doppio su schermo stretto la parola manca. Una seconda riga allungherebbe il foglio, che il proprietario non vuole.
+- **Debito.** "Collegato" vuol dire che i due si parlano, non che l'ultimo punto e' arrivato. Il consumo del ricontrollo non e' misurato. Le immagini del negozio hanno ancora l'icona senza spunta: si rifanno con `scripts/scheda-play.sh`.
+- **Pattern vietati (10-review).** `scripts/misura-ui.py --blocca` a zero.
+- **Non visto a schermo.** Provato con Robolectric; da guardare sul telefono coi tre temi, e spegnendo il Bluetooth a tabellone aperto.

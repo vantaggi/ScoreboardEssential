@@ -32,7 +32,7 @@
     <string name="cd_edit_team_1_name">Modifica nome Squadra 1</string>
     <string name="cd_edit_team_2_name">Modifica nome Squadra 2</string>
     <string name="cd_edit_team_name">Modifica il nome di %1$s</string>
-    <string name="cd_wear_status">Stato Connessione Wear OS</string>
+    <string name="cd_wear_status">Stato dell\'orologio</string>
     <string name="cd_wear_status_with_notice">%1$s. %2$s</string>
     <!-- La colonna di gioco: dicono quello che il tocco fa e lo stato di adesso, con il nome della squadra. -->
     <string name="cd_add_goal">Gol a %1$s. %2$s a %3$s</string>
@@ -73,8 +73,10 @@
 
     <!-- MainActivity Strings -->
     <string name="notification_permission_required">È necessaria l\'autorizzazione per le notifiche del timer</string>
-    <string name="wear_connected_tooltip">Wear OS Connesso</string>
-    <string name="wear_disconnected_tooltip">Wear OS Disconnesso</string>
+    <string name="wear_connected_tooltip">Orologio collegato</string>
+    <string name="wear_disconnected_tooltip">Orologio scollegato</string>
+    <string name="watch_status_connected">Collegato</string>
+    <string name="watch_status_disconnected">Scollegato</string>
     <string name="share_match_results">Condividi il risultato</string>
     <string name="undo_goal_title">Annullare il gol appena segnato?</string>
     <string name="undo_goal_message">Il punteggio torna indietro di un gol e la riga sparisce dal registro.</string>

@@ -13,7 +13,8 @@
     android:orientation="vertical"
     android:paddingTop="@dimen/space_8">
 
-    <!-- Testa del foglio: titolo e Chiudi. Chiude anche il trascinamento verso il basso o indietro. -->
+    <!-- Testa del foglio: titolo, stato dell'orologio e Chiudi. Chiude anche il trascinamento verso il basso o
+         indietro. Lo stato sta qui, e non in una riga sua, per non allungare il foglio (scelta del proprietario). -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -24,14 +25,44 @@
 
         <TextView
             android:id="@+id/match_sheet_title"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:accessibilityHeading="true"
             android:ellipsize="end"
             android:maxLines="1"
             android:text="@string/label_match_sheet"
             android:textAppearance="@style/TextAppearance.App.Titolo" />
+
+        <!-- Prende lo spazio fra il titolo e Chiudi: icona e parola le mette mostraLoStatoDellOrologio. -->
+        <it.vantaggi.scoreboardessential.ui.StatoDellOrologioView
+            android:id="@+id/watch_status"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_12"
+            android:layout_marginEnd="@dimen/space_8"
+            android:layout_weight="1"
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal"
+            android:screenReaderFocusable="true">
+
+            <ImageView
+                android:id="@+id/watch_status_icon"
+                android:layout_width="@dimen/icon_standard"
+                android:layout_height="@dimen/icon_standard"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_watch_off"
+                app:tint="@color/text_secondary" />
+
+            <TextView
+                android:id="@+id/watch_status_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_4"
+                android:importantForAccessibility="no"
+                android:maxLines="1"
+                android:text="@string/watch_status_disconnected"
+                android:textAppearance="@style/TextAppearance.App.Caption" />
+        </it.vantaggi.scoreboardessential.ui.StatoDellOrologioView>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/match_sheet_close_button"

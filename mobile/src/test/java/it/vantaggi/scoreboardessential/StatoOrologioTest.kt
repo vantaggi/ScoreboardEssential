@@ -17,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -103,5 +104,75 @@ class StatoOrologioTest {
         assertEquals("l'anello e' background_canvas", 0xFF0F0D0C.toInt(), pixel(36f + 7.5f, 12f))
         assertEquals("fuori dal badge e' trasparente", 0, Color.alpha(pixel(6f, 42f)))
         assertTrue("il badge sta in alto, non in basso", Color.alpha(pixel(36f, 12f)) == 255 && Color.alpha(pixel(36f, 40f)) == 0)
+    }
+
+    /** Rosso se l'icona collegata torna quella nuda, o se la spunta resta accanto al badge dei punti rifiutati. */
+    @Test
+    fun laSpunta_dice_collegato_e_non_sta_col_badge() {
+        assertEquals(R.drawable.ic_watch_check, iconaDellOrologio(collegato = true, rifiutato = false))
+        assertEquals(R.drawable.ic_watch, iconaDellOrologio(collegato = true, rifiutato = true))
+        assertEquals(R.drawable.ic_watch_off, iconaDellOrologio(collegato = false, rifiutato = false))
+        assertEquals(R.drawable.ic_watch_off, iconaDellOrologio(collegato = false, rifiutato = true))
+    }
+
+    /** La testata del foglio larga [larghezzaDp], coi caratteri a [scala]. */
+    private fun testata(
+        larghezzaDp: Int,
+        scala: Float,
+        collegato: Boolean,
+    ): View {
+        RuntimeEnvironment.setFontScale(scala)
+        val contesto = ContextThemeWrapper(app, R.style.Theme_ScoreboardEssential)
+        val foglio = LayoutInflater.from(contesto).inflate(R.layout.content_scoreboard_details, null)
+        val larghezza =
+            View.MeasureSpec.makeMeasureSpec(
+                (larghezzaDp * app.resources.displayMetrics.density).toInt(),
+                View.MeasureSpec.EXACTLY,
+            )
+        val libera = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        mostraLoStatoDellOrologio(foglio.findViewById(R.id.watch_status), collegato)
+        foglio.measure(larghezza, libera)
+        foglio.layout(0, 0, foglio.measuredWidth, foglio.measuredHeight)
+        return foglio.findViewById<View>(R.id.watch_status).parent as View
+    }
+
+    /** Lo stato non allunga il foglio e non toglie posto al titolo e a Chiudi. Rosso se va in una riga sua. */
+    @Test
+    @Config(qualifiers = "it-w411dp-h923dp-xxhdpi")
+    fun loStato_sta_nella_testata_fra_il_titolo_e_Chiudi() = controllaLaTestata()
+
+    @Test
+    @Config(qualifiers = "en-w411dp-h923dp-xxhdpi")
+    fun loStato_sta_nella_testata_anche_in_inglese() = controllaLaTestata()
+
+    private fun controllaLaTestata() {
+        for (larghezza in listOf(320, 360, 411)) {
+            for (scala in listOf(1f, 1.3f, 2f)) {
+                for (collegato in listOf(true, false)) {
+                    val caso = "$larghezza dp, testo $scala, collegato $collegato"
+                    val testata = testata(larghezza, scala, collegato)
+                    val titolo = testata.findViewById<TextView>(R.id.match_sheet_title)
+                    val chiudi = testata.findViewById<TextView>(R.id.match_sheet_close_button)
+                    val parola = testata.findViewById<TextView>(R.id.watch_status_text)
+                    val icona = testata.findViewById<View>(R.id.watch_status_icon)
+                    val stato = icona.parent as View
+                    assertEquals("$caso: titolo troncato", 0, titolo.layout.getEllipsisCount(0))
+                    assertEquals("$caso: Chiudi su piu' righe", 1, chiudi.lineCount)
+                    assertTrue("$caso: Chiudi fuori", chiudi.right <= testata.width)
+                    val ultimo = if (parola.visibility == View.VISIBLE) parola else icona
+                    assertTrue("$caso: l'icona esce dal suo posto", icona.left >= 0)
+                    assertEquals("$caso: lo stato non sta accanto a Chiudi", stato.width, ultimo.right)
+                    if (parola.visibility == View.VISIBLE) {
+                        assertTrue("$caso: parola tagliata", parola.right <= stato.width && parola.layout.getLineWidth(0) <= parola.width)
+                    }
+                    if (scala == 1f && larghezza >= 360) assertEquals("$caso: manca la parola", View.VISIBLE, parola.visibility)
+                    assertEquals(
+                        caso,
+                        app.getString(if (collegato) R.string.wear_connected_tooltip else R.string.wear_disconnected_tooltip),
+                        stato.contentDescription,
+                    )
+                }
+            }
+        }
     }
 }
