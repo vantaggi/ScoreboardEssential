@@ -16,6 +16,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
+import androidx.recyclerview.widget.RecyclerView
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -606,5 +607,74 @@ class PartitaASchermoTest {
         portaIlFoglio(activity, BottomSheetBehavior.STATE_EXPANDED)
 
         assertFalse(iconeScure(activity))
+    }
+
+    private fun righeASchermo(activity: MainActivity): Int {
+        repeat(5) {
+            Thread.sleep(20)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300))
+        }
+        return activity.findViewById<RecyclerView>(R.id.match_log_recyclerview).childCount
+    }
+
+    /** Rosso se il registro mostra ogni riga da subito: dopo 17-18 «Fine partita» stava in fondo a oltre 50 righe. */
+    @Test
+    fun `il registro lungo parte dalle ultime cinque righe e si apre e si chiude dal titolo`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        val comando = activity.findViewById<TextView>(R.id.match_log_toggle)
+        val foglio = BottomSheetBehavior.from(activity.findViewById<View>(R.id.match_sheet))
+        foglio.state = BottomSheetBehavior.STATE_EXPANDED
+
+        repeat(RIGHE_SENZA_COMANDO - 1) { viewModel.addScore(1) }
+        assertEquals("con la riga di inizio partita ci stanno tutte", RIGHE_SENZA_COMANDO, righeASchermo(activity))
+        assertFalse(comando.isShown)
+
+        repeat(20) { viewModel.addScore(2) }
+        assertEquals(RIGHE_RECENTI, righeASchermo(activity))
+        assertEquals("Mostra tutto (26)", comando.text.toString())
+
+        comando.performClick()
+        assertEquals(26, righeASchermo(activity))
+        assertEquals("Mostra meno", comando.text.toString())
+        viewModel.addScore(1)
+        assertEquals("aperto resta aperto anche col gol dopo", 27, righeASchermo(activity))
+
+        comando.performClick()
+        assertEquals(RIGHE_RECENTI, righeASchermo(activity))
+
+        // Aperto e lasciato cosi': chiuso il foglio, la volta dopo riparte corto.
+        comando.performClick()
+        assertEquals(27, righeASchermo(activity))
+        foglio.state = BottomSheetBehavior.STATE_HIDDEN
+        assertEquals(RIGHE_RECENTI, righeASchermo(activity))
+    }
+
+    /** Rosso se le correzioni di fila riempiono le cinque righe del registro chiuso: una riga sola, col numero. */
+    @Test
+    fun `sei correzioni di fila sono una riga nel registro`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        repeat(6) { viewModel.addScore(1) }
+        repeat(6) { viewModel.subtractScore(1) }
+        assertEquals(RIGHE_RECENTI, righeASchermo(activity))
+
+        val prima = activity.findViewById<RecyclerView>(R.id.match_log_recyclerview).getChildAt(0)
+        assertEquals("Correzione per Squadra 1 × 6", prima.findViewById<TextView>(R.id.event_description).text.toString())
+        assertEquals("0", prima.findViewById<TextView>(R.id.cartellino_1).text.toString())
+    }
+
+    /** Rosso se un cambio di tema o di lingua richiude il registro sotto gli occhi di chi lo leggeva. */
+    @Test
+    fun `il registro aperto resta aperto quando la schermata si ricrea`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        repeat(10) { viewModel.addScore(1) }
+        BottomSheetBehavior.from(activity.findViewById<View>(R.id.match_sheet)).state = BottomSheetBehavior.STATE_EXPANDED
+        righeASchermo(activity)
+        activity.findViewById<View>(R.id.match_log_toggle).performClick()
+        val stato = android.os.Bundle()
+        InstrumentationRegistry.getInstrumentation().callActivityOnSaveInstanceState(activity, stato)
+
+        val nuova = Robolectric.buildActivity(MainActivity::class.java).setup(stato).get()
+
+        assertEquals(11, righeASchermo(nuova))
     }
 }

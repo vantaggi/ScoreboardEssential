@@ -69,4 +69,6 @@ data class MatchEvent(
     val voce: VoceDelRegistro? = null,
     /** I ruoli del marcatore come stanno nel database; [playerRole] e' lo stesso nella lingua in uso. Null senza marcatore. */
     val ruoli: List<String>? = null,
+    /** Quante righe uguali di fila rappresenta questa, nella sola vista del foglio PARTITA (`righeUnite`). */
+    val volte: Int = 1,
 )
