@@ -7,9 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Non rilasciato]
 
+## [1.0.3] - 2026-12-30
+
 ### Corretto
 - Le squadre fatte prima del primo punto, o rimaste fra una partita e l'altra, non si perdono piu' se il telefono
   chiude l'app: tornano per 12 ore.
+- Orologio: lo schermo verticale non e' piu' un requisito per Google Play, che poteva nascondere l'app a un orologio.
 
 ## [1.0.2] - 2026-12-29
 
