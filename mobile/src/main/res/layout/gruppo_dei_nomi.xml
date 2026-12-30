@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- I nomi di una squadra: il nome della squadra con la sua barretta, poi un campo per posto (item_nome_giocatore). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/space_24"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/names_team"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityHeading="true"
+        android:gravity="center_vertical"
+        android:textAppearance="@style/TextAppearance.App.RowTitle"
+        tools:text="Squadra 1" />
+</LinearLayout>

@@ -5237,6 +5237,7 @@ class MainViewModelTest {
                 )
                 viewModel.selectSport(SportRegistry.PADEL)
                 advanceUntilIdle()
+                FunzioniExtra.attive = true
                 assertTrue(viewModel.sportDellaSerata())
 
                 FunzioniExtra.attive = false

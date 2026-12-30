@@ -113,12 +113,12 @@ class FoglioPrimaLaPartitaTest {
         assertTrue("Fine partita non e' fra le azioni", fine >= 0)
         assertTrue("i posti dell'app devono stare sopra Fine partita", gruppo in 0 until fine)
         assertEquals("Fine partita e' l'ultima voce", ordine.lastIndex, fine)
-        // Il primario e' uno solo in tutto il foglio.
+        // Il primario e' uno solo fra i bottoni che si vedono: "Vai al tabellone" c'e' solo prima del primo punto.
         val primari = mutableListOf<Int>()
         val pieno = foglio.findViewById<MaterialButton>(R.id.reset_scores_button).backgroundTintList?.defaultColor
 
         fun cerca(v: View) {
-            if (v is MaterialButton && v.backgroundTintList?.defaultColor == pieno) primari += v.id
+            if (v is MaterialButton && v.visibility == View.VISIBLE && v.backgroundTintList?.defaultColor == pieno) primari += v.id
             if (v is ViewGroup) (0 until v.childCount).forEach { cerca(v.getChildAt(it)) }
         }
 

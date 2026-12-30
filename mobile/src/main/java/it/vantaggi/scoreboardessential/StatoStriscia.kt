@@ -23,12 +23,14 @@ import it.vantaggi.scoreboardessential.domain.models.MatchEventType
  * @property sceltaDelServizio a inizio set la striscia propone chi serve («Serve ROS · ROS/BIA», a
  *   capo, «Cambia ›») e il tocco apre la scelta. Se la proposta va bene basta segnare: col primo
  *   punto del set la striscia torna a dire l'ultima azione.
+ * @property preparaLaPartita prima del primo punto e senza nessun nome il tocco apre il foglio "Nuova partita".
  */
 internal data class StatoStriscia(
     val testo: String,
     val daAttribuire: MatchEvent? = null,
     val terminaPartita: Boolean = false,
     val sceltaDelServizio: Boolean = false,
+    val preparaLaPartita: Boolean = false,
 ) {
     /** Quante righe ha il testo: la vista le mostra tutte, e non di piu'. */
     val righe: Int get() = if ('\n' in testo) 2 else 1
@@ -52,7 +54,8 @@ internal data class StatoStriscia(
  * A partita dichiarata finita (display.matchOver) il testo base e' sempre «Partita finita ·
  * termina ›», qualunque sia l'ultima azione, e la striscia apre il dialogo di fine partita.
  *
- * Le capacita' non ancora arrivate valgono il calcio, come per ANNULLA.
+ * Le capacita' non ancora arrivate valgono il calcio, come per ANNULLA. Con [daPreparare] (nessun punto e nessun
+ * nome) la striscia porta a sport e nomi; segnare si puo' lo stesso.
  */
 internal fun statoDellaStriscia(
     context: Context,
@@ -63,7 +66,9 @@ internal fun statoDellaStriscia(
     nomeSquadra2: String,
     giocatori1: List<String> = emptyList(),
     giocatori2: List<String> = emptyList(),
+    daPreparare: Boolean = false,
 ): StatoStriscia {
+    if (daPreparare) return StatoStriscia(context.getString(R.string.strip_prepare), preparaLaPartita = true)
     if (display?.matchOver == true) {
         return StatoStriscia(context.getString(R.string.strip_match_over_end), terminaPartita = true)
     }

@@ -120,6 +120,7 @@ class StatoOrologioTest {
         larghezzaDp: Int,
         scala: Float,
         collegato: Boolean,
+        titolo: Int,
     ): View {
         RuntimeEnvironment.setFontScale(scala)
         val contesto = ContextThemeWrapper(app, R.style.Theme_ScoreboardEssential)
@@ -130,6 +131,7 @@ class StatoOrologioTest {
                 View.MeasureSpec.EXACTLY,
             )
         val libera = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        foglio.findViewById<TextView>(R.id.match_sheet_title).setText(titolo)
         mostraLoStatoDellOrologio(foglio.findViewById(R.id.watch_status), collegato)
         foglio.measure(larghezza, libera)
         foglio.layout(0, 0, foglio.measuredWidth, foglio.measuredHeight)
@@ -146,26 +148,46 @@ class StatoOrologioTest {
     fun loStato_sta_nella_testata_anche_in_inglese() = controllaLaTestata()
 
     private fun controllaLaTestata() {
+        controllaLaTestata(R.string.label_match_sheet)
+        controllaLaTestata(R.string.new_match)
+    }
+
+    /** Rosso anche se accanto a "Nuova partita" a caratteri grandi resta mezza icona: o entra intera o non c'e'. */
+    private fun controllaLaTestata(titoloDelFoglio: Int) {
         for (larghezza in listOf(320, 360, 411)) {
             for (scala in listOf(1f, 1.3f, 2f)) {
                 for (collegato in listOf(true, false)) {
                     val caso = "$larghezza dp, testo $scala, collegato $collegato"
-                    val testata = testata(larghezza, scala, collegato)
+                    val testata = testata(larghezza, scala, collegato, titoloDelFoglio)
                     val titolo = testata.findViewById<TextView>(R.id.match_sheet_title)
                     val chiudi = testata.findViewById<TextView>(R.id.match_sheet_close_button)
                     val parola = testata.findViewById<TextView>(R.id.watch_status_text)
                     val icona = testata.findViewById<View>(R.id.watch_status_icon)
                     val stato = icona.parent as View
-                    assertEquals("$caso: titolo troncato", 0, titolo.layout.getEllipsisCount(0))
+                    assertEquals("$caso: titolo troncato", 0, titolo.layout.getEllipsisCount(titolo.lineCount - 1))
                     assertEquals("$caso: Chiudi su piu' righe", 1, chiudi.lineCount)
                     assertTrue("$caso: Chiudi fuori", chiudi.right <= testata.width)
                     val ultimo = if (parola.visibility == View.VISIBLE) parola else icona
-                    assertTrue("$caso: l'icona esce dal suo posto", icona.left >= 0)
-                    assertEquals("$caso: lo stato non sta accanto a Chiudi", stato.width, ultimo.right)
+                    if (icona.visibility == View.VISIBLE) {
+                        assertTrue("$caso: l'icona esce dal suo posto", icona.left >= 0)
+                        assertEquals("$caso: lo stato non sta accanto a Chiudi", stato.width, ultimo.right)
+                    }
+                    if (scala == 1f) assertEquals("$caso: manca l'icona", View.VISIBLE, icona.visibility)
                     if (parola.visibility == View.VISIBLE) {
                         assertTrue("$caso: parola tagliata", parola.right <= stato.width && parola.layout.getLineWidth(0) <= parola.width)
                     }
-                    if (scala == 1f && larghezza >= 360) assertEquals("$caso: manca la parola", View.VISIBLE, parola.visibility)
+                    if (scala == 1f &&
+                        larghezza >=
+                        if (titoloDelFoglio ==
+                            R.string.new_match
+                        ) {
+                            411
+                        } else {
+                            360
+                        }
+                    ) {
+                        assertEquals("$caso: manca la parola", View.VISIBLE, parola.visibility)
+                    }
                     assertEquals(
                         caso,
                         app.getString(if (collegato) R.string.wear_connected_tooltip else R.string.wear_disconnected_tooltip),

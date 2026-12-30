@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Il foglio PARTITA: cio' che si consulta, non cio' che si usa mentre si gioca. In alto le due rose, appese
-    all'asta come i fogli della partita (nel padel con i posti numerati di chi serve); poi il registro, le
-    formazioni, i comandi di questa partita e i posti dell'app. Un solo primario, Fine partita, in fondo.
+    all'asta come i fogli della partita (nel padel con i posti numerati di chi serve); poi il registro,
+    i comandi di questa partita e i posti dell'app. Un solo primario, Fine partita, in fondo. Prima del
+    primo punto e' "Nuova partita": rose, regole e Vai al tabellone (aggiornaIlFoglio).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -14,12 +15,11 @@
     android:paddingTop="@dimen/space_8">
 
     <!-- Testa del foglio: titolo, stato dell'orologio e Chiudi. Chiude anche il trascinamento verso il basso o
-         indietro. Lo stato sta qui, e non in una riga sua, per non allungare il foglio (scelta del proprietario). -->
-    <LinearLayout
+         indietro. Lo stato sta qui, e non in una riga sua, per non allungare il foglio (scelta del proprietario).
+         Il titolo si ferma prima di Chiudi e a caratteri molto grandi va a capo. -->
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
         android:paddingStart="@dimen/space_16"
         android:paddingEnd="@dimen/space_4">
 
@@ -29,9 +29,15 @@
             android:layout_height="wrap_content"
             android:accessibilityHeading="true"
             android:ellipsize="end"
-            android:maxLines="1"
+            android:maxLines="2"
             android:text="@string/label_match_sheet"
-            android:textAppearance="@style/TextAppearance.App.Titolo" />
+            android:textAppearance="@style/TextAppearance.App.Titolo"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@+id/match_sheet_close_button"
+            app:layout_constraintHorizontal_bias="0"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <!-- Prende lo spazio fra il titolo e Chiudi: icona e parola le mette mostraLoStatoDellOrologio. -->
         <it.vantaggi.scoreboardessential.ui.StatoDellOrologioView
@@ -40,10 +46,13 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/space_12"
             android:layout_marginEnd="@dimen/space_8"
-            android:layout_weight="1"
             android:gravity="end|center_vertical"
             android:orientation="horizontal"
-            android:screenReaderFocusable="true">
+            android:screenReaderFocusable="true"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@+id/match_sheet_close_button"
+            app:layout_constraintStart_toEndOf="@+id/match_sheet_title"
+            app:layout_constraintTop_toTopOf="parent">
 
             <ImageView
                 android:id="@+id/watch_status_icon"
@@ -69,8 +78,11 @@
             style="@style/Widget.App.Button.Text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/label_close_sheet" />
-    </LinearLayout>
+            android:text="@string/label_close_sheet"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Avviso persistente dell'orologio: c'e' finche' l'arretrato rifiutato riguarda questa partita.
          Descrive e non prescrive. Contorno e icona di errore, testo primario (la
@@ -142,16 +154,25 @@
                 android:paddingTop="@dimen/foglio_appeso_padding"
                 android:paddingBottom="@dimen/space_24">
 
+                <!-- Il nome e sotto, nel calcio col portiere fisso, il modulo (aggiornaLeCoppie). -->
                 <TextView
                     android:id="@+id/team1_roster_label"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:accessibilityHeading="true"
                     android:layout_marginBottom="@dimen/space_4"
+                    android:accessibilityHeading="true"
                     android:ellipsize="end"
                     android:maxLines="2"
                     android:text="@string/label_team_1"
                     android:textAppearance="@style/TextAppearance.App.Titolo.Medio" />
+
+                <TextView
+                    android:id="@+id/team1_formation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.App.Caption"
+                    android:visibility="gone"
+                    tools:text="2-1-1" />
 
                 <!-- Padel e tennis in doppio: due posti numerati, il primo serve per primo. Un posto si tocca come una riga della rosa. -->
                 <LinearLayout
@@ -266,12 +287,20 @@
                     android:id="@+id/team2_roster_label"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:accessibilityHeading="true"
                     android:layout_marginBottom="@dimen/space_4"
+                    android:accessibilityHeading="true"
                     android:ellipsize="end"
                     android:maxLines="2"
                     android:text="@string/label_team_2"
                     android:textAppearance="@style/TextAppearance.App.Titolo.Medio" />
+
+                <TextView
+                    android:id="@+id/team2_formation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.App.Caption"
+                    android:visibility="gone"
+                    tools:text="2-1-1" />
 
                 <!-- Padel e tennis in doppio: due posti numerati, il primo serve per primo. Un posto si tocca come una riga della rosa. -->
                 <LinearLayout
@@ -383,11 +412,72 @@
             app:staccoFraIFogli="@dimen/space_8" />
     </FrameLayout>
 
+    <!-- Prima del primo punto: le regole che si possono ancora cambiare e il comando che porta al tabellone. -->
+    <TextView
+        android:id="@+id/match_rules_title"
+        style="@style/Widget.App.TitoloDelGruppo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/settings_match_title"
+        android:visibility="gone" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/match_rules_card"
+        style="@style/Widget.App.Group"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/space_16"
+        android:layout_marginTop="@dimen/space_8"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:divider="@drawable/linea_fra_le_righe"
+            android:orientation="vertical"
+            android:showDividers="middle">
+
+            <include
+                android:id="@+id/rule_sport_row"
+                layout="@layout/item_regola" />
+
+            <include
+                android:id="@+id/rule_deuce_row"
+                layout="@layout/item_regola" />
+
+            <include
+                android:id="@+id/rule_serve_row"
+                layout="@layout/item_regola" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/rule_keeper_switch"
+                style="@style/Widget.App.Switch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/control_prominent"
+                android:paddingHorizontal="@dimen/space_16"
+                android:saveEnabled="false"
+                android:text="@string/settings_keeper_title"
+                android:textAppearance="@style/TextAppearance.App.RowTitle" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/go_to_scoreboard_button"
+        style="@style/Widget.App.Button.Primary.Grande"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/space_16"
+        android:layout_marginTop="@dimen/space_16"
+        android:text="@string/label_go_to_scoreboard"
+        android:visibility="gone" />
+
     <!--
         Registro: le ultime azioni, e il resto su richiesta. Senza, i comandi della partita finivano in fondo a decine
         di righe. Il comando sta accanto al titolo, che non si muove quando la lista si apre e si chiude.
     -->
     <LinearLayout
+        android:id="@+id/match_log_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_8"
@@ -423,81 +513,6 @@
         android:layout_marginHorizontal="@dimen/space_16"
         android:nestedScrollingEnabled="false" />
 
-    <!-- Formazioni: il nome di ogni squadra ha la sua barretta di colore. -->
-    <TextView
-        android:id="@+id/formations_title"
-        style="@style/Widget.App.TitoloDelGruppo"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/label_formations" />
-
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/formations_card"
-        style="@style/Widget.App.Group"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/space_16"
-        android:layout_marginTop="@dimen/space_8">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="@dimen/space_16">
-
-            <!-- Le due formazioni affiancate; col testo grande una sotto l'altra (impilaLeSquadre). -->
-            <LinearLayout
-                android:id="@+id/formations_row"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="@dimen/space_8"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/team1_formation_label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="@dimen/space_8"
-                        android:textAppearance="@style/TextAppearance.App.RowTitle"
-                        tools:text="Team 1: 4-4-2" />
-
-                    <it.vantaggi.scoreboardessential.views.FormationView
-                        android:id="@+id/team1_formation_view"
-                        android:layout_width="match_parent"
-                        android:layout_height="200dp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/space_8"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/team2_formation_label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="@dimen/space_8"
-                        android:textAppearance="@style/TextAppearance.App.RowTitle"
-                        tools:text="Team 2: 4-3-3" />
-
-                    <it.vantaggi.scoreboardessential.views.FormationView
-                        android:id="@+id/team2_formation_view"
-                        android:layout_width="match_parent"
-                        android:layout_height="200dp" />
-                </LinearLayout>
-            </LinearLayout>
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
     <!-- I comandi di questa partita, uno per riga. Azzera tempo c'e' solo col cronometro (applyCapabilities). -->
     <TextView
         android:id="@+id/match_actions"
@@ -507,6 +522,7 @@
         android:text="@string/label_sheet_this_match" />
 
     <com.google.android.material.card.MaterialCardView
+        android:id="@+id/match_actions_card"
         style="@style/Widget.App.Group"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -762,7 +778,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/reset_scores_button"
-        style="@style/Widget.App.Button.Primary"
+        style="@style/Widget.App.Button.Primary.Grande"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="@dimen/space_16"

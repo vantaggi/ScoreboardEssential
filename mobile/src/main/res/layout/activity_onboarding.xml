@@ -30,23 +30,24 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/nextButton"
-            style="@style/Widget.App.Button.Primary"
+            style="@style/Widget.App.Button.Primary.Grande"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="@dimen/space_16"
             android:layout_marginBottom="@dimen/space_16"
             android:text="@string/onboarding_next"
+            android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/finishButton"
-            style="@style/Widget.App.Button.Primary"
+            style="@style/Widget.App.Button.Primary.Grande"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="@dimen/space_16"
             android:layout_marginBottom="@dimen/space_16"
-            android:text="@string/onboarding_finish"
+            android:text="@string/onboarding_prepare"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />

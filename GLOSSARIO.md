@@ -32,6 +32,8 @@ Regole:
 | Il game vinto da chi rispondeva | Break ("B" nei cartellini della Cronaca) | Break | |
 | L'app che collega i giocatori alla dashboard | Padel Elite | Padel Elite | |
 | L'orologio che parla col telefono, o no | Collegato, Scollegato | Connected, Disconnected | "Wear OS", "Connesso" |
+| La partita prima del primo punto | Nuova partita; "Prepara la partita" come azione | New match; "Set up the match" | "Setup", "Configura" |
+| Che cosa si gioca sul 40-40 | Killer point, Vantaggi e le altre regole di `rules_*` | Killer point, Advantage | |
 | Lo studio che firma l'app (solo in fondo alle Impostazioni) | Mad Town Apps, "un'app di Cioti" | Mad Town Apps, "an app by Cioti" | "MadTown", iniziali minuscole |
 
 Una parola che non c'e' qui si aggiunge in questa tabella nella stessa PR che la porta a schermo.

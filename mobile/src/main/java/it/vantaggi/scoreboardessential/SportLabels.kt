@@ -1,6 +1,8 @@
 package it.vantaggi.scoreboardessential
 
 import android.content.Context
+import android.text.SpannableString
+import android.text.style.TextAppearanceSpan
 import it.vantaggi.scoreboardessential.core.ClockMode
 import it.vantaggi.scoreboardessential.core.DeuceRule
 import it.vantaggi.scoreboardessential.core.RacketRules
@@ -42,6 +44,23 @@ fun deuceLabel(
             DeuceRule.ADVANTAGE -> R.string.deuce_option_advantage
         },
     )
+
+/** Il nome della regola e, sotto e piu' piccolo, cosa succede: chi non conosce il killer point sceglie lo stesso. */
+fun deuceSpiegata(
+    context: Context,
+    regola: DeuceRule,
+): CharSequence {
+    val nome = deuceLabel(context, regola)
+    val spiegazione =
+        when (regola) {
+            DeuceRule.GOLDEN_POINT -> R.string.deuce_about_golden_point
+            DeuceRule.KILLER_POINT -> R.string.deuce_about_killer_point
+            DeuceRule.ADVANTAGE -> R.string.deuce_about_advantage
+        }
+    val testo = SpannableString(nome + "\n" + context.getString(spiegazione))
+    testo.setSpan(TextAppearanceSpan(context, R.style.TextAppearance_App_Caption), nome.length, testo.length, 0)
+    return testo
+}
 
 /**
  * La riga delle regole che il motore applica, per sapere PRIMA del primo 40-40 cosa succede: «Set

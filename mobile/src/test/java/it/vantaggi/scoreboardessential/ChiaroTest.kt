@@ -177,10 +177,12 @@ class ChiaroTest {
 
     // --- La scelta dell'aspetto ---
 
+    /** Rosso se senza una scelta l'app parte chiara su un telefono scuro, o scura su uno chiaro. */
     @Test
-    fun `di base l'app e' chiara, coi cartelli pieni`() {
-        assertEquals(ScelteAspetto.CHIARO, Aspetto.scelta(app))
-        assertTrue(Aspetto.chiaro(app))
+    fun `di base l'aspetto e' quello del telefono`() {
+        assertEquals(ScelteAspetto.COME_IL_TELEFONO, Aspetto.scelta(app))
+        assertTrue(Aspetto.chiaro(conNotte(false)))
+        assertFalse(Aspetto.chiaro(conNotte(true)))
     }
 
     @Test
@@ -215,7 +217,7 @@ class ChiaroTest {
             .edit()
             .putString("appearance", "sepia")
             .commit()
-        assertEquals(ScelteAspetto.CHIARO, Aspetto.scelta(app))
+        assertEquals(ScelteAspetto.COME_IL_TELEFONO, Aspetto.scelta(app))
     }
 
     /** Un contesto con la modalita' notte del sistema [notte] o giorno, come la vedrebbe un'activity. */

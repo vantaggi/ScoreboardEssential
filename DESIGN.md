@@ -3153,7 +3153,7 @@ Scelta di Cioti fra tre bozze passate per difesa, attacco e verdetto: il tabello
 
 - **Accento = inchiostro.** Niente lime e niente ciano: l'unico colore dell'app e' quello delle squadre. Predefiniti: lato 1 arancio `#FF8A1F`, lato 2 celeste `#86CDF2`; la tavolozza ha otto colori, ciascuno col suo nome. Si cambiano nel dialogo della squadra.
 - **I tre temi.** Chiaro: foglio pieno del colore di squadra. Scuro: foglio quasi nero, cifra bianca, colore in una riga. Alto contrasto: foglio nero con contorno bianco. Lo schermo di gioco ha il fondo nero in tutti e tre.
-- **Primo avvio in chiaro** ("Cartelli pieni", scelta di Cioti). Se al sole non si legge bene si parte dallo scuro: la prova all'aperto non e' ancora fatta.
+- **Al primo avvio l'aspetto e' quello del telefono**, chiaro o scuro (scelta di Cioti, 30 dicembre; prima si partiva sempre dal chiaro). Chi ha scelto un tema a mano lo tiene.
 - **Inchiostro.** `TeamInk.onDigits` (soglia piu' alta) solo per le cifre giganti; ogni altro testo sul colore usa `TeamInk.on`.
 - **Anton** (SIL OFL) per cifre, titoli e cartellini; Inter per tutto il resto. `anton_cifre` e' lo stesso disegno con le sole cifre. In Anton solo l'1 e' piu' stretto: dove i numeri devono stare in fila ci pensa la larghezza del cartellino, o si resta in Inter con `tnum`.
 - **`duration_flip`**: 400ms sul telefono, 270 sull'orologio, scelti da Cioti sul prototipo. Vale solo per il foglio che gira.
@@ -3171,8 +3171,8 @@ Reduced-motion fallback: la faccia cambia subito
 Il verso lo decide l'azione, non il numero (`VersoDelFoglio` in `:core`): da 40 a 0 a fine game si gira avanti. Due limiti, dove l'azione non arriva e decide il confronto fra i due tabelloni: un annulla fatto al polso su un vantaggio perso gira avanti, e la partita nuova dopo un punto solo gira all'indietro (il numero e' giusto; per il primo servirebbe un campo in piu' nel protocollo). Rientrando nell'app o con una coda di punti dall'orologio, il numero e' gia' giusto o fa un giro solo. Nessun altro cartello si muove: quelli del contorno sono appesi.
 
 **Conflitti dichiarati.**
-- `duration_flip` supera `duration_standard` (240ms) e, al polso, il tetto di 160ms: scelta di Cioti, solo per il foglio.
-- NumberRoll chiede "mai due cifre visibili insieme" (bozza A del 31 ottobre): nel giro si vedono insieme per qualche decimo, mai sovrapposte, perche' il foglio e' opaco.
+- `duration_flip` supera `duration_standard` (240ms) e, al polso, il tetto di 160ms: scelta di Cioti, solo per il foglio. **Chiuso il 30 dicembre 2026:** `duration-flip` ora e' nel sistema.
+- NumberRoll chiede "mai due cifre visibili insieme" (bozza A del 31 ottobre): nel giro si vedono insieme per qualche decimo, mai sovrapposte, perche' il foglio e' opaco. **Chiuso il 30 dicembre 2026:** la UI Constitution ora ha NumberFlip, il foglio che gira.
 - Un secondo carattere (Anton) oltre a Inter: e' l'identita' scelta.
 - Il colore pieno occupa meta' schermo nel tema chiaro: qui il colore e' il dato, non decorazione.
 - Un valore non ancora disponibile usa `ic_warning`, che nella tabella delle icone vale per gli avvisi.
@@ -3220,7 +3220,7 @@ Mai in ambient, mai nei 500ms dopo il risveglio, mai cambiando sport; `onStop` l
 
 **Conflitti dichiarati.**
 - `duration_flip` 270ms supera il tetto di 160ms dell'orologio (08-wearable) ed e' diverso dal telefono (400): vale solo per la cifra.
-- NumberRoll chiede "mai due cifre visibili insieme": nel giro si vedono insieme per qualche decimo, mai sovrapposte, perche' il foglio e' opaco. `NumberRoll.kt` e' tolto.
+- NumberRoll chiede "mai due cifre visibili insieme": nel giro si vedono insieme per qualche decimo, mai sovrapposte, perche' il foglio e' opaco. **Chiuso il 30 dicembre 2026:** la UI Constitution ora ha NumberFlip, il foglio che gira. `NumberRoll.kt` e' tolto.
 - Sul quadrante Anton invece di Inter, come sui cartelli del telefono.
 
 **Diverso dalla bozza.** Menu con le icone e il testo a inizio riga, non centrato; ordine delle voci e "Salta" dove stavano; niente numeri accanto ai giocatori (il telefono non li manda); a partita finita niente bottone "Salva" sul quadrante (si salva dal menu).
@@ -3317,3 +3317,37 @@ Dubbio di Cioti: l'icona bianca non dice che l'orologio e' collegato, dice solo 
 - **Debito.** "Collegato" vuol dire che i due si parlano, non che l'ultimo punto e' arrivato. Il consumo del ricontrollo non e' misurato. Le immagini del negozio hanno ancora l'icona senza spunta: si rifanno con `scripts/scheda-play.sh`.
 - **Pattern vietati (10-review).** `scripts/misura-ui.py --blocca` a zero.
 - **Non visto a schermo.** Provato con Robolectric; da guardare sul telefono coi tre temi, e spegnendo il Bluetooth a tabellone aperto.
+
+### Preparare la partita (30 dicembre 2026)
+
+Segnalato dal proprietario: non si capisce che sport, nomi e killer point si mettono prima di giocare. I primi tester giocano a padel, ma l'app nasceva sul calcio, il benvenuto non ne parlava e un posto "libero" senza giocatori portava solo a un avviso.
+
+- **Scelte del proprietario (30 dicembre).** Il percorso delle bozze va bene; "Salta" ci deve essere sempre e porta dritto all'app; il foglio si apre da solo la prima volta.
+- **Com'e' adesso.** *Benvenuto:* la prima pagina chiede "A cosa giochi?", un tocco sceglie e va avanti, nessuno sport e' gia' scelto; la pagina del portiere c'e' solo nel calcio. L'ultimo bottone e' "Prepara la partita" e apre il foglio una volta. *Foglio:* fino al primo punto (o al cronometro partito) si intitola "Nuova partita" e ha rose, Regole (sport; 40-40 e chi serve per primo, o cambio portiere) e "Vai al tabellone"; registro, Condividi e Fine partita tornano dal primo punto. *Chi gioca?:* una pagina con un campo per posto, da scrivere di fila o toccando chi c'e' gia'. *Striscia:* a 0-0 senza nomi invita a preparare; si segna lo stesso.
+- **Difensore.** Il foglio c'e' gia' e mostra le regole proprio finche' si possono cambiare. La pagina sola toglie i dialoghi uno sull'altro: quattro nomi si scrivono con "Avanti" della tastiera.
+- **Attaccante.** La bozza approvata faceva scrivere i nomi in un dialogo con quattro "Avanti": e' un percorso a passi in un dialogo, che il sistema vieta. "Inizia" non avviava niente. Aprire il foglio a chi ha toccato "Salta" contraddice "Salta".
+- **Verdetto.** Pagina "Chi gioca?" al posto del dialogo; "Vai al tabellone" al posto di "Inizia"; con "Salta" il foglio non si apre e resta l'invito nella striscia.
+- **Novita' della UI Constitution, una per una.** *Gia' nostre, conflitti chiusi:* NumberFlip e `duration-flip`. *Prese:* `control-prominent` (56dp) per il primario delle schermate toccate, bottoni che dicono l'azione, comandi solo quando servono, le tre righe nuove dell'identita' in `AGENTS.md`. *Rimandate:* angoli che cambiano alla pressione (si vede poco sui nostri fogli); vibrazione solo su punto e fine partita, con un interruttore (oggi l'app vibra anche sull'annulla: PR a parte, si giudica solo su un telefono vero). *Non servono qui:* MomentPanel e controllo al sole.
+- **Piano.** *Gerarchia:* un primario per schermata. *Riusati:* i cartellini della scelta dello sport, `BarraDiSquadra`, `Widget.App.TextInputLayout`, `Widget.App.Group`. *Nuovi:* `ChiGiocaActivity`, `item_regola`, `Widget.App.Button.Primary.Grande`, token `control_prominent`. *Movimento:* la pagina dei nomi e' un compito e sale dal basso come gli altri; nessuna animazione nuova.
+- **Stati.** Campi vuoti (posto libero), nome ripetuto o troppo lungo con l'errore sotto il campo, uscita con nomi non salvati (chiede), rotazione, partita iniziata (chi gioca resta, si aggiunge soltanto), Serata con gruppo Padel Elite (resta la scelta dal gruppo).
+- **Corretti guardando le schermate.** Il testo di un interruttore con la sua scritta non si leggeva nel tema chiaro (`Widget.App.Switch`); a 320dp col testo doppio "Nuova partita" spingeva fuori "Chiudi": il titolo va a capo, e l'icona dell'orologio c'e' solo intera; il titolo di "Chi gioca?" si tagliava al 200%.
+- **Corretti dopo la prova sugli emulatori (30 dicembre, telefono Pixel 9a emulato).** Tornando da "Chi gioca?" il fondo del foglio restava vuoto per circa mezzo secondo: la tastiera ora scende con la pagina e la partita non si accorcia (`adjustNothing`, qui non si scrive). Al primo avvio lampeggiava lo 0-0: il tabellone resta nascosto finche' il benvenuto non torna. Ogni regola del 40-40 ha sotto una riga che dice cosa succede, nel foglio e nelle Impostazioni.
+- **Seconda prova sull'emulatore (30 dicembre).** "Sul 40-40" si apriva gia' scorso: l'elenco misura le voci prima di appenderle, senza contare il pallino, e una voce al limite della riga prendeva una riga in meno. Corretto in `scegliDaElenco`, quindi per tutti gli elenchi con la spunta.
+- **Difetto corretto.** La scelta dello sport diceva "punto secco" per il padel di chi non aveva mai scelto, ma si gioca il killer point.
+- **Conflitti dichiarati.** A 360dp o meno col testo doppio la testata di "Nuova partita" puo' non mostrare lo stato dell'orologio: resta in cima al tabellone. Nuovi: nessun altro.
+- **Debiti.** Finche' l'elenco dei suggerimenti e' aperto sotto l'ultimo campo copre "Salva i nomi": si chiude toccando fuori, e "Fatto" della tastiera salva lo stesso. I nomi messi dopo il primo punto non danno l'ordine di chi serve. Con "Salta" e nessuna scelta lo sport resta calcio. Le altre barre a misura fissa hanno lo stesso taglio del titolo al 200%.
+- **Controllo e pattern vietati (10-review).** `scripts/misura-ui.py` a zero; nessun secondo primario, nessuna procedura a passi in un dialogo, nessun colore nuovo.
+- **Visto.** Immagini Robolectric: chiaro e alto contrasto a 411dp, scuro a 360dp (inglese, e italiano al 200%). Sull'emulatore, prima di queste correzioni: dal primo avvio al primo punto di padel in 12 tocchi, tastiera compresa. **Non visto:** telefono vero, TalkBack, le correzioni sull'emulatore.
+
+### Formazioni dentro le squadre (30 dicembre 2026)
+
+La sezione Formazioni era "orribile" (parole del proprietario): due campi stretti, da guardare soltanto, coi nomi che stavano gia' nelle squadre; chi non ha un ruolo finiva a centrocampo e sopra c'era "nessun modulo".
+
+- **Proposte e avvocati.** *A, toglierla.* Attacco: chi ha compilato i ruoli non li vede piu' in partita. *B, sigla e modulo dentro le squadre.* Attacco: col ruolo mancante il modulo e' inventato. *C, un campo unico e largo.* Attacco: quasi 500dp per ripetere i nomi, e coi nomi nuovi e' vuoto o falso.
+- **Scelta del proprietario: B, ma "facciamo a giro in porta [...] forse devono essere attivabili".** Verdetto: nessun interruttore nuovo, comanda "Cambio portiere a tempo". Acceso (il predefinito) vuol dire che si gira in porta: solo i nomi, nell'ordine in cui sono entrati. Spento, il portiere e' fisso: "Anna · POR", dalla porta all'attacco, e il modulo sotto il nome della squadra solo se c'e' il portiere e tutti hanno un ruolo.
+- **Diverso dalla bozza.** La sigla sta dopo il nome e il modulo sotto il titolo: in colonna prima del nome spezzavano "Massimiliano" a 360 e a 411dp.
+- **Tolti.** `FormationView`, il suo segnaposto, il disegno del campo e i loro stili e testi. Il PDF tiene l'elenco dei giocatori come prima.
+- **Accessibilita'.** TalkBack legge il ruolo intero ("Anna · Portiere"). Token, componenti e movimenti nuovi: nessuno.
+- **Corretto dopo la prova sull'emulatore.** Nome e ruoli cambiati in Giocatori arrivano subito a chi e' gia' in squadra: prima solo dopo il riavvio.
+- **Limite.** Si vede solo il primo ruolo; chi gira in porta e vuole vedere gli altri ruoli li trova nella pagina Giocatori.
+- **Visto.** Immagini Robolectric nei tre temi, a 411 e 360dp, italiano al 200% e inglese. **Non visto:** telefono vero, TalkBack.

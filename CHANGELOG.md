@@ -9,7 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.3] - 2026-12-30
 
+### Aggiunto
+- Al primo avvio l'app chiede a cosa giochi, e il benvenuto segue lo sport scelto. "Salta" c'e' sempre.
+- Prima del primo punto il foglio Partita diventa "Nuova partita": squadre, sport, regola del 40-40 e chi serve per
+  primo stanno insieme. I nomi si scrivono uno dietro l'altro in una pagina sola.
+- Punto secco, killer point e vantaggi hanno sotto una riga che dice cosa succede sul 40-40.
+
+### Cambiato
+- Senza una scelta nelle Impostazioni l'aspetto segue il telefono, chiaro o scuro; prima partiva sempre chiaro.
+- Calcio: la sezione Formazioni non c'e' piu'. Col cambio portiere spento il ruolo sta accanto al nome, dentro le
+  squadre, col modulo sotto il titolo; se si gira in porta restano solo i nomi.
+
 ### Corretto
+- Nome e ruolo cambiati in Giocatori si vedono subito in chi e' gia' in squadra, senza riavviare l'app.
+- La scelta dello sport diceva "punto secco" per il padel anche quando si giocava il killer point.
 - Le squadre fatte prima del primo punto, o rimaste fra una partita e l'altra, non si perdono piu' se il telefono
   chiude l'app: tornano per 12 ore.
 - Nel foglio Partita un registro lungo non spinge piu' in fondo Condividi, Impostazioni e Fine partita: si vedono le

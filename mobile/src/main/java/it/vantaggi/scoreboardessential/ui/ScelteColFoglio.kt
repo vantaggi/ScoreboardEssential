@@ -37,18 +37,43 @@ fun View.comeOpzione(scelta: Boolean) {
 }
 
 /** Il punteggio che fa riconoscere uno sport a colpo d'occhio. */
-private fun punteggioDi(sportId: String): Pair<String, String> =
+internal fun punteggioDi(sportId: String): Pair<String, String> =
     when (sportId) {
         SportRegistry.PADEL -> "40" to "15"
         SportRegistry.TENNIS -> "AV" to "40"
         else -> "3" to "2"
     }
 
-/** La scelta dello sport: una riga per sport, col suo punteggio sui fogli. Toccarne una la sceglie e chiude. */
+/**
+ * Una riga per sport, col suo punteggio sui fogli e le regole che si giocherebbero: [regolaDi] e' il 40-40 scelto per
+ * quello sport, null se non e' mai stato scelto, e allora vale [SportRegistry.defaultDeuce].
+ */
+fun LinearLayout.elencaGliSport(
+    sportIds: List<String>,
+    corrente: String?,
+    regolaDi: (String) -> DeuceRule?,
+    allaScelta: (String) -> Unit,
+) {
+    sportIds.forEach { id ->
+        val riga = LayoutInflater.from(context).inflate(R.layout.item_scelta_sport, this, false)
+        riga.tag = id
+        riga.findViewById<FogliInMostra>(R.id.scelta_disegno).mostra(punteggioDi(id))
+        val inUso = id == corrente
+        riga.findViewById<TextView>(R.id.scelta_nome).text = sportLabel(context, id)
+        val regole = sportRulesLine(context, id, regolaDi(id) ?: SportRegistry.defaultDeuce(id))
+        riga.findViewById<TextView>(R.id.scelta_descrizione).text =
+            if (inUso) "${context.getString(R.string.choice_in_use)} · $regole" else regole
+        riga.comeOpzione(inUso)
+        riga.setOnClickListener { allaScelta(id) }
+        addView(riga)
+    }
+}
+
+/** La scelta dello sport in un dialogo. Toccarne uno lo sceglie e chiude. */
 fun Context.scegliLoSport(
     sportIds: List<String>,
     corrente: String?,
-    regolaDel40: DeuceRule?,
+    regolaDi: (String) -> DeuceRule?,
     allaScelta: (String) -> Unit,
 ) {
     val elenco = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -60,20 +85,9 @@ fun Context.scegliLoSport(
             .setView(ScrollView(this).apply { addView(elenco) })
             .setNegativeButton(R.string.cancel, null)
             .create()
-    sportIds.forEach { id ->
-        val riga = LayoutInflater.from(this).inflate(R.layout.item_scelta_sport, elenco, false)
-        riga.findViewById<FogliInMostra>(R.id.scelta_disegno).mostra(punteggioDi(id))
-        val inUso = id == corrente
-        riga.findViewById<TextView>(R.id.scelta_nome).text = sportLabel(this, id)
-        val regole = sportRulesLine(this, id, regolaDel40.takeIf { inUso })
-        riga.findViewById<TextView>(R.id.scelta_descrizione).text =
-            if (inUso) "${getString(R.string.choice_in_use)} · $regole" else regole
-        riga.comeOpzione(inUso)
-        riga.setOnClickListener {
-            dialogo.dismiss()
-            allaScelta(id)
-        }
-        elenco.addView(riga)
+    elenco.elencaGliSport(sportIds, corrente, regolaDi) { id ->
+        dialogo.dismiss()
+        allaScelta(id)
     }
     dialogo.show()
 }

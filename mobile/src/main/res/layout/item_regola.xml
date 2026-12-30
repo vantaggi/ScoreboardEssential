@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Una regola della partita che comincia: il nome e il valore, si tocca intera. Col testo grande il valore va sotto. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.App.Pressable"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="@drawable/bg_focus_ring"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/control_prominent"
+    android:orientation="horizontal"
+    android:paddingHorizontal="@dimen/space_16"
+    android:paddingVertical="@dimen/space_8">
+
+    <LinearLayout
+        android:id="@+id/regola_testi"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/regola_nome"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAppearance="@style/TextAppearance.App.RowTitle"
+            tools:text="Sport" />
+
+        <TextView
+            android:id="@+id/regola_valore"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.App.Caption"
+            tools:text="Padel" />
+    </LinearLayout>
+
+    <ImageView
+        android:layout_width="@dimen/icon_standard"
+        android:layout_height="@dimen/icon_standard"
+        android:layout_marginStart="@dimen/space_8"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_chevron_right"
+        app:tint="@color/text_secondary" />
+</LinearLayout>
