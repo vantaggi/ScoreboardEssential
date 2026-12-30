@@ -3153,7 +3153,7 @@ Scelta di Cioti fra tre bozze passate per difesa, attacco e verdetto: il tabello
 
 - **Accento = inchiostro.** Niente lime e niente ciano: l'unico colore dell'app e' quello delle squadre. Predefiniti: lato 1 arancio `#FF8A1F`, lato 2 celeste `#86CDF2`; la tavolozza ha otto colori, ciascuno col suo nome. Si cambiano nel dialogo della squadra.
 - **I tre temi.** Chiaro: foglio pieno del colore di squadra. Scuro: foglio quasi nero, cifra bianca, colore in una riga. Alto contrasto: foglio nero con contorno bianco. Lo schermo di gioco ha il fondo nero in tutti e tre.
-- **Primo avvio in chiaro** ("Cartelli pieni", scelta di Cioti). Se al sole non si legge bene si parte dallo scuro: la prova all'aperto non e' ancora fatta.
+- **Al primo avvio l'aspetto e' quello del telefono**, chiaro o scuro (scelta di Cioti, 30 dicembre; prima si partiva sempre dal chiaro). Chi ha scelto un tema a mano lo tiene.
 - **Inchiostro.** `TeamInk.onDigits` (soglia piu' alta) solo per le cifre giganti; ogni altro testo sul colore usa `TeamInk.on`.
 - **Anton** (SIL OFL) per cifre, titoli e cartellini; Inter per tutto il resto. `anton_cifre` e' lo stesso disegno con le sole cifre. In Anton solo l'1 e' piu' stretto: dove i numeri devono stare in fila ci pensa la larghezza del cartellino, o si resta in Inter con `tnum`.
 - **`duration_flip`**: 400ms sul telefono, 270 sull'orologio, scelti da Cioti sul prototipo. Vale solo per il foglio che gira.
@@ -3331,11 +3331,12 @@ Segnalato dal proprietario: non si capisce che sport, nomi e killer point si met
 - **Piano.** *Gerarchia:* un primario per schermata. *Riusati:* i cartellini della scelta dello sport, `BarraDiSquadra`, `Widget.App.TextInputLayout`, `Widget.App.Group`. *Nuovi:* `ChiGiocaActivity`, `item_regola`, `Widget.App.Button.Primary.Grande`, token `control_prominent`. *Movimento:* la pagina dei nomi e' un compito e sale dal basso come gli altri; nessuna animazione nuova.
 - **Stati.** Campi vuoti (posto libero), nome ripetuto o troppo lungo con l'errore sotto il campo, uscita con nomi non salvati (chiede), rotazione, partita iniziata (chi gioca resta, si aggiunge soltanto), Serata con gruppo Padel Elite (resta la scelta dal gruppo).
 - **Corretti guardando le schermate.** Il testo di un interruttore con la sua scritta non si leggeva nel tema chiaro (`Widget.App.Switch`); a 320dp col testo doppio "Nuova partita" spingeva fuori "Chiudi": il titolo va a capo, e l'icona dell'orologio c'e' solo intera; il titolo di "Chi gioca?" si tagliava al 200%.
+- **Corretti dopo la prova sugli emulatori (30 dicembre, telefono Pixel 9a emulato).** Tornando da "Chi gioca?" il fondo del foglio restava vuoto per circa mezzo secondo: la tastiera ora scende con la pagina e la partita non si accorcia (`adjustNothing`, qui non si scrive). Al primo avvio lampeggiava lo 0-0: il tabellone resta nascosto finche' il benvenuto non torna. Ogni regola del 40-40 ha sotto una riga che dice cosa succede, nel foglio e nelle Impostazioni.
 - **Difetto corretto.** La scelta dello sport diceva "punto secco" per il padel di chi non aveva mai scelto, ma si gioca il killer point.
 - **Conflitti dichiarati.** A 360dp o meno col testo doppio la testata di "Nuova partita" puo' non mostrare lo stato dell'orologio: resta in cima al tabellone. Nuovi: nessun altro.
-- **Debiti.** I nomi messi dopo il primo punto non danno l'ordine di chi serve. Con "Salta" e nessuna scelta lo sport resta calcio. Le altre barre a misura fissa hanno lo stesso taglio del titolo al 200%.
+- **Debiti.** Finche' l'elenco dei suggerimenti e' aperto sotto l'ultimo campo copre "Salva i nomi": si chiude toccando fuori, e "Fatto" della tastiera salva lo stesso. I nomi messi dopo il primo punto non danno l'ordine di chi serve. Con "Salta" e nessuna scelta lo sport resta calcio. Le altre barre a misura fissa hanno lo stesso taglio del titolo al 200%.
 - **Controllo e pattern vietati (10-review).** `scripts/misura-ui.py` a zero; nessun secondo primario, nessuna procedura a passi in un dialogo, nessun colore nuovo.
-- **Visto.** Immagini Robolectric: chiaro e alto contrasto a 411dp, scuro a 360dp (inglese, e italiano al 200%). **Non visto:** telefono vero o emulatore, tastiera sopra i campi e sopra l'elenco dei nomi, TalkBack, i movimenti.
+- **Visto.** Immagini Robolectric: chiaro e alto contrasto a 411dp, scuro a 360dp (inglese, e italiano al 200%). Sull'emulatore, prima di queste correzioni: dal primo avvio al primo punto di padel in 12 tocchi, tastiera compresa. **Non visto:** telefono vero, TalkBack, le correzioni sull'emulatore.
 
 ### Formazioni dentro le squadre (30 dicembre 2026)
 

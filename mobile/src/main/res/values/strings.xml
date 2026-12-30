@@ -252,6 +252,9 @@
     <string name="deuce_option_golden_point">Golden point</string>
     <string name="deuce_option_killer_point">Killer point</string>
     <string name="deuce_option_advantage">Advantage</string>
+    <string name="deuce_about_golden_point">The first point wins the game</string>
+    <string name="deuce_about_killer_point">One advantage only: back to deuce, the next point wins</string>
+    <string name="deuce_about_advantage">Two points in a row, with no limit</string>
     <string name="deuce_change_blocked">Finish the current match to change the 40–40 rule</string>
     <!-- Riga delle regole sotto il selettore dello sport: si compone dalla configurazione del motore -->
     <string name="rules_single_set">Single set</string>

@@ -1109,9 +1109,10 @@ class MainViewModel(
         viewModelScope.launch { applicaIntentiInAttesa() }
     }
 
+    fun benvenutoFatto(): Boolean = sharedPreferences.getBoolean("onboarding_completed", false)
+
     private fun checkIfOnboardingIsNeeded() {
-        val onboardingCompleted = sharedPreferences.getBoolean("onboarding_completed", false)
-        if (!onboardingCompleted) {
+        if (!benvenutoFatto()) {
             showOnboarding.postValue(Unit)
         }
     }

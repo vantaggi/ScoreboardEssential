@@ -85,6 +85,6 @@ class ImpostazioniDelContornoTest {
                 assertTrue(nodo.isCheckable)
                 nodo.isChecked
             }
-        assertEquals(listOf(true, false, false), inUso)
+        assertEquals(listOf(false, false, true), inUso)
     }
 }

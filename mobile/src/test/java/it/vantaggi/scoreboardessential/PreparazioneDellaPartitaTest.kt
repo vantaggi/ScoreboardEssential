@@ -8,6 +8,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.TextView
 import androidx.room.Room
@@ -168,9 +169,11 @@ class PreparazioneDellaPartitaTest {
         val foglio = BottomSheetBehavior.from(activity.findViewById<View>(R.id.match_sheet))
         val aperta = shadowOf(activity).nextStartedActivityForResult
         assertEquals(OnboardingActivity::class.java.name, aperta.intent.component?.className)
+        assertFalse("lo 0-0 si vede prima del benvenuto", activity.vede(android.R.id.content))
 
         shadowOf(activity).receiveResult(aperta.intent, Activity.RESULT_OK, null)
         lasciaGirare()
+        assertTrue("dopo il benvenuto il tabellone resta nascosto", activity.vede(android.R.id.content))
         assertEquals(BottomSheetBehavior.STATE_EXPANDED, foglio.state)
         assertEquals("Salta", activity.testo(R.id.match_sheet_close_button))
 
@@ -182,7 +185,34 @@ class PreparazioneDellaPartitaTest {
         assertEquals("Chiudi", activity.testo(R.id.match_sheet_close_button))
     }
 
+    /** Rosso se chi esce dal benvenuto con Salta o con indietro resta davanti a uno schermo vuoto. */
+    @Test
+    fun `senza preparare il tabellone si vede lo stesso`() {
+        preferenze("app_prefs").edit().putBoolean("onboarding_completed", false).commit()
+        val activity = partita(SportRegistry.PADEL)
+        val aperta = shadowOf(activity).nextStartedActivityForResult
+        shadowOf(activity).receiveResult(aperta.intent, Activity.RESULT_CANCELED, null)
+        lasciaGirare()
+        assertTrue(activity.vede(android.R.id.content))
+    }
+
     // --- Il foglio ---
+
+    /** Rosso se le tre regole del 40-40 tornano nomi soli, o se due dicono la stessa cosa. */
+    @Test
+    fun `ogni regola del 40-40 dice sotto cosa succede`() {
+        val activity = partita(SportRegistry.PADEL)
+        val righe = DeuceRule.entries.map { deuceSpiegata(activity, it).lines() }
+        assertEquals(DeuceRule.entries.map { deuceLabel(activity, it) }, righe.map { it.first() })
+        assertEquals(
+            3,
+            righe
+                .map { it[1] }
+                .filter { it.isNotBlank() }
+                .toSet()
+                .size,
+        )
+    }
 
     /** Rosso se prima del primo punto restano Fine partita e il registro, o se dal primo punto non torna tutto com'era. */
     @Test
@@ -275,19 +305,22 @@ class PreparazioneDellaPartitaTest {
 
     // --- Chi gioca ---
 
-    /** Rosso se Avanti non passa al posto dopo, se l'ultimo non salva o se qualcuno finisce nel posto sbagliato. */
+    /** Rosso se Avanti non passa al posto dopo, se l'ultimo non salva, se la tastiera resta su o se qualcuno finisce nel posto sbagliato. */
     @Test
     fun `quattro nomi di fila con la tastiera diventano le due coppie`() {
         partita(SportRegistry.PADEL)
         val pagina = chiGioca().get()
         val campi = campi(pagina)
         assertEquals(4, campi.size)
+        val tastiera = pagina.getSystemService(InputMethodManager::class.java)
         listOf("Anna", "Bruno", "Carla", "Dario").forEachIndexed { indice, nome ->
             assertTrue("il fuoco non e' sul posto ${indice + 1}", campi[indice].hasFocus())
+            tastiera.showSoftInput(campi[indice], 0)
             campi[indice].setText(nome)
             campi[indice].onEditorAction(if (indice == 3) EditorInfo.IME_ACTION_DONE else EditorInfo.IME_ACTION_NEXT)
         }
         attendi("la pagina non si chiude") { pagina.isFinishing }
+        assertFalse("la tastiera resta su dopo la pagina", shadowOf(tastiera).isSoftInputVisible)
         assertEquals(listOf("Anna", "Bruno"), nomi(1))
         assertEquals(listOf("Carla", "Dario"), nomi(2))
         assertEquals("i nomi nuovi restano fra i giocatori", 4, runBlocking { db.playerDao().getAllPlayers().first() }.size)

@@ -10,7 +10,7 @@ import it.vantaggi.scoreboardessential.R
  */
 fun Context.scegliDaElenco(
     titolo: String,
-    voci: List<String>,
+    voci: List<CharSequence>,
     corrente: Int,
     allaScelta: (Int) -> Unit,
 ) {

@@ -229,6 +229,13 @@ class ChiGiocaActivity : AppCompatActivity() {
         }
     }
 
+    /** La tastiera scende con la pagina, non dopo: se no resta un attimo sopra il foglio a cui si torna. */
+    override fun finish() {
+        // Dalla finestra e non dal campo: salvando, il fuoco puo' non esserci gia' piu'.
+        getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(window.decorView.windowToken, 0)
+        super.finish()
+    }
+
     private fun chiediDiUscire() {
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.names_leave_title)

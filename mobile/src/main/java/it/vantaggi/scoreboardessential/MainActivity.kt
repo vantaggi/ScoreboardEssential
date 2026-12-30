@@ -253,10 +253,13 @@ class MainActivity :
     // Il benvenuto torna con OK quando si tocca "Prepara la partita": il foglio si apre da solo, una volta. Con Salta no.
     private val benvenutoLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { risultato ->
+            contenuto.visibility = View.VISIBLE
             if (risultato.resultCode != RESULT_OK) return@registerForActivityResult
             foglioApertoDaSolo = true
             apriIlFoglioDallAlto()
         }
+
+    private val contenuto: View get() = findViewById(android.R.id.content)
 
     // Il foglio l'ha aperto il benvenuto: finche' resta aperto il suo comando in alto dice "Salta" e non "Chiudi".
     private var foglioApertoDaSolo = false
@@ -344,6 +347,9 @@ class MainActivity :
                 @Suppress("DEPRECATION")
                 getSystemService(VIBRATOR_SERVICE) as Vibrator
             }
+
+        // Al primo avvio arriva il benvenuto: fino al suo ritorno il tabellone non si vede, se no lampeggia uno 0-0.
+        if (!viewModel.benvenutoFatto()) contenuto.visibility = View.INVISIBLE
 
         initializeViews()
         setupRecyclerViews()
@@ -1105,7 +1111,7 @@ class MainActivity :
         quaranta.setOnClickListener {
             val regole = DeuceRule.entries
             val corrente = regole.indexOf(viewModel.regolaDel40())
-            scegliDaElenco(getString(R.string.settings_deuce_title), regole.map { deuceLabel(this, it) }, corrente) {
+            scegliDaElenco(getString(R.string.settings_deuce_title), regole.map { deuceSpiegata(this, it) }, corrente) {
                 viewModel.scegliLaRegolaDel40(regole[it])
             }
         }

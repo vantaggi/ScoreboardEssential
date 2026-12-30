@@ -29,7 +29,7 @@ ScoreboardEssential tiene il punteggio delle partite fra amici: calcio, padel e 
 CALCIO
 • Gol con il marcatore e cronometro della partita.
 • Timer del portiere: avvisa quando è ora di cambiare chi sta in porta.
-• Rose, formazioni e ruoli dei giocatori.
+• Rose e ruoli dei giocatori.
 
 PADEL
 • Punti e game contati da soli, tie-break compreso.
@@ -71,7 +71,7 @@ ScoreboardEssential keeps the score of matches with friends: football, padel and
 FOOTBALL
 • Goals with the scorer and a match timer.
 • Goalkeeper timer: it alerts you when it is time to swap who is in goal.
-• Rosters, lineups and player roles.
+• Rosters and player roles.
 
 PADEL
 • Points and games counted for you, tie-break included.

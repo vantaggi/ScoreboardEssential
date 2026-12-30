@@ -37,7 +37,7 @@ Distinctive visual behavior: segnapunti da palestra, due fogli appesi agli anell
 Identity face: Anton per cifre, titoli e cartellini
 Identity field: il foglio appeso agli anelli, pieno del colore di squadra sul chiaro
 Signature gesture: il foglio che si gira a ogni punto (NumberFlip, duration_flip)
-Tones and accent: chiaro (predefinito) background-canvas #F7F6F4, background-surface #EAE6E2, accent-default #14110F; scuro #0F0D0C, #1F1B19, #FFFFFF; gioco e quadrante sempre su background-watch #000000; squadre predefinite arancio #FF8A1F e celeste #86CDF2
+Tones and accent: al primo avvio il tema del telefono; chiaro background-canvas #F7F6F4, background-surface #EAE6E2, accent-default #14110F; scuro #0F0D0C, #1F1B19, #FFFFFF; gioco e quadrante sempre su background-watch #000000; squadre predefinite arancio #FF8A1F e celeste #86CDF2
 ```
 
 Finisci con il rapporto e il controllo dei pattern vietati di 10-review.

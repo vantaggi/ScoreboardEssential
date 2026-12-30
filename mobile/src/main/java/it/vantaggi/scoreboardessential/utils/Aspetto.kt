@@ -49,8 +49,8 @@ enum class ScelteAspetto(
  * scuro e il chiaro e' un tema AGGIUNTO ([R.style.ThemeOverlay_App_Chiaro]) che cambia solo i colori: lo applica
  * [registra] a ogni activity prima che gonfi i layout, come l'alto contrasto e il movimento ridotto.
  *
- * Chi decide: la scelta dell'utente; di base e' [ScelteAspetto.CHIARO], quello dei cartelli pieni (scelta del
- * proprietario, 23-12-2026: l'app non e' ancora pubblicata, nessuno se la trova cambiata). "Come il telefono" segue la modalita' notte del sistema. L'alto contrasto e' solo scuro e
+ * Chi decide: la scelta dell'utente; di base e' [ScelteAspetto.COME_IL_TELEFONO], che segue la modalita' notte del
+ * sistema (scelta del proprietario, 30-12-2026; prima si partiva sempre dal chiaro). L'alto contrasto e' solo scuro e
  * vince: con lui acceso il chiaro non si applica (la riga delle impostazioni lo dice).
  *
  * Al cambio, di scelta o di notte/giorno del sistema, ogni activity aperta si ricrea al ritorno in primo piano.
@@ -62,9 +62,9 @@ object Aspetto {
     private fun preferenze(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(NOME_PREFERENZE, Context.MODE_PRIVATE)
 
-    /** La scelta salvata; senza scelta, chiaro. */
+    /** La scelta salvata; senza scelta, come il telefono. */
     fun scelta(context: Context): ScelteAspetto =
-        ScelteAspetto.entries.firstOrNull { it.chiave == preferenze(context).getString(CHIAVE, null) } ?: ScelteAspetto.CHIARO
+        ScelteAspetto.entries.firstOrNull { it.chiave == preferenze(context).getString(CHIAVE, null) } ?: ScelteAspetto.COME_IL_TELEFONO
 
     fun scegli(
         context: Context,
