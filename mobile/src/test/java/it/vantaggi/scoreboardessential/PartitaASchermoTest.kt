@@ -314,11 +314,11 @@ class PartitaASchermoTest {
     }
 
     /**
-     * Rosso se un foglio a cui manca poco per riempire lo schermo (meno della barra di stato) si ferma sopra il
-     * bordo basso: il behavior lo appoggia in cima e sotto si vedevano i «+» della partita.
+     * Rosso se il foglio aperto e' alto quanto il contenuto: con poco dentro si fermava sotto la cima e dietro restava
+     * in vista una striscia della partita, o sopra il bordo basso.
      */
     @Test
-    fun `il foglio Partita aperto arriva sempre al bordo basso`() {
+    fun `il foglio Partita aperto copre sempre tutto lo schermo`() {
         val (activity, _) = partitaDiCalcio()
         val radice = activity.findViewById<View>(R.id.main_root)
         val foglio = activity.findViewById<View>(R.id.match_sheet)
@@ -345,7 +345,7 @@ class PartitaASchermoTest {
             radice.layout(0, 0, radice.width, radice.height)
             assertEquals("la barra di stato", barra, foglio.paddingTop)
             assertEquals("il fondo, quando mancano $manca px", radice.height, foglio.bottom)
-            assertEquals("la cima, quando mancano $manca px", if (manca > barra) manca else 0, foglio.top)
+            assertEquals("la cima, quando mancano $manca px", 0, foglio.top)
         }
     }
 
@@ -585,13 +585,7 @@ class PartitaASchermoTest {
 
         portaIlFoglio(activity, BottomSheetBehavior.STATE_EXPANDED)
         val foglio = activity.findViewById<View>(R.id.match_sheet)
-        assertTrue("con le rose vuote il foglio e' corto e sopra resta il nero", foglio.top > 0)
-        assertFalse(iconeScure(activity))
-
-        // Le rose si riempiono a foglio aperto: cresce fino in cima senza che cambi stato.
-        activity.findViewById<View>(R.id.scoreboard_details).minimumHeight = activity.findViewById<View>(R.id.main_root).height
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
-        assertEquals(0, foglio.top)
+        assertEquals("anche con le rose vuote il foglio arriva in cima", 0, foglio.top)
         assertTrue(iconeScure(activity))
 
         portaIlFoglio(activity, BottomSheetBehavior.STATE_HIDDEN)

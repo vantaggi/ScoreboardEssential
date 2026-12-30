@@ -47,12 +47,12 @@
         schermo, quindi il suo fondo uscirebbe dallo schermo di quell'altezza.
         shouldRemoveExpandedCorners vale true di default: senza il false qui il taglio da 12dp
         spariva proprio a foglio aperto.
-        FoglioFinoInFondo e' una NestedScrollView che riempie lo schermo quando le manca meno della barra di stato.
+        Alto quanto lo schermo qualunque sia il contenuto: aperto copre tutta la partita (scelta del proprietario).
     -->
-    <it.vantaggi.scoreboardessential.ui.FoglioFinoInFondo
+    <androidx.core.widget.NestedScrollView
         android:id="@+id/match_sheet"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior"
         app:behavior_hideable="true"
         app:behavior_skipCollapsed="true"
@@ -69,6 +69,6 @@
             layout="@layout/content_scoreboard_details"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
-    </it.vantaggi.scoreboardessential.ui.FoglioFinoInFondo>
+    </androidx.core.widget.NestedScrollView>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

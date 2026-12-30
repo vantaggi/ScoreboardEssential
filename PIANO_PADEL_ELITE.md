@@ -470,4 +470,4 @@ solo gli admin del gruppo; la lettura pubblica (`?g=`) resta com'e' (non decisa)
 
 **29 dicembre 2026 - le squadre restano anche prima del primo punto (in PR).** Le rose si salvano a ogni cambio nelle preferenze (`salvaLeRose`) e tornano entro 12 ore se non c'e' una partita aperta (`ripristinaLeSquadre`); la durata l'ha scelta il proprietario. Quattro test, rossi senza la correzione. Da riprovare sull'emulatore.
 
-**30 dicembre 2026 - registro corto nel foglio Partita (in PR).** Le ultime 5 azioni e «Mostra tutto (N)» accanto al titolo; le righe informative uguali e di fila diventano una con il numero (`righeUnite`). Cinque test, rossi senza la correzione. Proposte e verdetto in `DESIGN.md`. Da provare sul telefono.
+**30 dicembre 2026 - registro corto nel foglio Partita (in PR).** Le ultime 5 azioni e «Mostra tutto (N)» accanto al titolo; le righe informative uguali e di fila diventano una con il numero (`righeUnite`). Il foglio aperto copre sempre tutto lo schermo (scelta del proprietario): via `FoglioFinoInFondo`. Cinque test, rossi senza la correzione. Proposte e verdetto in `DESIGN.md`. Da provare sul telefono.
