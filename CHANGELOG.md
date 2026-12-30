@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   squadre, col modulo sotto il titolo; se si gira in porta restano solo i nomi.
 
 ### Corretto
+- Nome e ruolo cambiati in Giocatori si vedono subito in chi e' gia' in squadra, senza riavviare l'app.
 - La scelta dello sport diceva "punto secco" per il padel anche quando si giocava il killer point.
 - Le squadre fatte prima del primo punto, o rimaste fra una partita e l'altra, non si perdono piu' se il telefono
   chiude l'app: tornano per 12 ore.

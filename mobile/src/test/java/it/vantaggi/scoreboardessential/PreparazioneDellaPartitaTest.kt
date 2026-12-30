@@ -11,6 +11,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.viewpager2.widget.ViewPager2
@@ -37,6 +38,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import java.time.Duration
 
 /** Dal primo avvio al primo punto: sport, nomi e regole, sempre saltabili. */
@@ -301,6 +303,23 @@ class PreparazioneDellaPartitaTest {
         activity.findViewById<View>(R.id.team2_slot1).performClick()
         val aperta: Intent = shadowOf(activity).nextStartedActivity
         assertEquals(ChiGiocaActivity::class.java.name, aperta.component?.className)
+    }
+
+    /**
+     * Rosso se una riga che va a capo si misura senza il pallino: l'elenco usciva piu' basso delle sue voci e si apriva
+     * gia' scorso, con "Punto secco" a meta' sotto il titolo.
+     */
+    @Test
+    @Config(qualifiers = "it-w411dp-h923dp-420dpi", fontScale = 1.1f)
+    fun `le regole del 40-40 si vedono intere senza scorrere`() {
+        val activity = partita(SportRegistry.PADEL)
+        activity.findViewById<View>(R.id.rule_deuce_row).performClick()
+        lasciaGirare()
+        val elenco = (ShadowDialog.getLatestDialog() as AlertDialog).listView
+        assertEquals(DeuceRule.entries.size, elenco.childCount)
+        assertEquals("si apre scorso", 0, elenco.getChildAt(0).top)
+        assertEquals("l'altezza non basta", elenco.height, elenco.getChildAt(elenco.childCount - 1).bottom)
+        assertEquals("la spunta", DeuceRule.entries.indexOf(viewModel.regolaDel40()), elenco.checkedItemPosition)
     }
 
     // --- Chi gioca ---

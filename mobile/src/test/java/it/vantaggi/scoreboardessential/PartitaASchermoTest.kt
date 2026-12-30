@@ -269,6 +269,27 @@ class PartitaASchermoTest {
         assertEquals("il modulo sarebbe inventato", View.GONE, modulo.visibility)
     }
 
+    /** Rosso se chi e' gia' in squadra resta col nome o col ruolo di quando e' entrato fino al riavvio, o cambia posto. */
+    @Test
+    fun `nome e ruolo cambiati in Giocatori arrivano a chi e' gia' in squadra`() {
+        val (_, viewModel) = partitaDiCalcio()
+        val attacco = Role(14, "Centravanti", "ATTACCO")
+        runBlocking { db.playerDao().insertRole(attacco) }
+        viewModel.allPlayers.value
+            .orEmpty()
+            .sortedBy { it.player.playerId }
+            .forEach { viewModel.addPlayerToTeam(it, 1) }
+        attendi("la rosa") { viewModel.team1Players.value?.size == 2 }
+
+        runBlocking { db.playerDao().updatePlayerWithRoles(Player(1, "Annalisa", 0, 0), listOf(attacco.roleId)) }
+        attendi("il nome nuovo") { viewModel.team1Players.value?.map { it.player.playerName } == listOf("Annalisa", "Bruno") }
+        attendi("il ruolo") {
+            viewModel.team1Players.value
+                ?.first()
+                ?.roles == listOf(attacco)
+        }
+    }
+
     /** Rosso se annullando un −1 il dialogo parla di un gol e di un punteggio che scende: invece risale. */
     @Test
     fun `il dialogo di Annulla dice se toglie un gol o una correzione`() {

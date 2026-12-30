@@ -1128,8 +1128,24 @@ class MainViewModel(
         viewModelScope.launch {
             playerDao.getAllPlayers().collect { players ->
                 _allPlayers.postValue(players)
+                rinfrescaLeSquadre(players)
                 sendPlayersUpdate(players)
             }
+        }
+    }
+
+    /** Nome o ruoli cambiati in Giocatori: chi e' in squadra teneva la copia di quando era entrato, fino al riavvio. */
+    private fun rinfrescaLeSquadre(giocatori: List<PlayerWithRoles>) {
+        val perId = giocatori.associateBy { it.player.playerId }
+        listOf(_team1Players, _team2Players).forEach { squadra ->
+            val prima = squadra.value.orEmpty()
+            val dopo =
+                prima.map { vecchio ->
+                    perId[vecchio.player.playerId]
+                        ?.takeIf { it.player.playerName != vecchio.player.playerName || it.roles.toSet() != vecchio.roles.toSet() }
+                        ?: vecchio
+                }
+            if (dopo != prima) squadra.value = dopo
         }
     }
 
