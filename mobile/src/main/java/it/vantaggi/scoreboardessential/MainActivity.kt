@@ -43,7 +43,9 @@ import androidx.core.view.children
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.doOnPreDraw
 import androidx.core.widget.NestedScrollView
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.transition.ChangeBounds
@@ -345,12 +347,23 @@ class MainActivity :
             // Prima si riallinea lo stato, cosi' l'icona in barra dice il vero. Niente toast: a ogni
             // rotazione ricompariva "Wear OS Not Connected", e lo stato lo mostra gia' l'icona
             // tramite isWearConnected.
-            viewModel.connectionManager.refreshConnection()
+            viewModel.ricontrollaLOrologio()
             val testResult = viewModel.connectionManager.testConnection()
             if (testResult) {
                 Log.d("ConnectionTest", "✅ CONNECTION TEST PASSED")
             } else {
                 Log.e("ConnectionTest", "❌ CONNECTION TEST FAILED")
+            }
+        }
+
+        // Se il Bluetooth cade col tabellone davanti non lo dice nessuno: senza ricontrollare, la spunta
+        // sull'orologio resterebbe li' fino al prossimo ritorno sulla schermata.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    delay(INTERVALLO_VERIFICA_OROLOGIO_MS)
+                    viewModel.ricontrollaLOrologio()
+                }
             }
         }
     }
@@ -373,7 +386,7 @@ class MainActivity :
         super.onResume()
         // Il Bluetooth puo' essere caduto mentre l'app era in secondo piano, e nessun listener lo
         // segnala: senza questo l'icona dell'orologio restava "collegato".
-        lifecycleScope.launch { viewModel.connectionManager.refreshConnection() }
+        viewModel.ricontrollaLOrologio()
         // La Serata scrive la sua bozza senza passare dal ViewModel: tornando qui l'orologio la rivede.
         viewModel.pubblicaCoppie()
         if (::matchSheet.isInitialized) {
@@ -1670,8 +1683,8 @@ class MainActivity :
     }
 
     /**
-     * L'icona dell'orologio: #E0E0E0 se collegato, #9E9E9E con il glifo barrato se no. Il badge rosso
-     * resta finche' la notizia e' Rejected, cioe' fino alla partita nuova. Il badge e' il foreground
+     * L'orologio, sull'icona e nella testata del foglio: con la spunta se collegato, grigio e barrato se no.
+     * Il badge rosso resta finche' la notizia e' Rejected, cioe' fino alla partita nuova. Il badge e' il foreground
      * dell'icona, cosi' non prende il colore del tint e non occupa spazio nella barra. Toccarla apre
      * il foglio, dove sta la card con la spiegazione.
      */
@@ -1679,7 +1692,8 @@ class MainActivity :
         val statusIcon = findViewById<ImageView>(R.id.wear_status_icon)
         val collegato = viewModel.isWearConnected.value == true
         val rifiutato = viewModel.watchNotice.value is WatchNotice.Rejected
-        statusIcon.setImageResource(if (collegato) R.drawable.ic_watch else R.drawable.ic_watch_off)
+        statusIcon.setImageResource(iconaDellOrologio(collegato, rifiutato))
+        mostraLoStatoDellOrologio(findViewById(R.id.watch_status), collegato)
         statusIcon.imageTintList =
             ColorStateList.valueOf(
                 ContextCompat.getColor(foglio1.context, if (collegato) R.color.text_primary else R.color.text_secondary),

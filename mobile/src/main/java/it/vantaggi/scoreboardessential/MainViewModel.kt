@@ -91,6 +91,7 @@ import it.vantaggi.scoreboardessential.utils.SingleLiveEvent
 import it.vantaggi.scoreboardessential.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -107,6 +108,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZoneId
 import java.util.UUID
 
@@ -204,6 +206,21 @@ class MainViewModel(
 
     /** LiveData indicating if a Wear OS device is currently connected. */
     val isWearConnected: LiveData<Boolean> = _isWearConnected
+
+    private var verificaDellOrologio: Job? = null
+
+    /**
+     * Chiede di nuovo se l'orologio e' collegato: il listener della capability non vede il Bluetooth che cade.
+     * Sta qui e non nell'Activity perche' una richiesta interrotta vale "scollegato": fermata da una pausa,
+     * l'icona direbbe il falso. Una alla volta, e se i servizi Google non rispondono la prossima parte lo stesso.
+     */
+    fun ricontrollaLOrologio() {
+        if (verificaDellOrologio?.isActive == true) return
+        verificaDellOrologio =
+            viewModelScope.launch {
+                withTimeoutOrNull(TIMEOUT_VERIFICA_OROLOGIO_MS) { connectionManager.refreshConnection() }
+            }
+    }
 
     // LiveData for scores
     private val _team1Score = MutableLiveData(0)
