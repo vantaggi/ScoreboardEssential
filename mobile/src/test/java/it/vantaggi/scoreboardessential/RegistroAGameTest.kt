@@ -105,4 +105,29 @@ class RegistroAGameTest {
 
         assertEquals(listOf("Game 2", "Game 1"), righe.map { it.event })
     }
+
+    private fun correzione(
+        indice: Int,
+        lato: Int,
+        dopo: Pair<Int, Int>,
+    ) = MatchEvent("$indice'", "Correzione per T$lato", team = lato, engineIndex = indice, dopo = dopo)
+
+    /** Rosso se sei correzioni di fila restano sei righe, o se la riga unita tiene il punteggio della piu' vecchia. */
+    @Test
+    fun `le correzioni di fila alla stessa squadra diventano una riga col punteggio finale`() {
+        val registro = listOf(correzione(4, 2, 0 to 0), correzione(3, 1, 0 to 1), correzione(2, 1, 1 to 1), correzione(1, 1, 2 to 1))
+
+        val righe = righeUnite(registro)
+
+        assertEquals(listOf(1, 3), righe.map { it.volte })
+        assertEquals(registro[1].copy(volte = 3), righe[1])
+    }
+
+    /** Rosso se si uniscono i gol: ognuno ha il suo marcatore da scegliere. */
+    @Test
+    fun `i gol di fila restano uno per riga, e uno in mezzo separa le righe uguali`() {
+        val registro = listOf(punto(2, 1), punto(1, 1), info("portiere"), punto(0, 1), info("portiere"))
+
+        assertEquals(registro, righeUnite(registro))
+    }
 }

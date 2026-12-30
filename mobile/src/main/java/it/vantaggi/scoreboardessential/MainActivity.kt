@@ -46,6 +46,8 @@ import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.transition.ChangeBounds
+import androidx.transition.TransitionManager
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
@@ -147,6 +149,9 @@ internal fun larghezzaMinimaDelTempo(pulsante: MaterialButton): Int {
 // Il secondo argomento di VibrationEffect.createWaveform: -1 e' "suona una volta e basta".
 private const val NON_RIPETERE = -1
 
+/** Se il registro del foglio era aperto quando la schermata si e' ricreata (tema, lingua). */
+private const val STATO_REGISTRO_APERTO = "registro_aperto"
+
 // Rientrando nell'app il numero e' gia' giusto: i fogli non girano per i primi momenti, come al polso.
 private const val GUARDIA_DEL_RIENTRO_MS = 500L
 
@@ -207,6 +212,9 @@ class MainActivity :
     private lateinit var team1RosterAdapter: TeamRosterAdapter
     private lateinit var team2RosterAdapter: TeamRosterAdapter
     private lateinit var matchLogAdapter: MatchLogAdapter
+
+    /** Il registro mostra tutte le righe. Chiuso il foglio torna corto: chi lo riapre cerca i comandi o l'ultima azione. */
+    private var registroAperto = false
 
     private lateinit var team1FormationView: FormationView
     private lateinit var team2FormationView: FormationView
@@ -274,6 +282,7 @@ class MainActivity :
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        registroAperto = savedInstanceState?.getBoolean(STATO_REGISTRO_APERTO) == true
         // La lingua non si applica piu' qui ma per tutta l'app (vedi LocaleHelper): resta solo
         // da recuperare, una volta, la scelta fatta con la versione precedente.
         it.vantaggi.scoreboardessential.utils.LocaleHelper
@@ -599,7 +608,7 @@ class MainActivity :
         // Il registro a schermo ha una riga per game nel padel e nel tennis: la striscia e lo schermo
         // acceso leggono invece le righe dei punti, che stanno in matchEvents.
         viewModel.registroDelFoglio.observe(this) { righe ->
-            matchLogAdapter.submitList(righe)
+            mostraIlRegistro(righe)
             // Vuoto dove non si attribuisce il marcatore: le righe non hanno un giocatore.
             val gol =
                 righe
@@ -1024,6 +1033,50 @@ class MainActivity :
     }
 
     /**
+     * Il registro nel foglio: le ultime azioni, e tutte solo a richiesta, cosi' i comandi della partita restano vicini.
+     * Con [anima] (il tocco sul comando) la lista cresce sotto il titolo fermo e cio' che sta sotto scorre al suo posto.
+     */
+    private fun mostraIlRegistro(
+        registro: List<MatchEvent>,
+        anima: Boolean = false,
+    ) {
+        val righe = righeUnite(registro)
+        val lungo = righe.size > RIGHE_SENZA_COMANDO
+        val mostrate = if (lungo && !registroAperto) righe.take(RIGHE_RECENTI) else righe
+        findViewById<MaterialButton>(R.id.match_log_toggle).apply {
+            visibility = if (lungo) View.VISIBLE else View.GONE
+            text = if (registroAperto) getString(R.string.log_show_less) else getString(R.string.log_show_all, righe.size)
+            setIconResource(if (registroAperto) R.drawable.ic_expand_less else R.drawable.ic_expand_more)
+        }
+        // La lista arriva dopo il confronto in secondo piano: la transizione parte li', prima che la pagina si ridisponga.
+        matchLogAdapter.submitList(mostrate) {
+            if (anima && !MovimentoRidotto.attivo(this)) {
+                TransitionManager.beginDelayedTransition(
+                    findViewById(R.id.scoreboard_details),
+                    // Le righe le anima gia' la lista.
+                    ChangeBounds()
+                        .setDuration(resources.getInteger(R.integer.duration_fast).toLong())
+                        .excludeChildren(R.id.match_log_recyclerview, true),
+                )
+            }
+        }
+    }
+
+    private fun apriOChiudiIlRegistro(
+        aperto: Boolean,
+        anima: Boolean,
+    ) {
+        if (registroAperto == aperto) return
+        registroAperto = aperto
+        mostraIlRegistro(viewModel.registroDelFoglio.value.orEmpty(), anima)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATO_REGISTRO_APERTO, registroAperto)
+    }
+
+    /**
      * Apre la scelta del marcatore per il gol di questo evento. La usano la riga del registro e la
      * striscia, cosi' fanno la stessa cosa.
      *
@@ -1191,6 +1244,7 @@ class MainActivity :
             findViewById<NestedScrollView>(R.id.match_sheet).scrollTo(0, 0)
             matchSheet.state = BottomSheetBehavior.STATE_EXPANDED
         }
+        findViewById<View>(R.id.match_log_toggle).setOnClickListener { apriOChiudiIlRegistro(!registroAperto, anima = true) }
         findViewById<View>(R.id.match_sheet_close_button).setOnClickListener {
             matchSheet.state = BottomSheetBehavior.STATE_HIDDEN
         }
@@ -1208,7 +1262,10 @@ class MainActivity :
         val scrim = findViewById<View>(R.id.match_sheet_scrim)
         scrim.visibility = if (nascosto) View.GONE else View.VISIBLE
         if (stato == BottomSheetBehavior.STATE_EXPANDED) scrim.alpha = SCRIM_ALPHA
-        if (nascosto) scrim.alpha = 0f
+        if (nascosto) {
+            scrim.alpha = 0f
+            apriOChiudiIlRegistro(false, anima = false)
+        }
         findViewById<View>(R.id.scoreboard_live).importantForAccessibility =
             if (nascosto) {
                 View.IMPORTANT_FOR_ACCESSIBILITY_AUTO

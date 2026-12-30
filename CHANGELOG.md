@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Corretto
 - Le squadre fatte prima del primo punto, o rimaste fra una partita e l'altra, non si perdono piu' se il telefono
   chiude l'app: tornano per 12 ore.
+- Nel foglio Partita un registro lungo non spinge piu' in fondo Condividi, Impostazioni e Fine partita: si vedono le
+  ultime 5 azioni, il resto con «Mostra tutto». Le correzioni di fila stanno in una riga sola.
+- Il foglio Partita aperto arriva sempre fino in cima, anche con poco dentro.
 
 ## [1.0.2] - 2026-12-29
 

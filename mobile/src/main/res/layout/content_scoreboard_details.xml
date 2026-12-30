@@ -352,12 +352,38 @@
             app:staccoFraIFogli="@dimen/space_8" />
     </FrameLayout>
 
-    <!-- Registro -->
-    <TextView
-        style="@style/Widget.App.TitoloDelGruppo"
+    <!--
+        Registro: le ultime azioni, e il resto su richiesta. Senza, i comandi della partita finivano in fondo a decine
+        di righe. Il comando sta accanto al titolo, che non si muove quando la lista si apre e si chiude.
+    -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/label_match_log" />
+        android:layout_marginTop="@dimen/space_8"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/control_touch"
+        android:orientation="horizontal"
+        android:paddingEnd="@dimen/space_4">
+
+        <TextView
+            style="@style/Widget.App.TitoloDelGruppo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="0dp"
+            android:text="@string/label_match_log" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/match_log_toggle"
+            style="@style/Widget.App.Button.Text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end|center_vertical"
+            android:text="@string/log_show_less"
+            android:visibility="gone"
+            app:icon="@drawable/ic_expand_more"
+            app:iconGravity="textEnd" />
+    </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/match_log_recyclerview"
