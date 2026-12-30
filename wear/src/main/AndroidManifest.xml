@@ -10,8 +10,8 @@
 
     <uses-feature android:name="android.hardware.type.watch" />
     <!--
-        screenOrientation="portrait" fa nascere da solo il requisito "schermo verticale": Google Play non
-        offre l'app agli orologi che non lo dichiarano. Facoltativo: le schermate restano in verticale.
+        screenOrientation="portrait" fa nascere da solo il requisito "schermo verticale", e Google Play
+        filtra i dispositivi sui requisiti. Facoltativo per prudenza: le schermate restano in verticale.
     -->
     <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
 

@@ -121,7 +121,7 @@ class VetrinaDelTelefonoTest {
         }
         // L'orologio collegato, come in aggiornaIconaOrologio.
         radice.findViewById<ImageView>(R.id.wear_status_icon).apply {
-            setImageResource(R.drawable.ic_watch)
+            setImageResource(R.drawable.ic_watch_check)
             imageTintList = ColorStateList.valueOf(ContextCompat.getColor(c, R.color.text_on_watch))
         }
     }

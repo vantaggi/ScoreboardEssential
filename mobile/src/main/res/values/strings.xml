@@ -33,7 +33,7 @@
     <string name="cd_edit_team_1_name">Edit Team 1 name</string>
     <string name="cd_edit_team_2_name">Edit Team 2 name</string>
     <string name="cd_edit_team_name">Edit the name of %1$s</string>
-    <string name="cd_wear_status">Wear OS connection status</string>
+    <string name="cd_wear_status">Watch status</string>
     <string name="cd_wear_status_with_notice">%1$s. %2$s</string>
     <!-- La colonna di gioco: dicono quello che il tocco fa e lo stato di adesso, con il nome della squadra. -->
     <string name="cd_add_goal">Goal for %1$s. %2$s to %3$s</string>
@@ -78,8 +78,10 @@
 
     <!-- MainActivity Strings -->
     <string name="notification_permission_required">Notifications permission is required for timer alerts</string>
-    <string name="wear_connected_tooltip">Wear OS connected</string>
-    <string name="wear_disconnected_tooltip">Wear OS disconnected</string>
+    <string name="wear_connected_tooltip">Watch connected</string>
+    <string name="wear_disconnected_tooltip">Watch disconnected</string>
+    <string name="watch_status_connected">Connected</string>
+    <string name="watch_status_disconnected">Disconnected</string>
     <string name="share_match_results">Share match results</string>
     <string name="undo_goal_title">Undo the last goal?</string>
     <string name="undo_goal_message">The score goes back by one goal, and the goal leaves the log.</string>
@@ -167,6 +169,9 @@
     <string name="label_match_history">History</string>
     <string name="label_end_match">End match</string>
     <string name="label_match_log">Match log</string>
+    <string name="log_show_all">Show all (%1$d)</string>
+    <string name="log_show_less">Show less</string>
+    <string name="log_repeated">%1$s × %2$d</string>
     <string name="label_pair_swap">Swap</string>
     <string name="pair_place_1" translatable="false">1</string>
     <string name="pair_place_2" translatable="false">2</string>

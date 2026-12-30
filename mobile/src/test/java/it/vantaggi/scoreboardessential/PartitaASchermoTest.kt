@@ -16,6 +16,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
+import androidx.recyclerview.widget.RecyclerView
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -28,8 +29,10 @@ import it.vantaggi.scoreboardessential.domain.models.MatchEventType
 import it.vantaggi.scoreboardessential.padelelite.PadelEliteConfig
 import it.vantaggi.scoreboardessential.service.MatchTimerService
 import it.vantaggi.scoreboardessential.shared.cartelli.FoglioCheGira
+import it.vantaggi.scoreboardessential.shared.communication.OptimizedWearDataSync
 import it.vantaggi.scoreboardessential.ui.scegliDaElenco
 import it.vantaggi.scoreboardessential.utils.LocaleHelper
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -40,6 +43,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.mockingDetails
+import org.mockito.kotlin.doSuspendableAnswer
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.stub
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -313,11 +320,11 @@ class PartitaASchermoTest {
     }
 
     /**
-     * Rosso se un foglio a cui manca poco per riempire lo schermo (meno della barra di stato) si ferma sopra il
-     * bordo basso: il behavior lo appoggia in cima e sotto si vedevano i «+» della partita.
+     * Rosso se il foglio aperto e' alto quanto il contenuto: con poco dentro si fermava sotto la cima e dietro restava
+     * in vista una striscia della partita, o sopra il bordo basso.
      */
     @Test
-    fun `il foglio Partita aperto arriva sempre al bordo basso`() {
+    fun `il foglio Partita aperto copre sempre tutto lo schermo`() {
         val (activity, _) = partitaDiCalcio()
         val radice = activity.findViewById<View>(R.id.main_root)
         val foglio = activity.findViewById<View>(R.id.match_sheet)
@@ -344,7 +351,7 @@ class PartitaASchermoTest {
             radice.layout(0, 0, radice.width, radice.height)
             assertEquals("la barra di stato", barra, foglio.paddingTop)
             assertEquals("il fondo, quando mancano $manca px", radice.height, foglio.bottom)
-            assertEquals("la cima, quando mancano $manca px", if (manca > barra) manca else 0, foglio.top)
+            assertEquals("la cima, quando mancano $manca px", 0, foglio.top)
         }
     }
 
@@ -584,13 +591,7 @@ class PartitaASchermoTest {
 
         portaIlFoglio(activity, BottomSheetBehavior.STATE_EXPANDED)
         val foglio = activity.findViewById<View>(R.id.match_sheet)
-        assertTrue("con le rose vuote il foglio e' corto e sopra resta il nero", foglio.top > 0)
-        assertFalse(iconeScure(activity))
-
-        // Le rose si riempiono a foglio aperto: cresce fino in cima senza che cambi stato.
-        activity.findViewById<View>(R.id.scoreboard_details).minimumHeight = activity.findViewById<View>(R.id.main_root).height
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
-        assertEquals(0, foglio.top)
+        assertEquals("anche con le rose vuote il foglio arriva in cima", 0, foglio.top)
         assertTrue(iconeScure(activity))
 
         portaIlFoglio(activity, BottomSheetBehavior.STATE_HIDDEN)
@@ -606,5 +607,131 @@ class PartitaASchermoTest {
         portaIlFoglio(activity, BottomSheetBehavior.STATE_EXPANDED)
 
         assertFalse(iconeScure(activity))
+    }
+
+    private fun righeASchermo(activity: MainActivity): Int {
+        repeat(5) {
+            Thread.sleep(20)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300))
+        }
+        return activity.findViewById<RecyclerView>(R.id.match_log_recyclerview).childCount
+    }
+
+    /** Rosso se il registro mostra ogni riga da subito: dopo 17-18 «Fine partita» stava in fondo a oltre 50 righe. */
+    @Test
+    fun `il registro lungo parte dalle ultime cinque righe e si apre e si chiude dal titolo`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        val comando = activity.findViewById<TextView>(R.id.match_log_toggle)
+        val foglio = BottomSheetBehavior.from(activity.findViewById<View>(R.id.match_sheet))
+        foglio.state = BottomSheetBehavior.STATE_EXPANDED
+
+        repeat(RIGHE_SENZA_COMANDO - 1) { viewModel.addScore(1) }
+        assertEquals("con la riga di inizio partita ci stanno tutte", RIGHE_SENZA_COMANDO, righeASchermo(activity))
+        assertFalse(comando.isShown)
+
+        repeat(20) { viewModel.addScore(2) }
+        assertEquals(RIGHE_RECENTI, righeASchermo(activity))
+        assertEquals("Mostra tutto (26)", comando.text.toString())
+
+        comando.performClick()
+        assertEquals(26, righeASchermo(activity))
+        assertEquals("Mostra meno", comando.text.toString())
+        viewModel.addScore(1)
+        assertEquals("aperto resta aperto anche col gol dopo", 27, righeASchermo(activity))
+
+        comando.performClick()
+        assertEquals(RIGHE_RECENTI, righeASchermo(activity))
+
+        // Aperto e lasciato cosi': chiuso il foglio, la volta dopo riparte corto.
+        comando.performClick()
+        assertEquals(27, righeASchermo(activity))
+        foglio.state = BottomSheetBehavior.STATE_HIDDEN
+        assertEquals(RIGHE_RECENTI, righeASchermo(activity))
+    }
+
+    /** Rosso se le correzioni di fila riempiono le cinque righe del registro chiuso: una riga sola, col numero. */
+    @Test
+    fun `sei correzioni di fila sono una riga nel registro`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        repeat(6) { viewModel.addScore(1) }
+        repeat(6) { viewModel.subtractScore(1) }
+        assertEquals(RIGHE_RECENTI, righeASchermo(activity))
+
+        val prima = activity.findViewById<RecyclerView>(R.id.match_log_recyclerview).getChildAt(0)
+        assertEquals("Correzione per Squadra 1 × 6", prima.findViewById<TextView>(R.id.event_description).text.toString())
+        assertEquals("0", prima.findViewById<TextView>(R.id.cartellino_1).text.toString())
+    }
+
+    /** Rosso se un cambio di tema o di lingua richiude il registro sotto gli occhi di chi lo leggeva. */
+    @Test
+    fun `il registro aperto resta aperto quando la schermata si ricrea`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        repeat(10) { viewModel.addScore(1) }
+        BottomSheetBehavior.from(activity.findViewById<View>(R.id.match_sheet)).state = BottomSheetBehavior.STATE_EXPANDED
+        righeASchermo(activity)
+        activity.findViewById<View>(R.id.match_log_toggle).performClick()
+        val stato = android.os.Bundle()
+        InstrumentationRegistry.getInstrumentation().callActivityOnSaveInstanceState(activity, stato)
+
+        val nuova = Robolectric.buildActivity(MainActivity::class.java).setup(stato).get()
+
+        assertEquals(11, righeASchermo(nuova))
+    }
+
+    /**
+     * Rosso senza il ricontrollo periodico: caduto il Bluetooth col tabellone davanti, l'icona restava "collegato".
+     * E rosso se continua a controllare con la schermata dietro.
+     */
+    @Test
+    fun `a schermo davanti l'orologio si ricontrolla da solo, dietro no`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        val connessione = mock<OptimizedWearDataSync>()
+        val campo = MainViewModel::class.java.getDeclaredField("connectionManager")
+        campo.isAccessible = true
+        campo.set(viewModel, connessione)
+        // Nella schermata vera la parola accanto a Chiudi c'e', intera.
+        val parola = activity.findViewById<TextView>(R.id.watch_status_text)
+        assertEquals("Scollegato", parola.text.toString())
+        assertTrue("la parola non si vede intera", parola.isShown && parola.width >= parola.paint.measureText("Scollegato"))
+
+        fun controlli() = mockingDetails(connessione).invocations.count { it.method.name == "refreshConnection" }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(3 * INTERVALLO_VERIFICA_OROLOGIO_MS))
+        assertTrue("controlli in 45 secondi: ${controlli()}", controlli() >= 3)
+
+        InstrumentationRegistry.getInstrumentation().callActivityOnPause(activity)
+        val prima = controlli()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(3 * INTERVALLO_VERIFICA_OROLOGIO_MS))
+        assertEquals("ha controllato anche dietro", prima, controlli())
+    }
+
+    /**
+     * Rosso se la richiesta vive nell'Activity: una pausa la interrompeva a meta', e una richiesta interrotta vale
+     * "scollegato". Rosso anche senza il limite di tempo: una richiesta senza risposta fermava tutte le altre.
+     */
+    @Test
+    fun `la pausa non interrompe la verifica dell'orologio, il tempo scaduto si'`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        val connessione = mock<OptimizedWearDataSync>()
+        var interrotte = 0
+        connessione.stub {
+            onBlocking { refreshConnection() } doSuspendableAnswer {
+                try {
+                    awaitCancellation()
+                } finally {
+                    interrotte++
+                }
+            }
+        }
+        val campo = MainViewModel::class.java.getDeclaredField("connectionManager")
+        campo.isAccessible = true
+        campo.set(viewModel, connessione)
+        val orologio = shadowOf(Looper.getMainLooper())
+        while (mockingDetails(connessione).invocations.isEmpty()) orologio.idleFor(Duration.ofMillis(100))
+
+        InstrumentationRegistry.getInstrumentation().callActivityOnPause(activity)
+        orologio.idle()
+        assertEquals("la pausa ha interrotto la verifica", 0, interrotte)
+        orologio.idleFor(Duration.ofMillis(TIMEOUT_VERIFICA_OROLOGIO_MS))
+        assertEquals("la verifica senza risposta non scade", 1, interrotte)
     }
 }

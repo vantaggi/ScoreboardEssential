@@ -80,4 +80,30 @@ internal fun conIlRisultato(
     punteggi: List<Pair<Int, Int>>,
 ): List<MatchEvent> = registro.map { riga -> riga.engineIndex?.let(punteggi::getOrNull)?.let { riga.copy(dopo = it) } ?: riga }
 
+/**
+ * Le righe informative uguali e di fila (sei correzioni alla stessa squadra, due avvii del portiere) in una sola, che
+ * tiene minuto e punteggio della piu' recente e dice quante sono. [registro] e' dal piu' nuovo al piu' vecchio. I gol e
+ * i game non si uniscono mai: ognuno ha il suo marcatore o il suo risultato.
+ */
+internal fun righeUnite(registro: List<MatchEvent>): List<MatchEvent> {
+    val unite = ArrayList<MatchEvent>()
+    for (riga in registro) {
+        val recente = unite.lastOrNull()
+        if (recente != null && riga.type == MatchEventType.INFO && recente.type == riga.type &&
+            recente.event == riga.event && recente.team == riga.team
+        ) {
+            unite[unite.lastIndex] = recente.copy(volte = recente.volte + 1)
+        } else {
+            unite.add(riga)
+        }
+    }
+    return unite
+}
+
+/** Un registro piu' lungo di cosi' parte chiuso. Una riga in piu' delle recenti: per nasconderne una sola non serve un comando. */
+internal const val RIGHE_SENZA_COMANDO = 6
+
+/** Le azioni piu' recenti che si vedono a registro chiuso. */
+internal const val RIGHE_RECENTI = 5
+
 private const val MEZZO = 0.5

@@ -1483,7 +1483,8 @@ La Constitution fissa il concetto, non il file (`Icons/README.md`: su Android Ma
 | Scambia i lati | `sync_alt` | `ic_sync_alt` | - |
 | Blocco, accedi di nuovo | `lock` | `ic_lock` | - |
 | Installa l'app sul telefono | `install_mobile` | - | `ic_install_mobile` |
-| Orologio collegato | `watch` | `ic_watch` | - |
+| Orologio | `watch` | `ic_watch` | - |
+| Orologio collegato | `watch_check` | `ic_watch_check` | - |
 | Orologio scollegato | `watch_off` | `ic_watch_off` | - |
 | Invio a Padel Elite | `send` | `ic_send` | - |
 | In coda (invio) | `schedule` | `ic_schedule` | - |
@@ -3284,3 +3285,35 @@ Le squadre si salvavano solo con la partita in corso, che nasce col primo punto:
 - **Scelta del proprietario (29 dicembre).** Tornano per 12 ore dall'ultimo cambio: bastano alla serata e non ripropongono le squadre della settimana prima. Con una partita aperta vincono quelle della partita.
 - **Piano (UI Constitution).** Gerarchia, layout, componenti, testi, movimento e accessibilita' invariati. Token e conflitti nuovi: nessuno. `scripts/misura-ui.py --blocca` a zero.
 - **Non visto a schermo.** Provato con Robolectric; da riprovare sull'emulatore con la chiusura forzata.
+
+### Registro corto nel foglio Partita (30 dicembre 2026)
+
+Segnalato dal proprietario con una schermata: sul 17-18 il registro aveva piu' di 50 righe e «Fine partita» stava in fondo a tutte. Ora si vedono le ultime 5 azioni e accanto al titolo c'e' «Mostra tutto (47)». Fino a 6 righe il comando non compare: per nasconderne una sola non serve.
+
+- **Proposte e avvocati.** *A, registro corto con «Mostra tutto».* Difesa: riassunto prima e dettaglio su richiesta, tutti i comandi tornano vicini. Attacco: attribuire un gol vecchio costa un tocco in piu', e cinque correzioni di fila riempirebbero le cinque righe. *B, «Fine partita» fissa in fondo.* Attacco: copre il contenuto sui telefoni bassi, e Condividi e Impostazioni restano lontani. *C, comandi sopra il registro.* Attacco: spinge giu' cio' che si guarda durante la partita e la lista resta lunghissima. *D, una pagina per il registro.* Attacco: una schermata in piu' per una lista sola. **Verdetto: A**, con le righe informative uguali e di fila unite in una («Correzione per Squadra 1 × 6»), che risponde alla seconda critica; il numero nel comando risponde alla prima.
+- **Il foglio copre tutto lo schermo (scelta del proprietario, 30 dicembre).** Era alto quanto il contenuto: col registro corto si fermava sotto la cima e dietro restava una striscia della partita. Ora `match_sheet` e' alto quanto lo schermo e `FoglioFinoInFondo`, che copriva solo il caso di pochi dp mancanti, non serve piu'. Con poco contenuto lo spazio vuoto resta in fondo.
+- **Righe unite.** Solo le informative, mai i gol o i game. La riga tiene minuto e punteggio della piu' recente. E' solo la vista del foglio (`righeUnite`): striscia, PDF, annulla e file leggono il registro intero.
+- **Piano (UI Constitution).** *Gerarchia e layout:* il titolo non si muove, il comando sta alla sua destra e va a capo col testo grande. *Riusati:* `Widget.App.Button.Text`, `ic_expand_more/less`. *Stati:* chiuso, aperto, senza comando; aperto resta dopo un cambio di tema o di lingua, chiuso il foglio riparte corto. *Accessibilita':* il testo del comando dice l'azione e quante righe sono; altezza 48dp o piu'. Token e conflitti nuovi: nessuno.
+- **Transizione (C1, Disclosure).** Tocco sul comando; resta fermo il titolo; cambia l'altezza della lista e cio' che sta sotto scorre; `duration_fast`, come il dettaglio dello Storico, al posto della molla (stessa scelta gia' presente nel progetto). Un tocco a meta' riparte da dove si trova. Movimento ridotto: subito.
+- **Misure** (Robolectric, 47 righe). Contenuto del foglio da 3011 a 995dp a 411dp; da 6877 a 1702dp a 320dp col testo al 200%.
+- **Pattern vietati (10-review).** Nessuno; `scripts/misura-ui.py --blocca` a zero.
+- **Resta cosi'.** «chi ha segnato?» compare anche senza giocatori in squadra, come nella striscia: toccandolo l'app dice di aggiungerli.
+- **Debito.** Toccando «Mostra meno» mentre la lista si sta aprendo, l'altezza torna indietro dal punto in cui si trova, ma le righe a meta' dissolvenza diventano piene per un fotogramma e poi sfumano. Succede nell'animatore predefinito della lista (`DefaultItemAnimator`), che a un'interruzione chiude la dissolvenza invece di riprenderla; visto solo a 5x, e correggerlo vorrebbe dire scriverne uno nuovo.
+- **Visto a schermo.** Pixel_9a emulato, scuro, italiano: foglio pieno a partita vuota, registro corto, apertura e chiusura a 1x e a 5x, scorrimento e riapertura. Non visti: TalkBack, tema chiaro e alto contrasto (questi due solo con Robolectric).
+
+### L'orologio collegato si vede (30 dicembre 2026)
+
+Dubbio di Cioti: l'icona bianca non dice che l'orologio e' collegato, dice solo che non e' barrata. E toccandola si apriva il foglio Partita, che del collegamento non parlava.
+
+- **Scelte del proprietario (30 dicembre).** L'icona collegata ha la spunta (`watch_check`); la parola sta nella testata del foglio, piccola fra il titolo e Chiudi, non in una riga sua che lo allungherebbe.
+- **Difensore.** La spunta e' una forma, non un colore: conferma senza rompere la regola che il colore e' solo delle squadre. La parola sta dove porta il tocco sull'icona.
+- **Attaccante.** Il telefono guardava il collegamento solo all'avvio e al ritorno sulla schermata: caduto il Bluetooth col tabellone davanti, la spunta sarebbe rimasta li'. Scartati il verde e un messaggio di 3 secondi nella striscia, che uscirebbe a ogni avvio e coprirebbe l'ultima azione.
+- **Verdetto.** Spunta e parola, e il telefono ricontrolla ogni 15 secondi a schermo davanti, come fa l'orologio. Dal secondo giro: `space_8` in piu' prima di Chiudi, perche' "Collegato Chiudi" non si legga come una frase.
+- **Piano (UI Constitution).** *Gerarchia:* il titolo e Chiudi restano primari, lo stato e' in `text_secondary`. *Layout:* il foglio non cambia altezza. *Componenti:* `TextAppearance.App.Caption`, `icon_standard`. *Movimento:* nessuno, l'icona cambia di colpo come prima. *Accessibilita':* TalkBack legge "Orologio collegato" o "Orologio scollegato", una fermata sola.
+- **Stati.** Collegato, scollegato (anche senza orologio: l'app non li distingue, la parola e' la stessa del polso). Con punti rifiutati l'icona in partita torna senza spunta accanto al badge rosso, che direbbe il contrario; nella testata resta il collegamento.
+- **Schermo stretto e testo al 200%.** A 360dp la parola c'e' fino a 1,3; col testo doppio, a 320 e 360dp, resta la sola icona. Titolo e Chiudi mai tagliati.
+- **Componente nuovo:** `StatoDellOrologioView`, che decide mentre si misura se la parola entra. Token nuovi: nessuno.
+- **Conflitto dichiarato.** "Un'icona di stato ha sempre una parola": col testo doppio su schermo stretto la parola manca. Una seconda riga allungherebbe il foglio, che il proprietario non vuole.
+- **Debito.** "Collegato" vuol dire che i due si parlano, non che l'ultimo punto e' arrivato. Il consumo del ricontrollo non e' misurato. Le immagini del negozio hanno ancora l'icona senza spunta: si rifanno con `scripts/scheda-play.sh`.
+- **Pattern vietati (10-review).** `scripts/misura-ui.py --blocca` a zero.
+- **Non visto a schermo.** Provato con Robolectric; da guardare sul telefono coi tre temi, e spegnendo il Bluetooth a tabellone aperto.

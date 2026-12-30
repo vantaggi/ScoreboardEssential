@@ -31,6 +31,7 @@ Regole:
 | La squadra che ha vinto | Vince ("Vince Rossi") | wins ("Reds wins") | |
 | Il game vinto da chi rispondeva | Break ("B" nei cartellini della Cronaca) | Break | |
 | L'app che collega i giocatori alla dashboard | Padel Elite | Padel Elite | |
+| L'orologio che parla col telefono, o no | Collegato, Scollegato | Connected, Disconnected | "Wear OS", "Connesso" |
 | Lo studio che firma l'app (solo in fondo alle Impostazioni) | Mad Town Apps, "un'app di Cioti" | Mad Town Apps, "an app by Cioti" | "MadTown", iniziali minuscole |
 
 Una parola che non c'e' qui si aggiunge in questa tabella nella stessa PR che la porta a schermo.

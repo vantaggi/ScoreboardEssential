@@ -141,6 +141,10 @@ class MatchLogAdapter(
                         itemView.context.getString(R.string.log_goal_unattributed, event.player.orEmpty())
                     }
 
+                    event.volte > 1 -> {
+                        itemView.context.getString(R.string.log_repeated, event.event, event.volte)
+                    }
+
                     else -> {
                         event.event
                     }
