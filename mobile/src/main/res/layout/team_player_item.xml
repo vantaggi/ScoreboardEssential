@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Una riga delle rose nel foglio PARTITA (G-6): il nome e, sotto, i ruoli. Si tocca per togliere il
+    Una riga delle rose nel foglio PARTITA (G-6): il nome e, nel calcio col portiere fisso, la sigla del ruolo. Si tocca per togliere il
     giocatore dalla squadra. E' una riga di un gruppo e non una card: la separa dalle altre una linea
     rientrata (InsetDividerDecoration), niente bordo e niente ombra. L'avatar con le iniziali e' uscito
     come nel resto del contorno (G-4): un quadrato con due lettere non dice cio' che il nome non dice.
@@ -24,11 +24,10 @@
         android:ellipsize="end"
         android:maxLines="2"
         android:textAppearance="@style/TextAppearance.App.RowTitle"
-        app:layout_constraintBottom_toTopOf="@id/player_roles"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@id/player_goals"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_chainStyle="packed"
         tools:text="Johnathan Doe" />
 
     <!-- I gol di questa partita, solo nel calcio e solo per chi ha segnato. -->
@@ -42,21 +41,5 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
-
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/player_roles"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_4"
-        app:chipSpacingHorizontal="@dimen/space_4"
-        app:chipSpacingVertical="0dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/player_goals"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/player_name"
-        app:singleLine="true"
-        tools:visibility="visible">
-        <!-- I chip dei ruoli si aggiungono da codice -->
-    </com.google.android.material.chip.ChipGroup>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

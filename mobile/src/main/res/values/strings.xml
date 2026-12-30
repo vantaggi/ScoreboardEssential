@@ -178,6 +178,7 @@
     <string name="pair_slot_description">%1$s, place %2$d: %3$s</string>
     <string name="pair_swap_description">Swap the two players of %1$s, the first one serves first</string>
     <string name="pair_swap_locked">Swap locked, the match has started</string>
+    <string name="player_with_role">%1$s\u00A0· %2$s</string>
     <string name="label_formations">Formations</string>
     <!-- Foglio PARTITA: cio che si consulta, a un tocco dalla schermata di gioco. -->
     <string name="label_match_sheet">Match</string>
@@ -189,8 +190,6 @@
     <string name="label_sheet_this_match">This match</string>
     <string name="label_sheet_app">App</string>
     <string name="label_reset_match_time">Reset time</string>
-    <string name="formation_label">%1$s: %2$s</string>
-    <string name="formation_none">%1$s: no formation</string>
     <string name="select_scorer_title">Who scored?</string>
     <string name="scorer_skip">Skip</string>
     <plurals name="scorer_goals_description">

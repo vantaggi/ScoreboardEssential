@@ -159,10 +159,9 @@ class CoppieNelFoglioTest {
 
         assertEquals(View.GONE, foglio.findViewById<View>(R.id.team1_pair).visibility)
         assertEquals("lo scambio e' della coppia", View.GONE, scambio(foglio, 1).visibility)
-        // Rose, registro e formazioni restano dov'erano, e le rose non si perdono.
+        // Rose e registro restano dov'erano, e le rose non si perdono.
         assertEquals(View.VISIBLE, foglio.findViewById<View>(R.id.rosters_card).visibility)
         assertEquals(View.VISIBLE, foglio.findViewById<View>(R.id.match_log_recyclerview).visibility)
-        assertEquals(View.VISIBLE, foglio.findViewById<View>(R.id.formations_card).visibility)
     }
 
     @Test

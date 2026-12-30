@@ -61,7 +61,6 @@ import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.snackbar.Snackbar
 import it.vantaggi.scoreboardessential.cartelli.AnelliView
 import it.vantaggi.scoreboardessential.cartelli.Cartelli
-import it.vantaggi.scoreboardessential.cartelli.conLaBarra
 import it.vantaggi.scoreboardessential.core.ClockMode
 import it.vantaggi.scoreboardessential.core.DettaglioDelLato
 import it.vantaggi.scoreboardessential.core.DeuceRule
@@ -108,7 +107,6 @@ import it.vantaggi.scoreboardessential.utils.MatchReportUtils
 import it.vantaggi.scoreboardessential.utils.MovimentoRidotto
 import it.vantaggi.scoreboardessential.utils.TimeUtils
 import it.vantaggi.scoreboardessential.utils.enableEdgeToEdgeConAspetto
-import it.vantaggi.scoreboardessential.views.FormationView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -200,7 +198,6 @@ class MainActivity :
 
     // Sezioni che compaiono o spariscono a seconda dello sport
     private lateinit var rostersCard: View
-    private lateinit var formationsCard: View
 
     // Il foglio PARTITA: parte nascosto, si apre con il pulsante della barra.
     private lateinit var matchSheet: BottomSheetBehavior<View>
@@ -226,11 +223,6 @@ class MainActivity :
 
     /** Il registro mostra tutte le righe. Chiuso il foglio torna corto: chi lo riapre cerca i comandi o l'ultima azione. */
     private var registroAperto = false
-
-    private lateinit var team1FormationView: FormationView
-    private lateinit var team2FormationView: FormationView
-    private lateinit var team1FormationLabel: TextView
-    private lateinit var team2FormationLabel: TextView
 
     private var vibrator: Vibrator? = null
 
@@ -461,7 +453,6 @@ class MainActivity :
         lastActionStrip = findViewById(R.id.last_action_strip)
         lastActionText = findViewById(R.id.last_action_text)
         rostersCard = findViewById(R.id.rosters_card)
-        formationsCard = findViewById(R.id.formations_card)
 
         // New Views
         team1NameTextView = findViewById(R.id.team1_name_textview)
@@ -472,13 +463,7 @@ class MainActivity :
         team2RosterRecyclerView = findViewById(R.id.team2_roster_recyclerview)
         matchLogRecyclerView = findViewById(R.id.match_log_recyclerview)
 
-        team1FormationView = findViewById(R.id.team1_formation_view)
-        team2FormationView = findViewById(R.id.team2_formation_view)
-        team1FormationLabel = findViewById(R.id.team1_formation_label)
-        team2FormationLabel = findViewById(R.id.team2_formation_label)
-        listOf(R.id.formations_row, R.id.rosters_row).forEach {
-            impilaLeSquadre(findViewById(it), resources.configuration.fontScale, resources.configuration.screenWidthDp)
-        }
+        impilaLeSquadre(findViewById(R.id.rosters_row), resources.configuration.fontScale, resources.configuration.screenWidthDp)
         // Una sotto l'altra le rose non stanno piu' tutte all'asta: solo la prima ha gli anelli.
         if (findViewById<LinearLayout>(R.id.rosters_row).orientation == LinearLayout.VERTICAL) {
             findViewById<AnelliView>(R.id.anelli_delle_rose).fogli = 1
@@ -545,7 +530,6 @@ class MainActivity :
             aggiornaDescrizioni()
             aggiornaStriscia()
             aggiornaLeCoppie()
-            updateFormation(1, viewModel.team1Players.value.orEmpty())
         }
 
         viewModel.team2Name.observe(this) { name ->
@@ -554,7 +538,6 @@ class MainActivity :
             aggiornaDescrizioni()
             aggiornaStriscia()
             aggiornaLeCoppie()
-            updateFormation(2, viewModel.team2Players.value.orEmpty())
         }
 
         // Rose e coppie portano il nome scelto; senza, "Squadra 1": le sigle ripeterebbero i giocatori li' sotto.
@@ -568,7 +551,6 @@ class MainActivity :
         viewModel.team1Color.observe(this) { color ->
             aggiornaZona(1, color)
             dipingiLaRosa(findViewById(R.id.team1_roster_sheet), team1RosterAdapter, 1, color)
-            team1FormationLabel.conLaBarra(Cartelli(this).barra(color, 1))
             matchLogAdapter.team1Color = color
             matchLogAdapter.notifyDataSetChanged()
         }
@@ -576,7 +558,6 @@ class MainActivity :
         viewModel.team2Color.observe(this) { color ->
             aggiornaZona(2, color)
             dipingiLaRosa(findViewById(R.id.team2_roster_sheet), team2RosterAdapter, 2, color)
-            team2FormationLabel.conLaBarra(Cartelli(this).barra(color, 2))
             matchLogAdapter.team2Color = color
             matchLogAdapter.notifyDataSetChanged()
         }
@@ -595,6 +576,7 @@ class MainActivity :
 
         viewModel.keeperAttivo.observe(this) {
             mostraSlotPortiere()
+            aggiornaLeCoppie()
             aggiornaLeRegole()
         }
 
@@ -609,8 +591,6 @@ class MainActivity :
         }
 
         viewModel.team1Players.observe(this) { players ->
-            updateFormation(1, players)
-            mostraLeFormazioni()
             aggiornaLeCoppie()
             // La proposta di chi serve porta le sigle dei giocatori.
             aggiornaStriscia()
@@ -618,8 +598,6 @@ class MainActivity :
         }
 
         viewModel.team2Players.observe(this) { players ->
-            updateFormation(2, players)
-            mostraLeFormazioni()
             aggiornaLeCoppie()
             aggiornaStriscia()
             aggiornaLeRegole()
@@ -723,9 +701,10 @@ class MainActivity :
 
     /** Lo slot del portiere c'e' dove lo sport lo prevede e finche' la durata non e' spenta (0) nelle impostazioni. */
     private fun mostraSlotPortiere() {
-        val acceso = capabilities?.hasAuxCountdown == true && (viewModel.keeperAttivo.value ?: true)
-        findViewById<View>(R.id.keeper_slot).visibility = if (acceso) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.keeper_slot).visibility = if (siGiraInPorta()) View.VISIBLE else View.GONE
     }
+
+    private fun siGiraInPorta(): Boolean = capabilities?.hasAuxCountdown == true && (viewModel.keeperAttivo.value ?: true)
 
     /**
      * Accende e spegne le sezioni in base a cosa lo sport prevede. Nessun `when` sullo sport:
@@ -759,9 +738,6 @@ class MainActivity :
         // spegneva insieme a loro, che invece sono davvero solo del calcio. Le coppie seguono i
         // giocatori per lato: ci sono nel padel e nel tennis in doppio, non nel calcio.
         rostersCard.visibility = View.VISIBLE
-        mostraLeFormazioni()
-        team1RosterAdapter.mostraIRuoli = sportCapabilities.hasFormations
-        team2RosterAdapter.mostraIRuoli = sportCapabilities.hasFormations
         aggiornaLeCoppie()
         aggiornaLaSerata()
         aggiornaLaDiretta()
@@ -774,16 +750,6 @@ class MainActivity :
         aggiornaStriscia()
         aggiornaIlFoglio()
         dimensionaINumeri(if (sportASet) TOKEN_LARGHI_RACCHETTA else TOKEN_LARGHI_CALCIO)
-    }
-
-    /**
-     * Le formazioni ci sono nel calcio e dal primo giocatore in una rosa (scelta di Cioti, 23 dicembre 2026): due
-     * campi vuoti con «nessun modulo» tenevano mezzo foglio e spingevano il menu fuori dallo schermo.
-     */
-    private fun mostraLeFormazioni() {
-        val qualcuno = !viewModel.team1Players.value.isNullOrEmpty() || !viewModel.team2Players.value.isNullOrEmpty()
-        formationsCard.visibility = if (capabilities?.hasFormations == true && qualcuno) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.formations_title).visibility = formationsCard.visibility
     }
 
     /**
@@ -905,8 +871,21 @@ class MainActivity :
         )
         // Nei posti numerati stanno i primi due: sotto resta solo chi e' in piu'.
         val inCoppia = capabilities?.playersPerSide == 2
+        // Chi gira in porta non ha un posto suo: ruoli e modulo solo nel calcio col portiere fisso (scelta di Cioti, 30 dicembre 2026).
+        val conIRuoli = capabilities?.hasFormations == true && !siGiraInPorta()
         listOf(rosa1 to team1RosterAdapter, rosa2 to team2RosterAdapter).forEachIndexed { indice, (rosa, adapter) ->
-            adapter.submitList(if (inCoppia) rosa.drop(2) else rosa)
+            adapter.mostraIRuoli = conIRuoli
+            adapter.submitList(
+                when {
+                    inCoppia -> rosa.drop(2)
+                    conIRuoli -> Formation.dallaPorta(rosa)
+                    else -> rosa
+                },
+            )
+            findViewById<TextView>(if (indice == 0) R.id.team1_formation else R.id.team2_formation).apply {
+                text = if (conIRuoli) Formation.modulo(rosa) else null
+                isVisible = text.isNotEmpty()
+            }
             for (posto in 1..2) {
                 val giocatore = rosa.getOrNull(posto - 1)
                 findViewById<View>(slotId(indice + 1, posto)).setOnClickListener {
@@ -2455,38 +2434,6 @@ class MainActivity :
     ) {
         findViewById<TextView>(rosa).text = EtichettaSquadra.mostrato(nome, getString(predefinito))
     }
-
-    // Da risorsa: "No formation" era cablato in inglese anche con l'app in italiano.
-    private fun testoFormazione(
-        nomeSquadra: String,
-        formazione: Formation,
-    ): String =
-        if (formazione.isValid()) {
-            getString(R.string.formation_label, nomeSquadra, formazione.getFormationString())
-        } else {
-            getString(R.string.formation_none, nomeSquadra)
-        }
-
-    private fun updateFormation(
-        teamNumber: Int,
-        players: List<PlayerWithRoles>,
-    ) {
-        val formation = Formation.fromPlayers(players)
-
-        when (teamNumber) {
-            1 -> {
-                team1FormationView.setFormation(formation)
-                val teamName = viewModel.team1Name.value ?: getString(R.string.label_team_1)
-                team1FormationLabel.text = testoFormazione(teamName, formation)
-            }
-
-            2 -> {
-                team2FormationView.setFormation(formation)
-                val teamName = viewModel.team2Name.value ?: getString(R.string.label_team_2)
-                team2FormationLabel.text = testoFormazione(teamName, formation)
-            }
-        }
-    }
 }
 
 /**
@@ -2692,7 +2639,7 @@ internal fun mostraGliSlotDelServizio(
 }
 
 /**
- * Le due squadre del foglio PARTITA (rose, coppie, formazioni) stanno affiancate; col testo dal 150% in su, o prima
+ * Le due squadre del foglio PARTITA (rose e coppie) stanno affiancate; col testo dal 150% in su, o prima
  * se lo schermo e' stretto (320dp al 130%), una sotto l'altra, a tutta larghezza. Affiancate a 360dp col testo al 200% la colonna era piu' stretta di
  * una parola sola («Squadra 1: nessuna formazione» andava a capo dentro «forma-zione»). Si decide
  * alla creazione, come la scala dei caratteri. Sta fuori dall'Activity per i test.

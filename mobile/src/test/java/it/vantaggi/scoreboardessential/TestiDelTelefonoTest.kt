@@ -60,12 +60,4 @@ class TestiDelTelefonoTest {
         val radice = LayoutInflater.from(tema).inflate(R.layout.dialog_select_scorer, null)
         assertEquals("Who scored?", radice.findViewById<TextView>(R.id.select_scorer_title).text.toString())
     }
-
-    // 'No formation' era cablato in inglese anche con l'app in italiano.
-    @Test
-    @Config(qualifiers = "it")
-    fun `la formazione assente si dice in italiano`() {
-        assertEquals("Rossi: nessun modulo", context.getString(R.string.formation_none, "Rossi"))
-        assertEquals("Rossi: 4-4-2", context.getString(R.string.formation_label, "Rossi", "4-4-2"))
-    }
 }

@@ -161,17 +161,6 @@ class PartitaASchermoTest {
         assertEquals(emptyList<String>(), piccoli(activity.findViewById(R.id.main_root)))
     }
 
-    /** Rosso se il titolo della formazione tiene il nome di prima: si aggiornava solo cambiando un giocatore. */
-    @Test
-    fun `cambiato il nome della squadra cambia anche sopra la sua formazione`() {
-        val (activity, viewModel) = partitaDiCalcio()
-        viewModel.setTeam1Name("Rondine")
-        shadowOf(Looper.getMainLooper()).idle()
-
-        val titolo = activity.findViewById<TextView>(R.id.team1_formation_label).text.toString()
-        assertTrue(titolo, titolo.contains("Rondine"))
-    }
-
     /** Rosso se la versione senza Padel Elite mostra nelle impostazioni del telefono le notifiche di una funzione che non ha. */
     @Test
     fun `il canale della diretta c'e' solo dove c'e' Padel Elite`() {
@@ -243,38 +232,41 @@ class PartitaASchermoTest {
         }
     }
 
-    /** Rosso se nel padel la rosa mostra i ruoli del calcio. */
+    /** Rosso se chi gira in porta vede ruoli o modulo, se col portiere fisso mancano, o se un ruolo mancante inventa il modulo. */
     @Test
-    fun `i ruoli si vedono solo dove hanno senso`() {
-        val adapter = TeamRosterAdapter {}
-        val (activity, _) = partitaDiCalcio()
-        adapter.submitList(listOf(PlayerWithRoles(Player(1, "Anna", 0, 0), listOf(Role(1, "Portiere", "PORTA")))))
-        shadowOf(Looper.getMainLooper()).idle()
-
-        fun ruoli(): Int {
-            val riga = adapter.onCreateViewHolder(FrameLayout(activity), 0)
-            adapter.onBindViewHolder(riga, 0)
-            return riga.itemView.findViewById<ViewGroup>(R.id.player_roles).childCount
-        }
-        assertEquals(1, ruoli())
-        adapter.mostraIRuoli = false
-        assertEquals(0, ruoli())
-    }
-
-    /** Rosso se il foglio torna a mostrare due campi vuoti, o se il primo giocatore, di una squadra qualunque, non li fa comparire. */
-    @Test
-    fun `le formazioni compaiono col primo giocatore e spariscono con l'ultimo`() {
+    fun `ruoli e modulo stanno nelle squadre solo col portiere fisso`() {
         val (activity, viewModel) = partitaDiCalcio()
-        val formazioni = activity.findViewById<View>(R.id.formations_card)
-        val bruno = PlayerWithRoles(Player(2, "Bruno", 0, 0), emptyList())
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(View.GONE, formazioni.visibility)
+        val adapter = activity.findViewById<RecyclerView>(R.id.team1_roster_recyclerview).adapter as TeamRosterAdapter
+        val modulo = activity.findViewById<TextView>(R.id.team1_formation)
 
-        viewModel.addPlayerToTeam(bruno, 2)
-        attendi("le formazioni non compaiono") { formazioni.visibility == View.VISIBLE }
+        fun conRuolo(
+            id: Int,
+            nome: String,
+            ruolo: Role?,
+        ) = PlayerWithRoles(Player(id, nome, 0, 0), listOfNotNull(ruolo))
 
-        viewModel.removePlayerFromTeam(bruno, 2)
-        attendi("le formazioni restano") { formazioni.visibility == View.GONE }
+        fun righe(): List<String> =
+            (0 until adapter.itemCount).map { posto ->
+                val riga = adapter.onCreateViewHolder(FrameLayout(activity), 0)
+                adapter.onBindViewHolder(riga, posto)
+                val nome = riga.itemView.findViewById<TextView>(R.id.player_name)
+                nome.text.toString().replace('\u00A0', ' ')
+            }
+        viewModel.addPlayerToTeam(conRuolo(1, "Elia", Role(14, "Centravanti", "ATTACCO")), 1)
+        viewModel.addPlayerToTeam(conRuolo(2, "Anna", Role(1, "Portiere", "PORTA")), 1)
+        attendi("la rosa") { adapter.itemCount == 2 }
+        assertEquals("si gira in porta", listOf("Elia", "Anna"), righe())
+        assertEquals(View.GONE, modulo.visibility)
+
+        viewModel.accendiIlCambioPortiere(false)
+        attendi("i ruoli") { righe() == listOf("Anna · POR", "Elia · ATT") }
+        assertEquals("0-0-1", modulo.text.toString())
+        assertEquals(View.VISIBLE, modulo.visibility)
+
+        viewModel.addPlayerToTeam(conRuolo(3, "Bruno", null), 1)
+        attendi("Bruno") { adapter.itemCount == 3 }
+        assertEquals("chi non ha un ruolo sta in fondo", "Bruno", righe().last())
+        assertEquals("il modulo sarebbe inventato", View.GONE, modulo.visibility)
     }
 
     /** Rosso se annullando un −1 il dialogo parla di un gol e di un punteggio che scende: invece risale. */

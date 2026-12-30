@@ -1,5 +1,8 @@
 package it.vantaggi.scoreboardessential
 
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
+import android.text.style.TextAppearanceSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -7,14 +10,13 @@ import android.widget.TextView
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.chip.ChipGroup
 import it.vantaggi.scoreboardessential.database.PlayerWithRoles
-import it.vantaggi.scoreboardessential.utils.setRoles
+import it.vantaggi.scoreboardessential.utils.RoleUtils
 
 class TeamRosterAdapter(
     private val onPlayerClick: (PlayerWithRoles) -> Unit,
 ) : ListAdapter<PlayerWithRoles, TeamRosterAdapter.PlayerViewHolder>(PlayerDiffCallback()) {
-    /** Portiere, terzino e gli altri sono ruoli del calcio: nel padel e nel tennis la rosa mostra solo i nomi. */
+    /** I ruoli sono del calcio, e solo col portiere fisso: chi gira in porta non ha un posto suo (scelta di Cioti). */
     var mostraIRuoli: Boolean = true
         set(valore) {
             if (field == valore) return
@@ -63,7 +65,6 @@ class TeamRosterAdapter(
     ) : RecyclerView.ViewHolder(itemView) {
         private val playerNameTextView: TextView = itemView.findViewById(R.id.player_name)
         private val golTextView: TextView = itemView.findViewById(R.id.player_goals)
-        private val playerRolesGroup: ChipGroup = itemView.findViewById(R.id.player_roles)
 
         fun bind(
             playerWithRoles: PlayerWithRoles,
@@ -72,9 +73,17 @@ class TeamRosterAdapter(
             gol: Int,
         ) {
             val player = playerWithRoles.player
-            playerNameTextView.text = player.playerName
-
-            playerRolesGroup.setRoles(if (conIRuoli) playerWithRoles.roles else emptyList(), inchiostro)
+            // Il primo ruolo e' il principale, come nel modulo; gli altri stanno nella pagina Giocatori.
+            val ruolo = if (conIRuoli) playerWithRoles.roles.firstOrNull()?.name else null
+            playerNameTextView.text = if (ruolo == null) player.playerName else colRuolo(player.playerName, ruolo, inchiostro)
+            playerNameTextView.contentDescription =
+                ruolo?.let {
+                    itemView.context.getString(
+                        R.string.player_with_role,
+                        player.playerName,
+                        RoleUtils.nome(itemView.context, it),
+                    )
+                }
             golTextView.visibility = if (gol > 0) View.VISIBLE else View.GONE
             golTextView.text = gol.toString()
             golTextView.contentDescription = itemView.resources.getQuantityString(R.plurals.player_goals_in_match, gol, gol)
@@ -86,6 +95,19 @@ class TeamRosterAdapter(
             itemView.setOnClickListener {
                 onPlayerClick(playerWithRoles)
             }
+        }
+
+        /** "Anna · POR", la sigla piu' piccola: nello stesso testo va a capo col nome e non gli toglie larghezza. */
+        private fun colRuolo(
+            nome: String,
+            ruolo: String,
+            inchiostro: Int?,
+        ): CharSequence {
+            val contesto = itemView.context
+            val testo = SpannableString(contesto.getString(R.string.player_with_role, nome, RoleUtils.getRoleAbbreviation(contesto, ruolo)))
+            testo.setSpan(TextAppearanceSpan(contesto, R.style.TextAppearance_App_Caption), nome.length, testo.length, 0)
+            inchiostro?.let { testo.setSpan(ForegroundColorSpan(it), nome.length, testo.length, 0) }
+            return testo
         }
     }
 

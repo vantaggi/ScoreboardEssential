@@ -3336,3 +3336,15 @@ Segnalato dal proprietario: non si capisce che sport, nomi e killer point si met
 - **Debiti.** I nomi messi dopo il primo punto non danno l'ordine di chi serve. Con "Salta" e nessuna scelta lo sport resta calcio. Le altre barre a misura fissa hanno lo stesso taglio del titolo al 200%.
 - **Controllo e pattern vietati (10-review).** `scripts/misura-ui.py` a zero; nessun secondo primario, nessuna procedura a passi in un dialogo, nessun colore nuovo.
 - **Visto.** Immagini Robolectric: chiaro e alto contrasto a 411dp, scuro a 360dp (inglese, e italiano al 200%). **Non visto:** telefono vero o emulatore, tastiera sopra i campi e sopra l'elenco dei nomi, TalkBack, i movimenti.
+
+### Formazioni dentro le squadre (30 dicembre 2026)
+
+La sezione Formazioni era "orribile" (parole del proprietario): due campi stretti, da guardare soltanto, coi nomi che stavano gia' nelle squadre; chi non ha un ruolo finiva a centrocampo e sopra c'era "nessun modulo".
+
+- **Proposte e avvocati.** *A, toglierla.* Attacco: chi ha compilato i ruoli non li vede piu' in partita. *B, sigla e modulo dentro le squadre.* Attacco: col ruolo mancante il modulo e' inventato. *C, un campo unico e largo.* Attacco: quasi 500dp per ripetere i nomi, e coi nomi nuovi e' vuoto o falso.
+- **Scelta del proprietario: B, ma "facciamo a giro in porta [...] forse devono essere attivabili".** Verdetto: nessun interruttore nuovo, comanda "Cambio portiere a tempo". Acceso (il predefinito) vuol dire che si gira in porta: solo i nomi, nell'ordine in cui sono entrati. Spento, il portiere e' fisso: "Anna · POR", dalla porta all'attacco, e il modulo sotto il nome della squadra solo se c'e' il portiere e tutti hanno un ruolo.
+- **Diverso dalla bozza.** La sigla sta dopo il nome e il modulo sotto il titolo: in colonna prima del nome spezzavano "Massimiliano" a 360 e a 411dp.
+- **Tolti.** `FormationView`, il suo segnaposto, il disegno del campo e i loro stili e testi. Il PDF tiene l'elenco dei giocatori come prima.
+- **Accessibilita'.** TalkBack legge il ruolo intero ("Anna · Portiere"). Token, componenti e movimenti nuovi: nessuno.
+- **Limite.** Si vede solo il primo ruolo; chi gira in porta e vuole vedere gli altri ruoli li trova nella pagina Giocatori.
+- **Visto.** Immagini Robolectric nei tre temi, a 411 e 360dp, italiano al 200% e inglese. **Non visto:** telefono vero, TalkBack.

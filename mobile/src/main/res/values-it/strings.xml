@@ -172,6 +172,7 @@
     <string name="pair_slot_description">%1$s, posto %2$d: %3$s</string>
     <string name="pair_swap_description">Scambia i due giocatori di %1$s, il primo batte per primo</string>
     <string name="pair_swap_locked">Scambio bloccato a partita iniziata</string>
+    <string name="player_with_role">%1$s\u00A0· %2$s</string>
     <string name="label_formations">Formazioni</string>
     <!-- Foglio PARTITA: cio che si consulta, a un tocco dalla schermata di gioco. -->
     <string name="label_match_sheet">Partita</string>
@@ -183,8 +184,6 @@
     <string name="label_sheet_this_match">Questa partita</string>
     <string name="label_sheet_app">App</string>
     <string name="label_reset_match_time">Azzera tempo</string>
-    <string name="formation_label">%1$s: %2$s</string>
-    <string name="formation_none">%1$s: nessun modulo</string>
     <string name="select_scorer_title">Chi ha segnato?</string>
     <string name="scorer_skip">Salta</string>
     <plurals name="scorer_goals_description">

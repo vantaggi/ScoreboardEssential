@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Prima del primo punto il foglio Partita diventa "Nuova partita": squadre, sport, regola del 40-40 e chi serve per
   primo stanno insieme. I nomi si scrivono uno dietro l'altro in una pagina sola.
 
+### Cambiato
+- Calcio: la sezione Formazioni non c'e' piu'. Col cambio portiere spento il ruolo sta accanto al nome, dentro le
+  squadre, col modulo sotto il titolo; se si gira in porta restano solo i nomi.
+
 ### Corretto
 - La scelta dello sport diceva "punto secco" per il padel anche quando si giocava il killer point.
 - Le squadre fatte prima del primo punto, o rimaste fra una partita e l'altra, non si perdono piu' se il telefono
