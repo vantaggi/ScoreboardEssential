@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Non rilasciato]
 
+## [1.0.3] - 2026-12-30
+
 ### Aggiunto
 - Al primo avvio l'app chiede a cosa giochi, e il benvenuto segue lo sport scelto. "Salta" c'e' sempre.
 - Prima del primo punto il foglio Partita diventa "Nuova partita": squadre, sport, regola del 40-40 e chi serve per
@@ -28,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Il foglio Partita aperto arriva sempre fino in cima, anche con poco dentro.
 - L'orologio collegato si riconosce: l'icona ha la spunta, e nel foglio Partita c'e' scritto se e' collegato. Se il
   collegamento cade a schermo acceso, il telefono se ne accorge da solo.
+- Orologio: lo schermo verticale non e' piu' dichiarato come requisito per Google Play.
 
 ## [1.0.2] - 2026-12-29
 

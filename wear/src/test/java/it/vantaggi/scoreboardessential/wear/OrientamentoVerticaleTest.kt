@@ -20,4 +20,15 @@ class OrientamentoVerticaleTest {
             assertTrue("senza screenOrientation=portrait: $it", it.contains("android:screenOrientation=\"portrait\""))
         }
     }
+
+    @Test
+    fun `lo schermo verticale non e' un requisito per Google Play`() {
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        val requisito =
+            Regex("<uses-feature\\b[^>]*android.hardware.screen.portrait[^>]*>").find(manifest)?.value
+        assertTrue(
+            "senza required=false gli orologi che non dichiarano screen.portrait spariscono da Google Play: $requisito",
+            requisito?.contains("android:required=\"false\"") == true,
+        )
+    }
 }
