@@ -3298,7 +3298,8 @@ Segnalato dal proprietario con una schermata: sul 17-18 il registro aveva piu' d
 - **Misure** (Robolectric, 47 righe). Contenuto del foglio da 3011 a 995dp a 411dp; da 6877 a 1702dp a 320dp col testo al 200%.
 - **Pattern vietati (10-review).** Nessuno; `scripts/misura-ui.py --blocca` a zero.
 - **Resta cosi'.** «chi ha segnato?» compare anche senza giocatori in squadra, come nella striscia: toccandolo l'app dice di aggiungerli.
-- **Non visto a schermo.** Provato con Robolectric; da provare sul telefono, anche a rallentatore e con TalkBack.
+- **Debito.** Toccando «Mostra meno» mentre la lista si sta aprendo, l'altezza torna indietro dal punto in cui si trova, ma le righe a meta' dissolvenza diventano piene per un fotogramma e poi sfumano. Succede nell'animatore predefinito della lista (`DefaultItemAnimator`), che a un'interruzione chiude la dissolvenza invece di riprenderla; visto solo a 5x, e correggerlo vorrebbe dire scriverne uno nuovo.
+- **Visto a schermo.** Pixel_9a emulato, scuro, italiano: foglio pieno a partita vuota, registro corto, apertura e chiusura a 1x e a 5x, scorrimento e riapertura. Non visti: TalkBack, tema chiaro e alto contrasto (questi due solo con Robolectric).
 
 ### L'orologio collegato si vede (30 dicembre 2026)
 
