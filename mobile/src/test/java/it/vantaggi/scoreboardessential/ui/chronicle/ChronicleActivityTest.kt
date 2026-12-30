@@ -59,6 +59,8 @@ class ChronicleActivityTest {
                 .allowMainThreadQueries()
                 .build()
         setDatabaseInstance(database)
+        // Con -Pplay partono spente: qui si guarda la Cronaca intera, qualunque test sia passato prima.
+        FunzioniExtra.attive = true
         runBlocking {
             database.teamDao().insertWithId(Team(id = 1, name = "Rossi", color = 0xFFFFD600.toInt(), logoUri = null))
             // Blu notte: sulla card sparirebbe, la Cronaca lo schiarisce come grafica.

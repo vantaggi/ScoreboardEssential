@@ -41,14 +41,14 @@ class TestiDelTelefonoTest {
 
     @Test
     @Config(qualifiers = "it")
-    fun `il tasto finale del tutorial dice Inizia`() {
-        assertEquals("Inizia", context.getString(R.string.onboarding_finish))
+    fun `il tasto finale del tutorial dice che cosa apre`() {
+        assertEquals("Prepara la partita", context.getString(R.string.onboarding_prepare))
     }
 
     @Test
     @Config(qualifiers = "en")
-    fun `in inglese il tasto finale del tutorial dice Start`() {
-        assertEquals("Start", context.getString(R.string.onboarding_finish))
+    fun `in inglese il tasto finale del tutorial dice Set up the match`() {
+        assertEquals("Set up the match", context.getString(R.string.onboarding_prepare))
     }
 
     // Il titolo del dialogo del marcatore era 'Chi ha segnato?' cablato: in italiano anche per
@@ -59,13 +59,5 @@ class TestiDelTelefonoTest {
         val tema = ContextThemeWrapper(context, R.style.Theme_ScoreboardEssential)
         val radice = LayoutInflater.from(tema).inflate(R.layout.dialog_select_scorer, null)
         assertEquals("Who scored?", radice.findViewById<TextView>(R.id.select_scorer_title).text.toString())
-    }
-
-    // 'No formation' era cablato in inglese anche con l'app in italiano.
-    @Test
-    @Config(qualifiers = "it")
-    fun `la formazione assente si dice in italiano`() {
-        assertEquals("Rossi: nessun modulo", context.getString(R.string.formation_none, "Rossi"))
-        assertEquals("Rossi: 4-4-2", context.getString(R.string.formation_label, "Rossi", "4-4-2"))
     }
 }

@@ -22,6 +22,23 @@ data class Formation(
     fun isValid(): Boolean = goalkeeper.isNotEmpty()
 
     companion object {
+        /**
+         * Il modulo di una squadra (es. "2-1-1"), o null: ci vogliono il portiere e un ruolo per ciascuno, perche' chi
+         * non ce l'ha finirebbe a centrocampo e il modulo sarebbe inventato.
+         */
+        fun modulo(players: List<PlayerWithRoles>): String? =
+            fromPlayers(players)
+                .takeIf { it.isValid() && players.all { giocatore -> giocatore.roles.isNotEmpty() } }
+                ?.getFormationString()
+
+        /** Dalla porta all'attacco; chi non ha un ruolo resta in fondo, nell'ordine di prima. */
+        fun dallaPorta(players: List<PlayerWithRoles>): List<PlayerWithRoles> {
+            val reparti = listOf("PORTA", "DIFESA", "CENTROCAMPO", "ATTACCO")
+            return players.sortedBy { giocatore ->
+                giocatore.roles.firstOrNull()?.let { reparti.indexOf(it.category).takeIf { posto -> posto >= 0 } } ?: reparti.size
+            }
+        }
+
 /**
 * Crea una formazione dai giocatori, raggruppandoli per categoria di ruolo
 */

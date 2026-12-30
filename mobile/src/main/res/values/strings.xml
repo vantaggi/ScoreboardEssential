@@ -13,7 +13,6 @@
     <!-- Onboarding -->
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>
-    <string name="onboarding_finish">Start</string>
 
     <!-- Onboarding Step 1: Score Management -->
     <string name="onboarding_score_title">Score with a tap</string>
@@ -179,6 +178,7 @@
     <string name="pair_slot_description">%1$s, place %2$d: %3$s</string>
     <string name="pair_swap_description">Swap the two players of %1$s, the first one serves first</string>
     <string name="pair_swap_locked">Swap locked, the match has started</string>
+    <string name="player_with_role">%1$s\u00A0· %2$s</string>
     <string name="label_formations">Formations</string>
     <!-- Foglio PARTITA: cio che si consulta, a un tocco dalla schermata di gioco. -->
     <string name="label_match_sheet">Match</string>
@@ -190,8 +190,6 @@
     <string name="label_sheet_this_match">This match</string>
     <string name="label_sheet_app">App</string>
     <string name="label_reset_match_time">Reset time</string>
-    <string name="formation_label">%1$s: %2$s</string>
-    <string name="formation_none">%1$s: no formation</string>
     <string name="select_scorer_title">Who scored?</string>
     <string name="scorer_skip">Skip</string>
     <plurals name="scorer_goals_description">
@@ -254,6 +252,9 @@
     <string name="deuce_option_golden_point">Golden point</string>
     <string name="deuce_option_killer_point">Killer point</string>
     <string name="deuce_option_advantage">Advantage</string>
+    <string name="deuce_about_golden_point">The first point wins the game</string>
+    <string name="deuce_about_killer_point">One advantage only: back to deuce, the next point wins</string>
+    <string name="deuce_about_advantage">Two points in a row, with no limit</string>
     <string name="deuce_change_blocked">Finish the current match to change the 40–40 rule</string>
     <!-- Riga delle regole sotto il selettore dello sport: si compone dalla configurazione del motore -->
     <string name="rules_single_set">Single set</string>
@@ -513,4 +514,21 @@
     <string name="log_with_score">%1$s. Score %2$d to %3$d</string>
     <string name="tile_description">%1$s: %2$s</string>
     <string name="stats_out_of">of %1$d</string>
+
+    <!-- Preparare la partita: primo avvio, foglio Nuova partita, Chi gioca -->
+    <string name="names_title">Who is playing?</string>
+    <string name="names_hint">Type a name or tap someone already here. Empty places stay free.</string>
+    <string name="names_place">Player %1$d</string>
+    <string name="names_place_description">%1$s, player %2$d</string>
+    <string name="names_repeated">This name is already here. Add the initial of the surname.</string>
+    <string name="names_save">Save names</string>
+    <string name="names_leave_title">Leave without saving the names?</string>
+    <string name="names_leave_confirm">Leave without saving</string>
+    <string name="names_leave_keep">Keep typing</string>
+    <string name="onboarding_sport_title">What do you play?</string>
+    <string name="onboarding_sport_description">You can change it before any match.</string>
+    <string name="onboarding_prepare">Set up the match</string>
+    <string name="strip_prepare">New match\nSport and names ›</string>
+    <string name="label_go_to_scoreboard">Go to the scoreboard</string>
+    <string name="rule_first_serve">Serves first</string>
 </resources>

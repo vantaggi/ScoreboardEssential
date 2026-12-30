@@ -12,7 +12,8 @@ import kotlin.math.ceil
 
 /**
  * Lo stato dell'orologio nella testata del foglio Partita, fra il titolo e Chiudi: icona e parola. La parola c'e'
- * solo se entra intera: su uno schermo stretto col testo doppio resta l'icona. Si decide mentre si misura, perche'
+ * solo se entra intera: su uno schermo stretto col testo doppio resta l'icona, e accanto a un titolo lungo nemmeno
+ * quella (lo stato e' anche in cima al tabellone). Si decide mentre si misura, perche'
  * cambiare la visibilita' a disposizione gia' fatta lasciava l'icona al posto di prima.
  */
 class StatoDellOrologioView
@@ -28,7 +29,9 @@ class StatoDellOrologioView
             val icona = findViewById<View>(R.id.watch_status_icon)
             val parola = findViewById<TextView>(R.id.watch_status_text)
             val serve = icona.layoutParams.width + parola.marginStart + ceil(parola.paint.measureText(parola.text.toString()))
-            parola.isVisible = serve <= MeasureSpec.getSize(widthMeasureSpec)
+            val spazio = MeasureSpec.getSize(widthMeasureSpec)
+            parola.isVisible = serve <= spazio
+            icona.isVisible = icona.layoutParams.width <= spazio
             super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         }
     }

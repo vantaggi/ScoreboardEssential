@@ -456,18 +456,6 @@
     <style name="TextAppearance.App.Caption.Ampia">
         <item name="android:textSize">16sp</item>
     </style>
-    <!-- Il segnaposto di un giocatore nella formazione: l'iniziale nel tondo e il nome sotto. -->
-    <style name="TextAppearance.App.Formazione.Iniziale" parent="android:TextAppearance">
-        <item name="android:textSize">18sp</item>
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textFontWeight">600</item>
-    </style>
-    <style name="TextAppearance.App.Formazione.Nome" parent="android:TextAppearance">
-        <item name="android:textSize">12sp</item>
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textFontWeight">400</item>
-    </style>
-
     <!--
         Il punteggio del contorno (storico, statistiche, Cronaca, foglio): Inter 600 con cifre
         tabulari (tnum), cosi' le colonne di numeri stanno in fila. Il padre e' il TextAppearance

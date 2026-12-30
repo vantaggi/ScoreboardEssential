@@ -20,6 +20,7 @@ import it.vantaggi.scoreboardessential.core.RacketRules
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.databinding.ActivityMatchSettingsBinding
 import it.vantaggi.scoreboardessential.deuceLabel
+import it.vantaggi.scoreboardessential.deuceSpiegata
 import it.vantaggi.scoreboardessential.padelelite.PadelEliteActivity
 import it.vantaggi.scoreboardessential.sportLabel
 import it.vantaggi.scoreboardessential.sportRulesLine
@@ -182,7 +183,10 @@ class MatchSettingsActivity : AppCompatActivity() {
     private fun setupSportDropdown() {
         val sportIds = SportRegistry.selectable().map { it.id }
         binding.sportRow.setOnClickListener {
-            scegliLoSport(sportIds, viewModel.activeSport.value, viewModel.deuceRule.value) { selectedSport ->
+            val corrente = viewModel.activeSport.value
+            // Il 40-40 si conosce solo per lo sport in uso; per gli altri vale il predefinito.
+            val regolaDi = { id: String -> viewModel.deuceRule.value.takeIf { id == corrente } }
+            scegliLoSport(sportIds, corrente, regolaDi) { selectedSport ->
                 if (viewModel.activeSport.value != selectedSport) {
                     viewModel.saveActiveSport(selectedSport)
                 }
@@ -195,7 +199,7 @@ class MatchSettingsActivity : AppCompatActivity() {
         val regole = DeuceRule.entries
         binding.deuceRuleLayout.setOnClickListener {
             val corrente = regole.indexOf(viewModel.deuceRule.value)
-            scegliDaElenco(getString(R.string.settings_deuce_title), regole.map { etichettaDel40(it) }, corrente) { posizione ->
+            scegliDaElenco(getString(R.string.settings_deuce_title), regole.map { deuceSpiegata(this, it) }, corrente) { posizione ->
                 val scelta = regole[posizione]
                 if (viewModel.deuceRule.value != scelta) viewModel.saveDeuceRule(scelta)
             }

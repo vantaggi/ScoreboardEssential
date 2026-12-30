@@ -127,6 +127,8 @@ class PartitaASchermoTest {
         viewModel.addPlayerToTeam(PlayerWithRoles(Player(1, "Anna", 0, 0), emptyList()), 1)
         attendi("Anna non e' entrata") { viewModel.team1Players.value?.size == 1 }
 
+        // Prima del primo punto si apre la pagina dei nomi (PreparazioneDellaPartitaTest); a partita iniziata l'elenco.
+        viewModel.addScore(1)
         activity.findViewById<View>(R.id.add_team2_player_button).performClick()
         shadowOf(Looper.getMainLooper()).idle()
 
@@ -157,17 +159,6 @@ class PartitaASchermoTest {
             return if (piccola) dentro + "${vista.id.let(vista.resources::getResourceEntryName)} ${vista.width}x${vista.height}" else dentro
         }
         assertEquals(emptyList<String>(), piccoli(activity.findViewById(R.id.main_root)))
-    }
-
-    /** Rosso se il titolo della formazione tiene il nome di prima: si aggiornava solo cambiando un giocatore. */
-    @Test
-    fun `cambiato il nome della squadra cambia anche sopra la sua formazione`() {
-        val (activity, viewModel) = partitaDiCalcio()
-        viewModel.setTeam1Name("Rondine")
-        shadowOf(Looper.getMainLooper()).idle()
-
-        val titolo = activity.findViewById<TextView>(R.id.team1_formation_label).text.toString()
-        assertTrue(titolo, titolo.contains("Rondine"))
     }
 
     /** Rosso se la versione senza Padel Elite mostra nelle impostazioni del telefono le notifiche di una funzione che non ha. */
@@ -226,7 +217,8 @@ class PartitaASchermoTest {
     /** Rosso se le voci tornano nel grigio del testo secondario: sembravano spente. */
     @Test
     fun `le voci dei dialoghi a elenco sono in testo primario`() {
-        val (activity, _) = partitaDiCalcio()
+        val (activity, viewModel) = partitaDiCalcio()
+        viewModel.addScore(1)
         activity.findViewById<View>(R.id.add_team1_player_button).performClick()
         shadowOf(Looper.getMainLooper()).idle()
         val semplice = (ShadowDialog.getLatestDialog() as AlertDialog).listView
@@ -240,38 +232,62 @@ class PartitaASchermoTest {
         }
     }
 
-    /** Rosso se nel padel la rosa mostra i ruoli del calcio. */
+    /** Rosso se chi gira in porta vede ruoli o modulo, se col portiere fisso mancano, o se un ruolo mancante inventa il modulo. */
     @Test
-    fun `i ruoli si vedono solo dove hanno senso`() {
-        val adapter = TeamRosterAdapter {}
-        val (activity, _) = partitaDiCalcio()
-        adapter.submitList(listOf(PlayerWithRoles(Player(1, "Anna", 0, 0), listOf(Role(1, "Portiere", "PORTA")))))
-        shadowOf(Looper.getMainLooper()).idle()
+    fun `ruoli e modulo stanno nelle squadre solo col portiere fisso`() {
+        val (activity, viewModel) = partitaDiCalcio()
+        val adapter = activity.findViewById<RecyclerView>(R.id.team1_roster_recyclerview).adapter as TeamRosterAdapter
+        val modulo = activity.findViewById<TextView>(R.id.team1_formation)
 
-        fun ruoli(): Int {
-            val riga = adapter.onCreateViewHolder(FrameLayout(activity), 0)
-            adapter.onBindViewHolder(riga, 0)
-            return riga.itemView.findViewById<ViewGroup>(R.id.player_roles).childCount
-        }
-        assertEquals(1, ruoli())
-        adapter.mostraIRuoli = false
-        assertEquals(0, ruoli())
+        fun conRuolo(
+            id: Int,
+            nome: String,
+            ruolo: Role?,
+        ) = PlayerWithRoles(Player(id, nome, 0, 0), listOfNotNull(ruolo))
+
+        fun righe(): List<String> =
+            (0 until adapter.itemCount).map { posto ->
+                val riga = adapter.onCreateViewHolder(FrameLayout(activity), 0)
+                adapter.onBindViewHolder(riga, posto)
+                val nome = riga.itemView.findViewById<TextView>(R.id.player_name)
+                nome.text.toString().replace('\u00A0', ' ')
+            }
+        viewModel.addPlayerToTeam(conRuolo(1, "Elia", Role(14, "Centravanti", "ATTACCO")), 1)
+        viewModel.addPlayerToTeam(conRuolo(2, "Anna", Role(1, "Portiere", "PORTA")), 1)
+        attendi("la rosa") { adapter.itemCount == 2 }
+        assertEquals("si gira in porta", listOf("Elia", "Anna"), righe())
+        assertEquals(View.GONE, modulo.visibility)
+
+        viewModel.accendiIlCambioPortiere(false)
+        attendi("i ruoli") { righe() == listOf("Anna · POR", "Elia · ATT") }
+        assertEquals("0-0-1", modulo.text.toString())
+        assertEquals(View.VISIBLE, modulo.visibility)
+
+        viewModel.addPlayerToTeam(conRuolo(3, "Bruno", null), 1)
+        attendi("Bruno") { adapter.itemCount == 3 }
+        assertEquals("chi non ha un ruolo sta in fondo", "Bruno", righe().last())
+        assertEquals("il modulo sarebbe inventato", View.GONE, modulo.visibility)
     }
 
-    /** Rosso se il foglio torna a mostrare due campi vuoti, o se il primo giocatore, di una squadra qualunque, non li fa comparire. */
+    /** Rosso se chi e' gia' in squadra resta col nome o col ruolo di quando e' entrato fino al riavvio, o cambia posto. */
     @Test
-    fun `le formazioni compaiono col primo giocatore e spariscono con l'ultimo`() {
-        val (activity, viewModel) = partitaDiCalcio()
-        val formazioni = activity.findViewById<View>(R.id.formations_card)
-        val bruno = PlayerWithRoles(Player(2, "Bruno", 0, 0), emptyList())
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(View.GONE, formazioni.visibility)
+    fun `nome e ruolo cambiati in Giocatori arrivano a chi e' gia' in squadra`() {
+        val (_, viewModel) = partitaDiCalcio()
+        val attacco = Role(14, "Centravanti", "ATTACCO")
+        runBlocking { db.playerDao().insertRole(attacco) }
+        viewModel.allPlayers.value
+            .orEmpty()
+            .sortedBy { it.player.playerId }
+            .forEach { viewModel.addPlayerToTeam(it, 1) }
+        attendi("la rosa") { viewModel.team1Players.value?.size == 2 }
 
-        viewModel.addPlayerToTeam(bruno, 2)
-        attendi("le formazioni non compaiono") { formazioni.visibility == View.VISIBLE }
-
-        viewModel.removePlayerFromTeam(bruno, 2)
-        attendi("le formazioni restano") { formazioni.visibility == View.GONE }
+        runBlocking { db.playerDao().updatePlayerWithRoles(Player(1, "Annalisa", 0, 0), listOf(attacco.roleId)) }
+        attendi("il nome nuovo") { viewModel.team1Players.value?.map { it.player.playerName } == listOf("Annalisa", "Bruno") }
+        attendi("il ruolo") {
+            viewModel.team1Players.value
+                ?.first()
+                ?.roles == listOf(attacco)
+        }
     }
 
     /** Rosso se annullando un −1 il dialogo parla di un gol e di un punteggio che scende: invece risale. */

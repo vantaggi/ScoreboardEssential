@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Il primo passo del benvenuto: a cosa si gioca. Nessuno sport e' gia' scelto; un tocco sceglie e va avanti. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:id="@+id/scelta_sport_elenco"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/space_24"
+        android:paddingVertical="@dimen/space_24">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:text="@string/onboarding_sport_title"
+            android:textAppearance="@style/TextAppearance.App.Titolo.Grande" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_12"
+            android:layout_marginBottom="@dimen/space_24"
+            android:text="@string/onboarding_sport_description"
+            android:textAppearance="@style/TextAppearance.App.Caption.Ampia" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

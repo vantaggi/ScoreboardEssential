@@ -1093,8 +1093,8 @@ class MainActivityLayoutTest {
                     activity.findViewById<View>(R.id.add_team1_player_button).getGlobalVisibleRect(Rect()),
                 )
                 assertTrue(
-                    "le formazioni invece restano solo del calcio",
-                    activity.findViewById<View>(R.id.formations_card).visibility == View.GONE,
+                    "il modulo invece resta solo del calcio",
+                    activity.findViewById<View>(R.id.team1_formation).visibility == View.GONE,
                 )
             }
         }
