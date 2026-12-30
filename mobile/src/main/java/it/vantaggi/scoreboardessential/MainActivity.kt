@@ -19,6 +19,7 @@ import android.text.style.AbsoluteSizeSpan
 import android.text.style.TypefaceSpan
 import android.util.Log
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -42,6 +43,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.doOnPreDraw
+import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -62,6 +64,7 @@ import it.vantaggi.scoreboardessential.cartelli.Cartelli
 import it.vantaggi.scoreboardessential.cartelli.conLaBarra
 import it.vantaggi.scoreboardessential.core.ClockMode
 import it.vantaggi.scoreboardessential.core.DettaglioDelLato
+import it.vantaggi.scoreboardessential.core.DeuceRule
 import it.vantaggi.scoreboardessential.core.EtichettaSquadra
 import it.vantaggi.scoreboardessential.core.ExportResult
 import it.vantaggi.scoreboardessential.core.MatchSummarizer
@@ -96,6 +99,7 @@ import it.vantaggi.scoreboardessential.ui.InsetDividerDecoration
 import it.vantaggi.scoreboardessential.ui.MatchSettingsActivity
 import it.vantaggi.scoreboardessential.ui.onboarding.OnboardingActivity
 import it.vantaggi.scoreboardessential.ui.scegliDaElenco
+import it.vantaggi.scoreboardessential.ui.scegliLoSport
 import it.vantaggi.scoreboardessential.ui.statistics.StatisticsActivity
 import it.vantaggi.scoreboardessential.utils.Aspetto
 import it.vantaggi.scoreboardessential.utils.ExportBlocked
@@ -153,6 +157,11 @@ private const val NON_RIPETERE = -1
 
 /** Se il registro del foglio era aperto quando la schermata si e' ricreata (tema, lingua). */
 private const val STATO_REGISTRO_APERTO = "registro_aperto"
+
+private const val STATO_FOGLIO_APERTO_DA_SOLO = "foglio_aperto_da_solo"
+
+// Dalla scala dei caratteri in su il valore di una regola va sotto il suo nome: accanto spezzerebbe le parole.
+private const val SCALA_VALORE_SOTTO = 1.3f
 
 // Rientrando nell'app il numero e' gia' giusto: i fogli non girano per i primi momenti, come al polso.
 private const val GUARDIA_DEL_RIENTRO_MS = 500L
@@ -249,6 +258,17 @@ class MainActivity :
             }
         }
 
+    // Il benvenuto torna con OK quando si tocca "Prepara la partita": il foglio si apre da solo, una volta. Con Salta no.
+    private val benvenutoLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { risultato ->
+            if (risultato.resultCode != RESULT_OK) return@registerForActivityResult
+            foglioApertoDaSolo = true
+            apriIlFoglioDallAlto()
+        }
+
+    // Il foglio l'ha aperto il benvenuto: finche' resta aperto il suo comando in alto dice "Salta" e non "Chiudi".
+    private var foglioApertoDaSolo = false
+
     // La Serata torna con OK quando l'utente preme "Inizia la partita": le coppie composte diventano le rose.
     private val serataLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { risultato ->
@@ -285,6 +305,7 @@ class MainActivity :
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         registroAperto = savedInstanceState?.getBoolean(STATO_REGISTRO_APERTO) == true
+        foglioApertoDaSolo = savedInstanceState?.getBoolean(STATO_FOGLIO_APERTO_DA_SOLO) == true
         // La lingua non si applica piu' qui ma per tutta l'app (vedi LocaleHelper): resta solo
         // da recuperare, una volta, la scelta fatta con la versione precedente.
         it.vantaggi.scoreboardessential.utils.LocaleHelper
@@ -466,9 +487,7 @@ class MainActivity :
 
     private fun setupRecyclerViews() {
         team1RosterAdapter =
-            TeamRosterAdapter { playerWithRoles ->
-                showRemovePlayerDialog(playerWithRoles, 1)
-            }
+            TeamRosterAdapter { playerWithRoles -> toccaChiGioca(playerWithRoles, 1) }
         team1RosterRecyclerView.apply {
             adapter = team1RosterAdapter
             layoutManager = LinearLayoutManager(this@MainActivity)
@@ -476,9 +495,7 @@ class MainActivity :
         }
 
         team2RosterAdapter =
-            TeamRosterAdapter { playerWithRoles ->
-                showRemovePlayerDialog(playerWithRoles, 2)
-            }
+            TeamRosterAdapter { playerWithRoles -> toccaChiGioca(playerWithRoles, 2) }
         team2RosterRecyclerView.apply {
             adapter = team2RosterAdapter
             layoutManager = LinearLayoutManager(this@MainActivity)
@@ -508,7 +525,7 @@ class MainActivity :
             aggiornaDescrizioni()
             aggiornaSchermoAcceso()
             aggiornaStriscia()
-            aggiornaCorrezioneDelServizio()
+            aggiornaIlFoglio()
         }
 
         // A fine game, per qualche secondo, le sigle di chi serve adesso al posto dei pallini.
@@ -566,13 +583,20 @@ class MainActivity :
 
         viewModel.matchTimerValue.observe(this) { timeInMillis ->
             updateTimerTextView(timeInMillis)
+            if (viewModel.inPreparazione() != inPreparazione) {
+                aggiornaIlFoglio()
+                aggiornaStriscia()
+            }
         }
 
         viewModel.keeperTimerValue.observe(this) { timeInMillis ->
             updateKeeperTimerTextView(timeInMillis)
         }
 
-        viewModel.keeperAttivo.observe(this) { mostraSlotPortiere() }
+        viewModel.keeperAttivo.observe(this) {
+            mostraSlotPortiere()
+            aggiornaLeRegole()
+        }
 
         // Il colore del conto dipende anche dal fatto che corra: si riscrive al cambio di stato.
         viewModel.isKeeperTimerRunning.observe(this) {
@@ -590,6 +614,7 @@ class MainActivity :
             aggiornaLeCoppie()
             // La proposta di chi serve porta le sigle dei giocatori.
             aggiornaStriscia()
+            aggiornaLeRegole()
         }
 
         viewModel.team2Players.observe(this) { players ->
@@ -597,6 +622,7 @@ class MainActivity :
             mostraLeFormazioni()
             aggiornaLeCoppie()
             aggiornaStriscia()
+            aggiornaLeRegole()
         }
 
         // La notizia dell'orologio e' uno stato: il badge e la card restano finche' non c'e' una
@@ -648,6 +674,8 @@ class MainActivity :
                 timerStartButton,
                 getString(if (isRunning) R.string.timer_state_running else R.string.timer_state_stopped),
             )
+            aggiornaIlFoglio()
+            aggiornaStriscia()
         }
 
         viewModel.isWearConnected.observe(this) { aggiornaIconaOrologio() }
@@ -668,15 +696,14 @@ class MainActivity :
         }
 
         viewModel.showOnboarding.observe(this) {
-            val intent = Intent(this, OnboardingActivity::class.java)
-            startActivity(intent)
+            benvenutoLauncher.launch(Intent(this, OnboardingActivity::class.java))
         }
 
         viewModel.canUndo.observe(this) {
             refreshUndoButtonState()
             // Il registro non vuoto e' anche il lucchetto dello scambio delle coppie.
             aggiornaLeCoppie()
-            aggiornaCorrezioneDelServizio()
+            aggiornaIlFoglio()
         }
 
         viewModel.sportCapabilities.observe(this) { sportCapabilities ->
@@ -726,7 +753,6 @@ class MainActivity :
         val orologioVisibile = sportCapabilities.clock != ClockMode.NONE
         timerStartButton.visibility = if (orologioVisibile) View.VISIBLE else View.GONE
         mostraSlotPortiere()
-        findViewById<View>(R.id.sheet_reset_timer_button).visibility = if (orologioVisibile) View.VISIBLE else View.GONE
         // Le rose restano in ogni sport: nel padel e nel tennis sono l'unico posto dove si
         // assegnano i giocatori ai lati, e senza di loro l'export verso Padel Elite (4 giocatori,
         // 2 per lato) e l'ordine di servizio per nome erano impossibili. Legarle alle formazioni le
@@ -746,6 +772,7 @@ class MainActivity :
         matchLogAdapter.notifyDataSetChanged()
         aggiornaDescrizioni()
         aggiornaStriscia()
+        aggiornaIlFoglio()
         dimensionaINumeri(if (sportASet) TOKEN_LARGHI_RACCHETTA else TOKEN_LARGHI_CALCIO)
     }
 
@@ -776,6 +803,7 @@ class MainActivity :
                 resources.getQuantityString(R.plurals.serata_sheet_summary, serata.presenti.size, serata.presenti.size, serata.giocate.size)
             comando.setText(R.string.serata_sheet_open)
         }
+        mostraIComandiDellaPartita()
     }
 
     /**
@@ -787,6 +815,7 @@ class MainActivity :
         val stato = viewModel.direttaStato.value
         val visibile = viewModel.direttaDisponibile() || stato.fase != DirettaFase.SPENTA
         findViewById<View>(R.id.diretta_card).visibility = if (visibile) View.VISIBLE else View.GONE
+        mostraIComandiDellaPartita()
         if (!visibile) return
         val interruttore = findViewById<MaterialSwitch>(R.id.diretta_switch)
         // Allineare l'interruttore allo stato non deve accendere ne' spegnere niente: il listener esce mentre si imposta.
@@ -831,8 +860,7 @@ class MainActivity :
         val azione = DirettaIntent.azioneDaEseguire(intent, ricreata)
         DirettaIntent.consuma(intent)
         if (azione == null) return
-        findViewById<NestedScrollView>(R.id.match_sheet).scrollTo(0, 0)
-        matchSheet.state = BottomSheetBehavior.STATE_EXPANDED
+        apriIlFoglioDallAlto()
         if (azione == DirettaAzione.INTERROMPI && viewModel.direttaAccesa()) chiediDiSpegnereLaDiretta()
     }
 
@@ -882,7 +910,11 @@ class MainActivity :
             for (posto in 1..2) {
                 val giocatore = rosa.getOrNull(posto - 1)
                 findViewById<View>(slotId(indice + 1, posto)).setOnClickListener {
-                    if (giocatore == null) showAddPlayerToTeamDialog(indice + 1) else showRemovePlayerDialog(giocatore, indice + 1)
+                    when {
+                        siScrivonoINomi() -> apriINomi(indice + 1, posto)
+                        giocatore == null -> showAddPlayerToTeamDialog(indice + 1)
+                        else -> showRemovePlayerDialog(giocatore, indice + 1)
+                    }
                 }
             }
         }
@@ -922,11 +954,12 @@ class MainActivity :
                 viewModel.team2Name.value ?: getString(R.string.label_team_2),
                 rose()[0],
                 rose()[1],
+                daPreparare = viewModel.inPreparazione() && rose().all { it.isEmpty() },
             )
         ViewCompat.setAccessibilityLiveRegion(lastActionText, ViewCompat.ACCESSIBILITY_LIVE_REGION_NONE)
         lastActionText.maxLines = stato.righe
         lastActionText.text = stato.testo
-        impostaAzioneDellaStriscia(stato.daAttribuire, stato.terminaPartita, stato.sceltaDelServizio)
+        impostaAzioneDellaStriscia(stato.daAttribuire, stato.terminaPartita, stato.sceltaDelServizio, stato.preparaLaPartita)
     }
 
     /** I nomi dei giocatori delle due squadre, nell'ordine del servizio. */
@@ -992,15 +1025,131 @@ class MainActivity :
         }
     }
 
+    /** Com'e' vestito il foglio adesso: "Nuova partita" o "Partita". */
+    private var inPreparazione: Boolean? = null
+
     /**
-     * «Correggi chi serve» c'e' negli sport col servizio, a partita cominciata e non finita: prima del
-     * primo punto la proposta e' nella striscia.
+     * Prima del primo punto il foglio e' "Nuova partita": rose, regole che si possono ancora cambiare e "Vai al
+     * tabellone". Dal primo punto, anche dall'orologio, o col cronometro partito e' "Partita": registro, condividi e
+     * Fine partita, che sullo 0-0 non servono a niente.
      */
-    private fun aggiornaCorrezioneDelServizio() {
+    private fun aggiornaIlFoglio() {
+        val prepara = viewModel.inPreparazione()
+        inPreparazione = prepara
+        findViewById<TextView>(R.id.match_sheet_title).setText(if (prepara) R.string.new_match else R.string.label_match_sheet)
+        listOf(R.id.match_rules_title, R.id.match_rules_card, R.id.go_to_scoreboard_button).forEach {
+            findViewById<View>(it).isVisible = prepara
+        }
+        listOf(R.id.match_log_header, R.id.match_log_recyclerview, R.id.share_match_button, R.id.reset_scores_button).forEach {
+            findViewById<View>(it).isVisible = !prepara
+        }
+        val cronometro = (capabilities?.clock ?: ClockMode.COUNT_UP) != ClockMode.NONE
+        findViewById<View>(R.id.sheet_reset_timer_button).isVisible = !prepara && cronometro
+        // Prima del primo punto chi serve si sceglie nelle regole; a partita finita non serve piu' nessuno.
         val display = viewModel.scoreDisplay.value
-        val visibile = display?.servingSide != null && !display.matchOver && viewModel.canUndo.value == true
-        findViewById<View>(R.id.serve_correct_button).visibility = if (visibile) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.serve_correct_button).isVisible =
+            !prepara && display?.servingSide != null && !display.matchOver && viewModel.canUndo.value == true
+        aggiornaLeRegole()
+        mostraIComandiDellaPartita()
+        intitolaLaChiusura()
     }
+
+    /** Il gruppo "Questa partita" c'e' solo se ha almeno un comando. */
+    private fun mostraIComandiDellaPartita() {
+        val comandi =
+            listOf(R.id.serata_card, R.id.diretta_card, R.id.serve_correct_button, R.id.share_match_button, R.id.sheet_reset_timer_button)
+        val qualcuno = comandi.any { findViewById<View>(it).isVisible }
+        findViewById<View>(R.id.match_actions).isVisible = qualcuno
+        findViewById<View>(R.id.match_actions_card).isVisible = qualcuno
+    }
+
+    private fun intitolaLaChiusura() {
+        val salta = foglioApertoDaSolo && inPreparazione == true
+        findViewById<Button>(R.id.match_sheet_close_button).setText(if (salta) R.string.onboarding_skip else R.string.label_close_sheet)
+    }
+
+    /** Le regole della partita che comincia, solo quelle dello sport: 40-40 e chi serve, oppure il cambio portiere. */
+    private fun aggiornaLeRegole() {
+        if (inPreparazione != true) return
+        val sport = viewModel.activeSport.value ?: SportRegistry.FOOTBALL
+        scriviLaRegola(R.id.rule_sport_row, R.string.settings_sport_title, sportLabel(this, sport))
+        scriviLaRegola(R.id.rule_deuce_row, R.string.settings_deuce_title, viewModel.regolaDel40()?.let { deuceLabel(this, it) })
+        scriviLaRegola(R.id.rule_serve_row, R.string.rule_first_serve, chiServePerPrimo())
+        findViewById<MaterialSwitch>(R.id.rule_keeper_switch).apply {
+            isVisible = capabilities?.hasAuxCountdown == true
+            setOnCheckedChangeListener(null)
+            isChecked = viewModel.keeperAttivo.value ?: true
+            setOnCheckedChangeListener { _, acceso -> viewModel.accendiIlCambioPortiere(acceso) }
+        }
+    }
+
+    /** Il nome di chi batte per primo, o della squadra se nel suo posto non c'e' nessuno; null dove non si serve. */
+    private fun chiServePerPrimo(): String? {
+        val display = viewModel.scoreDisplay.value ?: return null
+        val lato = display.servingSide ?: return null
+        val rosa = rose()[lato - 1]
+        val indice = indiceDiChiServe(lato, lato, display.servingPlayerSlot, rosa.size) ?: 0
+        return rosa.getOrNull(indice) ?: nomiDelleSquadre()[lato - 1]
+    }
+
+    private fun scriviLaRegola(
+        @IdRes riga: Int,
+        @StringRes nome: Int,
+        valore: String?,
+    ) {
+        val vista = findViewById<View>(riga)
+        vista.isVisible = valore != null
+        vista.findViewById<TextView>(R.id.regola_nome).setText(nome)
+        vista.findViewById<TextView>(R.id.regola_valore).text = valore
+    }
+
+    private fun setupRegole() {
+        val righe = listOf(R.id.rule_sport_row, R.id.rule_deuce_row, R.id.rule_serve_row).map { findViewById<View>(it) }
+        if (resources.configuration.fontScale >= SCALA_VALORE_SOTTO) {
+            righe.forEach { riga ->
+                riga.findViewById<LinearLayout>(R.id.regola_testi).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.START
+                }
+                riga.findViewById<View>(R.id.regola_nome).layoutParams =
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
+        }
+        val (sport, quaranta, servizio) = righe
+        sport.setOnClickListener {
+            scegliLoSport(SportRegistry.selectable().map { it.id }, viewModel.activeSport.value, viewModel::regolaSceltaPer) {
+                if (!viewModel.scegliLoSportDellaPartita(it)) {
+                    snackbarSopraLaStriscia(getString(R.string.sport_change_blocked), Snackbar.LENGTH_LONG).show()
+                }
+            }
+        }
+        quaranta.setOnClickListener {
+            val regole = DeuceRule.entries
+            val corrente = regole.indexOf(viewModel.regolaDel40())
+            scegliDaElenco(getString(R.string.settings_deuce_title), regole.map { deuceLabel(this, it) }, corrente) {
+                viewModel.scegliLaRegolaDel40(regole[it])
+            }
+        }
+        servizio.setOnClickListener { apriSceltaDelServizio() }
+        findViewById<View>(R.id.go_to_scoreboard_button).setOnClickListener { matchSheet.state = BottomSheetBehavior.STATE_HIDDEN }
+    }
+
+    private fun apriIlFoglioDallAlto() {
+        intitolaLaChiusura()
+        findViewById<NestedScrollView>(R.id.match_sheet).scrollTo(0, 0)
+        matchSheet.state = BottomSheetBehavior.STATE_EXPANDED
+    }
+
+    /**
+     * Prima della partita i nomi si scrivono nella loro pagina. Con un gruppo di Padel Elite resta la scelta dalla rosa
+     * del gruppo, che tiene il collegamento coi giocatori della dashboard.
+     */
+    private fun siScrivonoINomi(): Boolean = viewModel.inPreparazione() && !viewModel.sceltaDalGruppoPossibile()
+
+    private fun apriINomi(
+        squadra: Int,
+        posto: Int,
+    ) = startActivity(ChiGiocaActivity.intent(this, squadra, posto))
 
     /**
      * Il tocco sulla striscia e' la scorciatoia del marcatore: apre lo stesso dialogo della riga del
@@ -1012,11 +1161,13 @@ class MainActivity :
         daAttribuire: MatchEvent?,
         terminaPartita: Boolean = false,
         sceltaDelServizio: Boolean = false,
+        preparaLaPartita: Boolean = false,
     ) {
         val azione =
             when {
                 terminaPartita -> View.OnClickListener { showEndMatchConfirmation() }
                 sceltaDelServizio -> View.OnClickListener { apriSceltaDelServizio() }
+                preparaLaPartita -> View.OnClickListener { apriIlFoglioDallAlto() }
                 daAttribuire != null -> View.OnClickListener { apriAttribuzione(daAttribuire) }
                 else -> null
             }
@@ -1087,6 +1238,7 @@ class MainActivity :
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATO_REGISTRO_APERTO, registroAperto)
+        outState.putBoolean(STATO_FOGLIO_APERTO_DA_SOLO, foglioApertoDaSolo)
     }
 
     /**
@@ -1193,6 +1345,7 @@ class MainActivity :
         setupPlayerManagementButtons()
         setupNavigationButtons()
         setupMatchSheet()
+        setupRegole()
     }
 
     /**
@@ -1253,10 +1406,7 @@ class MainActivity :
         // e' una NestedScrollView e tiene lo scrollY anche da nascosto: si riporta in cima SEMPRE,
         // non solo con una notizia, perche' chi tocca l'icona cerca lo stato dell'orologio e questo
         // sta in testa al foglio; senza, la card poteva restare fuori vista.
-        findViewById<View>(R.id.wear_status_icon).setOnClickListener {
-            findViewById<NestedScrollView>(R.id.match_sheet).scrollTo(0, 0)
-            matchSheet.state = BottomSheetBehavior.STATE_EXPANDED
-        }
+        findViewById<View>(R.id.wear_status_icon).setOnClickListener { apriIlFoglioDallAlto() }
         findViewById<View>(R.id.match_log_toggle).setOnClickListener { apriOChiudiIlRegistro(!registroAperto, anima = true) }
         findViewById<View>(R.id.match_sheet_close_button).setOnClickListener {
             matchSheet.state = BottomSheetBehavior.STATE_HIDDEN
@@ -1278,6 +1428,8 @@ class MainActivity :
         if (nascosto) {
             scrim.alpha = 0f
             apriOChiudiIlRegistro(false, anima = false)
+            foglioApertoDaSolo = false
+            intitolaLaChiusura()
         }
         findViewById<View>(R.id.scoreboard_live).importantForAccessibility =
             if (nascosto) {
@@ -1549,11 +1701,11 @@ class MainActivity :
 
     private fun setupPlayerManagementButtons() {
         findViewById<Button>(R.id.add_team1_player_button).setOnClickListener {
-            showAddPlayerToTeamDialog(1)
+            aggiungiUnGiocatore(1)
         }
 
         findViewById<Button>(R.id.add_team2_player_button).setOnClickListener {
-            showAddPlayerToTeamDialog(2)
+            aggiungiUnGiocatore(2)
         }
 
         findViewById<Button>(R.id.team1_swap_button).setOnClickListener { viewModel.swapPlayers(1) }
@@ -1857,13 +2009,35 @@ class MainActivity :
                 }
             when {
                 elenco == null -> mostraIGiocatoriDellApp(team, alPostoDi)
-                elenco.voci.isEmpty() -> nessunGiocatoreDisponibile()
+                elenco.voci.isEmpty() -> nessunGiocatoreDisponibile(team, alPostoDi)
                 else -> mostraLaSceltaConLaDashboard(team, elenco, alPostoDi)
             }
         }
     }
 
-    private fun nessunGiocatoreDisponibile() {
+    /** Una riga della rosa: prima della partita il nome si cambia nella sua pagina, dopo si toglie o si corregge. */
+    private fun toccaChiGioca(
+        giocatore: PlayerWithRoles,
+        team: Int,
+    ) {
+        val rosa = (if (team == 1) viewModel.team1Players else viewModel.team2Players).value.orEmpty()
+        if (siScrivonoINomi()) apriINomi(team, rosa.indexOf(giocatore) + 1) else showRemovePlayerDialog(giocatore, team)
+    }
+
+    /** Dal comando sotto una rosa: prima della partita la pagina dei nomi, sul primo posto libero. */
+    private fun aggiungiUnGiocatore(team: Int) {
+        if (siScrivonoINomi()) apriINomi(team, rose()[team - 1].size + 1) else showAddPlayerToTeamDialog(team)
+    }
+
+    /** Nessuno da scegliere: per aggiungere si scrive un nome nuovo, per correggere si passa da Giocatori. */
+    private fun nessunGiocatoreDisponibile(
+        team: Int,
+        alPostoDi: PlayerWithRoles?,
+    ) {
+        if (alPostoDi == null) {
+            apriINomi(team, rose()[team - 1].size + 1)
+            return
+        }
         snackbarSopraLaStriscia(getString(R.string.no_available_players), Snackbar.LENGTH_LONG)
             .setAction(getString(R.string.manage)) {
                 startActivity(Intent(this, PlayersManagementActivity::class.java))
@@ -1896,7 +2070,7 @@ class MainActivity :
             }
 
         if (availablePlayers.isEmpty()) {
-            nessunGiocatoreDisponibile()
+            nessunGiocatoreDisponibile(team, alPostoDi)
             return
         }
 

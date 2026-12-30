@@ -127,6 +127,8 @@ class PartitaASchermoTest {
         viewModel.addPlayerToTeam(PlayerWithRoles(Player(1, "Anna", 0, 0), emptyList()), 1)
         attendi("Anna non e' entrata") { viewModel.team1Players.value?.size == 1 }
 
+        // Prima del primo punto si apre la pagina dei nomi (PreparazioneDellaPartitaTest); a partita iniziata l'elenco.
+        viewModel.addScore(1)
         activity.findViewById<View>(R.id.add_team2_player_button).performClick()
         shadowOf(Looper.getMainLooper()).idle()
 
@@ -226,7 +228,8 @@ class PartitaASchermoTest {
     /** Rosso se le voci tornano nel grigio del testo secondario: sembravano spente. */
     @Test
     fun `le voci dei dialoghi a elenco sono in testo primario`() {
-        val (activity, _) = partitaDiCalcio()
+        val (activity, viewModel) = partitaDiCalcio()
+        viewModel.addScore(1)
         activity.findViewById<View>(R.id.add_team1_player_button).performClick()
         shadowOf(Looper.getMainLooper()).idle()
         val semplice = (ShadowDialog.getLatestDialog() as AlertDialog).listView

@@ -6,8 +6,11 @@ import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
+import it.vantaggi.scoreboardessential.core.SportRegistry
+import it.vantaggi.scoreboardessential.ui.elencaGliSport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -79,5 +82,29 @@ class BenvenutoTest {
                 if (contenuto.height > vista.height) assertTrue("non scorre", vista.canScrollVertically(1))
             }
         }
+    }
+
+    /** Rosso se la domanda dello sport a carattere grande si taglia invece di scorrere. */
+    @Test
+    fun `la scelta dello sport si raggiunge tutta a 320dp e carattere doppio`() {
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        val configurazione = Configuration(app.resources.configuration).apply { fontScale = 2f }
+        val contesto = ContextThemeWrapper(app.createConfigurationContext(configurazione), R.style.Theme_ScoreboardEssential)
+        val vista = LayoutInflater.from(contesto).inflate(R.layout.fragment_scelta_sport, null) as ViewGroup
+        val elenco = vista.findViewById<LinearLayout>(R.id.scelta_sport_elenco)
+        elenco.elencaGliSport(SportRegistry.selectable().map { it.id }, null, { null }) {}
+        val densita = vista.resources.displayMetrics.density
+        vista.measure(
+            View.MeasureSpec.makeMeasureSpec((320 * densita).toInt(), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec((480 * densita).toInt(), View.MeasureSpec.EXACTLY),
+        )
+        vista.layout(0, 0, vista.measuredWidth, vista.measuredHeight)
+        val padel = elenco.findViewWithTag<View>(SportRegistry.PADEL)
+        assertTrue("non scorre", vista.canScrollVertically(1))
+        assertTrue(elenco.getChildAt(elenco.childCount - 1).bottom <= elenco.height)
+        assertTrue(
+            "si gioca il killer point, non il punto secco",
+            padel.findViewById<TextView>(R.id.scelta_descrizione).text.contains("un vantaggio, poi punto secco"),
+        )
     }
 }

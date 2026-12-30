@@ -175,6 +175,7 @@ class ComponentiDelContornoTest {
                 R.layout.activity_match_settings,
                 R.layout.content_scoreboard_details,
                 R.layout.activity_onboarding,
+                R.layout.activity_chi_gioca,
                 R.layout.dialog_create_player,
                 R.layout.match_item,
             )
@@ -193,7 +194,7 @@ class ComponentiDelContornoTest {
             assertTrue("${contesto.resources.getResourceEntryName(id)} ha ${primari.size} primari", primari.size <= 1)
             primariTrovati += primari.size
         }
-        // Non e' un test vuoto: il foglio ha TERMINA e l'onboarding ha AVANTI.
+        // Non e' un test vuoto: il foglio ha TERMINA e Chi gioca? ha Salva i nomi (Avanti del benvenuto nasce nascosto).
         assertTrue(primariTrovati >= 2)
     }
 

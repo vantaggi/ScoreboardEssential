@@ -41,14 +41,14 @@ class TestiDelTelefonoTest {
 
     @Test
     @Config(qualifiers = "it")
-    fun `il tasto finale del tutorial dice Inizia`() {
-        assertEquals("Inizia", context.getString(R.string.onboarding_finish))
+    fun `il tasto finale del tutorial dice che cosa apre`() {
+        assertEquals("Prepara la partita", context.getString(R.string.onboarding_prepare))
     }
 
     @Test
     @Config(qualifiers = "en")
-    fun `in inglese il tasto finale del tutorial dice Start`() {
-        assertEquals("Start", context.getString(R.string.onboarding_finish))
+    fun `in inglese il tasto finale del tutorial dice Set up the match`() {
+        assertEquals("Set up the match", context.getString(R.string.onboarding_prepare))
     }
 
     // Il titolo del dialogo del marcatore era 'Chi ha segnato?' cablato: in italiano anche per

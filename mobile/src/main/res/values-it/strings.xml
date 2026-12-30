@@ -12,7 +12,6 @@
     <!-- Onboarding -->
     <string name="onboarding_skip">Salta</string>
     <string name="onboarding_next">Avanti</string>
-    <string name="onboarding_finish">Inizia</string>
 
     <!-- Onboarding Step 1: Score Management -->
     <string name="onboarding_score_title">Segna con un tocco</string>
@@ -516,4 +515,21 @@
     <string name="log_with_score">%1$s. Punteggio %2$d a %3$d</string>
     <string name="tile_description">%1$s: %2$s</string>
     <string name="stats_out_of">su %1$d</string>
+
+    <!-- Preparare la partita: primo avvio, foglio Nuova partita, Chi gioca -->
+    <string name="names_title">Chi gioca?</string>
+    <string name="names_hint">Scrivi un nome o tocca chi c\'è già. I vuoti restano liberi.</string>
+    <string name="names_place">Giocatore %1$d</string>
+    <string name="names_place_description">%1$s, giocatore %2$d</string>
+    <string name="names_repeated">Questo nome c\'è già. Aggiungi l\'iniziale del cognome.</string>
+    <string name="names_save">Salva i nomi</string>
+    <string name="names_leave_title">Uscire senza salvare i nomi?</string>
+    <string name="names_leave_confirm">Esci senza salvare</string>
+    <string name="names_leave_keep">Continua a scrivere</string>
+    <string name="onboarding_sport_title">A cosa giochi?</string>
+    <string name="onboarding_sport_description">Puoi cambiarlo prima di ogni partita.</string>
+    <string name="onboarding_prepare">Prepara la partita</string>
+    <string name="strip_prepare">Nuova partita\nSport e nomi ›</string>
+    <string name="label_go_to_scoreboard">Vai al tabellone</string>
+    <string name="rule_first_serve">Serve per primo</string>
 </resources>

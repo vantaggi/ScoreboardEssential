@@ -765,11 +765,14 @@ class MainViewModel(
      * campo. Il cambio vale allora dalla partita dopo, che passa di qui da [startNewMatch].
      */
     private fun allineaRegolaDel40() {
-        if (engine.log.isNotEmpty() || ripristinoInAttesa) return
+        if (puntiSegnati() || ripristinoInAttesa) return
         val voluta = regoleDel40[sportRules.id] ?: SportRegistry.defaultDeuce(sportRules.id)
         if (sportRules !is RacketRules || voluta == sportRules.config.deuce) return
+        // La scelta di chi serve fatta prima del primo punto resta: si rifa' sulla regola nuova.
+        val registro = engine.log
         sportRules = SportRegistry.forMatch(sportRules.id, sportRules.config.serveOrder, voluta)
         engine = MatchEngine(sportRules)
+        if (registro.isNotEmpty()) engine.restoreLog(registro)
         _scoreDisplay.value = sportRules.display(engine.state)
         // Una riga viva senza eventi (un punto e ANNULLA) c'e' gia': tornerebbe con la regola vecchia.
         val regola = Match.encodeDeuceRule(sportRules)
@@ -1339,7 +1342,90 @@ class MainViewModel(
     }
 
     /** Il registro ha almeno un punto: la sola scelta di chi serve non e' ancora una partita, come in [refreshServeOrder]. */
-    private fun puntiSegnati(): Boolean = engine.log.any { it.event !is ScoringEvent.ServeChoice }
+    fun puntiSegnati(): Boolean = engine.log.any { it.event !is ScoringEvent.ServeChoice }
+
+    /**
+     * La partita si puo' ancora preparare: nessun punto, 0-0 a schermo (dall'orologio puo' arrivare un punteggio senza
+     * registro) e cronometro mai partito. Una scelta di chi serve e' gia' preparazione, non partita.
+     */
+    fun inPreparazione(): Boolean {
+        val adesso = sportRules.display(engine.state)
+        val zero = sportRules.display(sportRules.initial())
+        return !puntiSegnati() &&
+            adesso.side1Primary == zero.side1Primary &&
+            adesso.side2Primary == zero.side2Primary &&
+            adesso.side1Secondary == zero.side1Secondary &&
+            (matchTimerValue.value ?: 0L) == 0L &&
+            isMatchTimerRunning.value != true
+    }
+
+    /** La regola del 40-40 della partita che comincia, o null dove il 40-40 non c'e'. */
+    fun regolaDel40(): DeuceRule? = (sportRules as? RacketRules)?.config?.deuce
+
+    /** La regola del 40-40 scelta per [sportId], o null se non e' mai stata scelta. */
+    fun regolaSceltaPer(sportId: String): DeuceRule? = regoleDel40[sportId]
+
+    /** Il 40-40 scelto dal foglio "Nuova partita": si salva come dalle Impostazioni e [allineaRegolaDel40] lo applica. */
+    fun scegliLaRegolaDel40(regola: DeuceRule) {
+        if (puntiSegnati()) return
+        val sportId = sportRules.id
+        viewModelScope.launch { matchSettingsRepository.setDeuceRule(sportId, regola) }
+    }
+
+    /**
+     * Lo sport scelto dal foglio "Nuova partita". Una scelta di chi serve gia' fatta riguardava lo sport di prima e si
+     * toglie: per [selectSport] sarebbe una partita cominciata, e il cambio non passerebbe.
+     */
+    fun scegliLoSportDellaPartita(sportId: String): Boolean {
+        if (puntiSegnati()) return false
+        while (sportId != _activeSport.value && engine.canUndo()) {
+            if (annullaUltimaAzione(rimandabile = false) == null) break
+        }
+        return selectSport(sportId)
+    }
+
+    /** Il cambio portiere a tempo, acceso o spento: riacceso torna all'ultima durata, come nelle Impostazioni. */
+    fun accendiIlCambioPortiere(acceso: Boolean) {
+        viewModelScope.launch {
+            matchSettingsRepository.setKeeperTimerDuration(if (acceso) matchSettingsRepository.getKeeperLastOnDuration() else 0L)
+        }
+    }
+
+    /**
+     * I nomi scritti in "Chi gioca?" diventano le due rose. Chi e' gia' nell'app si riusa ([giocatoriPer]), gli altri
+     * nascono adesso, senza ruoli. A punti segnati chi e' in campo resta e i nomi nuovi si aggiungono in coda.
+     */
+    fun mettiLeSquadre(squadre: List<List<NomeScritto>>): Job =
+        viewModelScope.launch {
+            val inApp = playerDao.getAllPlayers().first()
+            val scelti =
+                giocatoriPer(squadre, inApp).map { rosa ->
+                    rosa.map { (nome, giocatore) ->
+                        giocatore ?: Player(playerName = nome, appearances = 0, goals = 0).let {
+                            PlayerWithRoles(it.copy(playerId = playerDao.insert(it).toInt()), emptyList())
+                        }
+                    }
+                }
+            applicaLeSquadre(scelti[0], scelti[1])
+        }
+
+    private fun applicaLeSquadre(
+        uno: List<PlayerWithRoles>,
+        due: List<PlayerWithRoles>,
+    ) {
+        if (rimandataDalRipristino { applicaLeSquadre(uno, due) }) return
+        if (puntiSegnati()) {
+            val inCampo = (_team1Players.value.orEmpty() + _team2Players.value.orEmpty()).map { it.player.playerId }
+            listOf(uno, due).forEachIndexed { indice, rosa ->
+                rosa.filter { it.player.playerId !in inCampo }.forEach { addPlayerToTeam(it, indice + 1) }
+            }
+            return
+        }
+        _team1Players.value = uno
+        _team2Players.value = due
+        refreshServeOrder()
+        salvaLeRose()
+    }
 
     /**
      * Era il nome sbagliato: [nuovo] prende il posto di [vecchio], anche a partita cominciata. Il posto resta

@@ -28,6 +28,13 @@
         <item name="android:stateListAnimator">?attr/pressFeedback</item>
     </style>
 
+    <!-- Il comando principale di una schermata: alto control-prominent, senza i margini interni di Material. -->
+    <style name="Widget.App.Button.Primary.Grande">
+        <item name="android:minHeight">@dimen/control_prominent</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+    </style>
+
     <!-- Secondario: superficie rialzata con bordo (outline, 3:1) e testo secondario. -->
     <style name="Widget.App.Button.Secondary" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:textAppearance">@style/TextAppearance.App.Button</item>
@@ -316,6 +323,8 @@
     <style name="Widget.App.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
         <item name="thumbIcon">@drawable/ic_switch_thumb</item>
         <item name="thumbIconTint">@color/on_accent</item>
+        <!-- Lo stile di Material mette un suo colore del testo, che sul tema chiaro non si legge. -->
+        <item name="android:textColor">@color/text_primary</item>
         <item name="android:minHeight">@dimen/control_touch</item>
         <item name="android:stateListAnimator">?attr/pressFeedback</item>
     </style>

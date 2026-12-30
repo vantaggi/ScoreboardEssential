@@ -34,6 +34,9 @@ Accent behavior: restrained; l'accento e' l'inchiostro (nero sul chiaro, bianco 
 Motion character: precise sul telefono, calm sull'orologio
 Primary domain pattern: tabellone a due meta' con punteggio tabulare, registro e Cronaca; quadrante a fasce con la coppia di cifre al centro
 Distinctive visual behavior: segnapunti da palestra, due fogli appesi agli anelli che si girano a ogni punto; chiaro = fogli pieni del colore di squadra, scuro = fogli neri con cifre bianche e il colore in una riga, alto contrasto = fogli neri con contorno bianco
+Identity face: Anton per cifre, titoli e cartellini
+Identity field: il foglio appeso agli anelli, pieno del colore di squadra sul chiaro
+Signature gesture: il foglio che si gira a ogni punto (NumberFlip, duration_flip)
 Tones and accent: chiaro (predefinito) background-canvas #F7F6F4, background-surface #EAE6E2, accent-default #14110F; scuro #0F0D0C, #1F1B19, #FFFFFF; gioco e quadrante sempre su background-watch #000000; squadre predefinite arancio #FF8A1F e celeste #86CDF2
 ```
 

@@ -48,6 +48,8 @@
             <meta-data android:name="android.support.PARENT_ACTIVITY" android:value=".PlayersManagementActivity" />
         </activity>
 
+        <activity android:name=".ChiGiocaActivity" android:exported="false" android:theme="@style/Theme.ScoreboardEssential.Compito" android:label="@string/names_title" android:parentActivityName=".MainActivity" android:windowSoftInputMode="adjustResize|stateVisible" />
+
         <activity android:name=".ui.MatchSettingsActivity" android:exported="false" android:label="@string/title_match_settings" android:parentActivityName=".MainActivity">
             <meta-data android:name="android.support.PARENT_ACTIVITY" android:value=".MainActivity" />
         </activity>

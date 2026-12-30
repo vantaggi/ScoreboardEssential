@@ -182,7 +182,10 @@ class MatchSettingsActivity : AppCompatActivity() {
     private fun setupSportDropdown() {
         val sportIds = SportRegistry.selectable().map { it.id }
         binding.sportRow.setOnClickListener {
-            scegliLoSport(sportIds, viewModel.activeSport.value, viewModel.deuceRule.value) { selectedSport ->
+            val corrente = viewModel.activeSport.value
+            // Il 40-40 si conosce solo per lo sport in uso; per gli altri vale il predefinito.
+            val regolaDi = { id: String -> viewModel.deuceRule.value.takeIf { id == corrente } }
+            scegliLoSport(sportIds, corrente, regolaDi) { selectedSport ->
                 if (viewModel.activeSport.value != selectedSport) {
                     viewModel.saveActiveSport(selectedSport)
                 }

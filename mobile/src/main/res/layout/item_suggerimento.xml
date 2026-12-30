@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Un giocatore che c'e' gia', sotto il campo del nome. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/control_touch"
+    android:paddingHorizontal="@dimen/space_16"
+    android:paddingVertical="@dimen/space_8"
+    android:textAppearance="@style/TextAppearance.App.RowTitle"
+    tools:text="Marco" />
