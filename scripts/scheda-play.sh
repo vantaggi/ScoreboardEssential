@@ -10,6 +10,7 @@ cd "$(dirname "$0")/.."
 for lingua in it en; do
     VETRINA=1 VETRINA_LINGUA=$lingua ./gradlew -Pplay --parallel \
         :mobile:testDebugUnitTest --rerun --tests '*VetrinaDelTelefonoTest' --tests '*VetrinaDelleSchermateTest' \
+        --tests '*VetrinaDellaPreparazioneTest' \
         :wear:testDebugUnitTest --rerun --tests '*VetrinaDelPolsoTest'
 done
 python3 scripts/vetrina/scheda_play.py
