@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Non rilasciato]
 
+## [1.0.4] - 2026-12-31
+
+### Corretto
+- Nel foglio Partita la parola "Impostazioni" resta intera anche sugli schermi stretti e coi caratteri piu' grandi.
+
 ## [1.0.3] - 2026-12-30
 
 ### Aggiunto

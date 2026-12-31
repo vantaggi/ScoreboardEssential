@@ -19,6 +19,7 @@ SCHERMATE = [
     ("tennis", "Tennis: set e vantaggi", "Tennis: sets and advantages"),
     ("cronaca-1", "La partita, game per game", "The match, game by game"),
     ("storico", "Tutte le partite giocate", "Every match you played"),
+    ("nuova-partita", "Squadre e regole, poi si gioca", "Teams and rules, then play"),
 ]
 COPERTINA = {
     "it": ("Segna dal polso.", "Il telefono segue."),
