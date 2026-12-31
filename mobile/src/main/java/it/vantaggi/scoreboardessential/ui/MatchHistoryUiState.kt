@@ -24,7 +24,13 @@ data class MatchHistoryUiState(
     val padelEliteAccess: Boolean = false,
     /** Un giocatore della partita ha un collegamento diverso da quello del file in casella (vedi [InvioInfo.linksChanged]). */
     val linksChanged: Boolean = false,
+    /** I game di un set unico interrotto ([RigaDeiSet.gameInterrotti]): si mostrano al posto dello 0-0 salvato. */
+    val gameInterrotti: Pair<Int, Int>? = null,
 ) {
+    /** Il punteggio da mostrare. Chi ha vinto lo dice [winnerSide], che resta sul punteggio salvato. */
+    val punteggio: Pair<Int, Int>
+        get() = gameInterrotti ?: matchWithTeams.match.let { it.team1Score to it.team2Score }
+
     /**
      * Il suggerimento discreto: la voce e' in attesa, i collegamenti sono cambiati dopo l'invio e
      * "Invia di nuovo" e' disponibile. L'app non rimanda da sola: lo fa chi tocca il comando.

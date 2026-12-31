@@ -57,6 +57,7 @@ class MatchHistoryViewModel(
 
     // La riga puo' essere null e va ricordata lo stesso: per questo containsKey e non getOrPut.
     private val righe = HashMap<ChiaveRiga, String?>()
+    private val interrotti = HashMap<ChiaveRiga, Pair<Int, Int>?>()
 
     private val conAccesso = MutableStateFlow(false)
 
@@ -95,7 +96,10 @@ class MatchHistoryViewModel(
                     val m = match.match
                     val chiave = ChiaveRiga(m.matchId, m.sportId, m.serveOrder, m.eventLog, m.deuceRule)
                     correnti += chiave
-                    if (chiave !in righe) righe[chiave] = calcolaRiga(m)
+                    if (chiave !in righe) {
+                        righe[chiave] = calcolaRiga(m)
+                        interrotti[chiave] = RigaDeiSet.gameInterrotti(m)
+                    }
                     val riga = righe[chiave]
                     // Senza etichetta: «Giocatori:» o «Players:» lo mette la card, da risorsa.
                     val nomi = match.players.joinToString(", ") { it.playerName }
@@ -105,10 +109,20 @@ class MatchHistoryViewModel(
                         padelEliteEnabled &&
                             invio?.group != null &&
                             invio.linksChanged(FirmaCollegamenti.of(legami, invio.group, match.players.map { it.playerId }))
-                    MatchHistoryUiState(match, nomi, riga, invio, padelEliteEnabled, padelEliteEnabled && entrato, cambiati)
+                    MatchHistoryUiState(
+                        match,
+                        nomi,
+                        riga,
+                        invio,
+                        padelEliteEnabled,
+                        padelEliteEnabled && entrato,
+                        cambiati,
+                        interrotti[chiave],
+                    )
                 }
             // Le partite cancellate e i registri superati escono dalla cache.
             righe.keys.retainAll(correnti)
+            interrotti.keys.retainAll(correnti)
             stati
         }
 

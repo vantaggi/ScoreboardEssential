@@ -17,14 +17,19 @@ import it.vantaggi.scoreboardessential.core.TeamInk
 import it.vantaggi.scoreboardessential.database.Match
 import it.vantaggi.scoreboardessential.database.MatchWithTeams
 import it.vantaggi.scoreboardessential.database.Team
+import it.vantaggi.scoreboardessential.repository.MatchRepository
 import it.vantaggi.scoreboardessential.ui.MatchHistoryUiState
+import it.vantaggi.scoreboardessential.ui.MatchHistoryViewModel
 import it.vantaggi.scoreboardessential.ui.RigaDeiSet
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -74,7 +79,7 @@ class StoricoDelContornoTest {
                 Team(id = 2, name = "Gialli", color = giallo, logoUri = null),
                 emptyList(),
             )
-        riga.bind(MatchHistoryUiState(squadre, giocatori, RigaDeiSet.of(match)))
+        riga.bind(MatchHistoryUiState(squadre, giocatori, RigaDeiSet.of(match), gameInterrotti = RigaDeiSet.gameInterrotti(match)))
         return riga to vista
     }
 
@@ -96,6 +101,48 @@ class StoricoDelContornoTest {
         val giallo2 = testo(gialli, R.id.team2_score_textview)
         assertEquals(giallo, (giallo2.background as FondoDelFoglio).corpo)
         assertEquals(TeamInk.NERO, giallo2.currentTextColor)
+    }
+
+    /**
+     * Rosso se un padel chiuso a campo scaduto torna 0-0 nello storico, o se chi era avanti risulta vincitore.
+     * Le partite gia' salvate hanno solo lo 0-0 e il registro: si leggono da li'. Passa dal ViewModel vero.
+     */
+    @Test
+    fun `il padel interrotto mostra i game e nessun vincitore`() {
+        fun nelloStorico(match: Match): Pair<View, Int?> {
+            val archivio = mock<MatchRepository>()
+            whenever(archivio.allMatches).thenReturn(emptyFlow())
+            val stato =
+                MatchHistoryViewModel(archivio)
+                    .elenco(listOf(MatchWithTeams(match, null, null, emptyList())))
+                    .single()
+            val vista = LayoutInflater.from(tema).inflate(R.layout.match_item, FrameLayout(tema), false)
+            MatchHistoryAdapter.MatchViewHolder(vista, {}, {}, {}).bind(stato)
+            return vista to stato.winnerSide
+        }
+
+        fun numeri(vista: View) = listOf(R.id.team1_score_textview, R.id.team2_score_textview).map { testo(vista, it).text.toString() }
+        val cinqueTre = punti(1, 12) + punti(2, 12) + punti(1, 8)
+        val (interrotto, vincitore) = nelloStorico(partita(SportRegistry.PADEL, 0 to 0, cinqueTre + punti(2, 1)))
+        assertEquals(listOf("5", "3"), numeri(interrotto))
+        assertNull("nessuno ha vinto", vincitore)
+        assertEquals(
+            "nomi uguali, come in un pari",
+            testo(interrotto, R.id.team1_name_textview).currentTextColor,
+            testo(interrotto, R.id.team2_name_textview).currentTextColor,
+        )
+
+        // Finito, il set si legge dal punteggio salvato, col suo vincitore.
+        val (finito, haVinto) = nelloStorico(partita(SportRegistry.PADEL, 6 to 3, cinqueTre + punti(1, 4)))
+        assertEquals(listOf("6", "3"), numeri(finito))
+        assertEquals(1, haVinto)
+        // Senza un game, o senza registro, resta 0-0.
+        assertEquals(listOf("0", "0"), numeri(nelloStorico(partita(SportRegistry.PADEL, 0 to 0, punti(1, 2))).first))
+        assertEquals(listOf("0", "0"), numeri(nelloStorico(partita(SportRegistry.PADEL, 0 to 0)).first))
+        // Il tennis conta i set: 0-0, coi game del set aperto nella riga sotto.
+        val (tennis, _) = nelloStorico(partita(SportRegistry.TENNIS, 0 to 0, cinqueTre))
+        assertEquals(listOf("0", "0"), numeri(tennis))
+        assertEquals("5-3", testo(tennis, R.id.sets_textview).text.toString())
     }
 
     // Chi ha vinto si legge senza il colore: testo primario e peso 600 il vincitore, secondario lo sconfitto.
