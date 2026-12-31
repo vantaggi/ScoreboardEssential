@@ -2,6 +2,7 @@ package it.vantaggi.scoreboardessential.ui
 
 import it.vantaggi.scoreboardessential.core.MatchSummarizer
 import it.vantaggi.scoreboardessential.core.RacketRules
+import it.vantaggi.scoreboardessential.core.RacketScore
 import it.vantaggi.scoreboardessential.core.SetSummary
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.database.Match
@@ -33,6 +34,21 @@ object RigaDeiSet {
         val inCorso = riassunto.currentSet?.takeIf { it[0] + it[1] > 0 }
         val righe = riassunto.sets.map { set(it) } + listOfNotNull(inCorso?.let { "${it[0]}-${it[1]}" })
         return righe.takeIf { it.isNotEmpty() }?.joinToString(SEPARATORE)
+    }
+
+    /**
+     * I game di un padel a set unico chiuso prima che il set finisse («5-3» a campo scaduto), o null.
+     *
+     * Il punteggio salvato e' in set vinti finche' il set non si chiude, quindi queste partite sono salvate 0-0 e
+     * nello storico sembravano un pareggio. Si leggono dal registro: il punteggio salvato resta 0-0, perche' su
+     * quello si contano le vittorie, e una partita interrotta non ne ha.
+     */
+    fun gameInterrotti(match: Match): Pair<Int, Int>? {
+        val regole = SportRegistry.byId(match.sportId)
+        if (regole !is RacketRules || regole.config.sets > 1 || match.team1Score != 0 || match.team2Score != 0) return null
+        val stato = MatchExportUtils.savedEngine(match)?.state as? RacketScore ?: return null
+        if (stato.wonBy != null) return null
+        return stato.gamesInSet[0] to stato.gamesInSet[1]
     }
 
     private fun set(set: SetSummary): String {

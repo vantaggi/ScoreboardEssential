@@ -3360,3 +3360,14 @@ Segnalato da un Pixel 6 con la versione pubblica: "Impostazion" e sotto la "i". 
 - **Scartate.** *Accorciare la parola* ("Opzioni"): cambia il nome in tutta l'app. *Rimpicciolire il testo*: chi lo ingrandisce lo vuole grande.
 - **Piano (UI Constitution).** Gerarchia, ordine, stati, movimento e TalkBack invariati; token, componenti e conflitti nuovi: nessuno. `scripts/misura-ui.py` a zero; nessun pattern vietato in piu'.
 - **Visto.** Immagini Robolectric nel tema scuro, in italiano: 411dp al 100 e 115%, 360dp al 100, 130 e 200%, 320dp al 200%. Il test misura anche inglese, grassetto di sistema e le quattro mattonelle con Statistiche. **Non visto:** chiaro e alto contrasto (cambiano solo i colori), emulatore, telefono vero.
+
+### Il padel interrotto nello Storico (31 dicembre 2026)
+
+Chiuso sul 5-3 a campo scaduto, un padel era 0-0 nello Storico, senza nessuna riga che dicesse i game: il punteggio salvato e' in set vinti finche' il set non si chiude.
+
+- **Correzione.** A set unico interrotto i cartellini mostrano i game del registro (`RigaDeiSet.gameInterrotti`), come fa gia' il riassunto da condividere. Si legge soltanto: vale anche per le partite gia' salvate, senza migrazione.
+- **Nessun vincitore.** I due nomi hanno lo stesso peso, come in un pari. Il punteggio salvato resta 0-0: su quello si contano le vittorie, e il file di Esporta partita non cambia.
+- **Tennis invariato.** Conta i set: 0-0, coi game del set aperto nella riga sotto.
+- **Piano (UI Constitution).** Gerarchia, layout, componenti, testi, movimento e token invariati; conflitti nuovi: nessuno. `scripts/misura-ui.py --blocca` a zero.
+- **Debito.** Il PDF di una partita in corso (non c'e' nella versione pubblica) dice ancora 0-0 a set aperto.
+- **Non visto a schermo.** Provato con Robolectric.

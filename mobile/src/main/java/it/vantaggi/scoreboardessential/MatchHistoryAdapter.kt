@@ -134,8 +134,8 @@ class MatchHistoryAdapter(
 
             team1NameTextView.text = EtichettaSquadra.mostrato(matchWithTeams.team1?.name, context.getString(R.string.label_team_1))
             team2NameTextView.text = EtichettaSquadra.mostrato(matchWithTeams.team2?.name, context.getString(R.string.label_team_2))
-            team1ScoreTextView.text = match.team1Score.toString()
-            team2ScoreTextView.text = match.team2Score.toString()
+            team1ScoreTextView.text = item.punteggio.first.toString()
+            team2ScoreTextView.text = item.punteggio.second.toString()
 
             // I cartellini portano il colore con cui si e' giocato (Team.color); se la squadra non c'e' piu', i predefiniti.
             // Chi ha vinto si legge anche senza colore: nome a 600 contro 400. Un pareggio li tiene pieni tutti e due.
