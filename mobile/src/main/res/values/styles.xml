@@ -133,7 +133,8 @@
         <item name="android:gravity">center</item>
         <item name="android:minHeight">72dp</item>
         <item name="android:orientation">vertical</item>
-        <item name="android:padding">@dimen/space_12</item>
+        <item name="android:paddingHorizontal">@dimen/space_4</item>
+        <item name="android:paddingVertical">@dimen/space_12</item>
     </style>
 
     <!-- Una scelta fra poche, disegnata coi fogli: ui/ScelteColFoglio.kt ne fa una sola in uso. -->
