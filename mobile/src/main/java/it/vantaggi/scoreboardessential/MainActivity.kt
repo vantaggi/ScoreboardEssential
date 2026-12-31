@@ -2868,23 +2868,56 @@ internal fun togliChiServe(
 }
 
 /**
- * La mattonella Statistiche c'e' solo con le [FunzioniExtra]. Senza, le altre tre stanno su una riga; col testo grande
- * Impostazioni resta sotto, a tutta larghezza. Sta fuori dall'Activity per i test.
+ * La mattonella Statistiche c'e' solo con le [FunzioniExtra]. Senza, le altre tre stanno su una riga se ci stanno le
+ * parole; se no Impostazioni va sotto, a tutta larghezza. Se le parole non stanno nemmeno in due colonne
+ * le mattonelle vanno in colonna. Decide la misura delle parole, non una scala fissa: «Impostazioni» si spezzava in
+ * «Impostazion-i» a 360dp gia' col testo normale. Sta fuori dall'Activity per i test.
  */
 internal fun mostraLeStatistiche(gruppo: ViewGroup) {
     val statistiche = gruppo.findViewById<View>(R.id.statistics_button)
     statistiche.visibility = if (FunzioniExtra.attive) View.VISIBLE else View.GONE
-    if (FunzioniExtra.attive || gruppo.resources.configuration.fontScale > SCALA_TRE_MATTONELLE) return
+    val prima = gruppo.getChildAt(0) as LinearLayout
     val impostazioni = gruppo.findViewById<View>(R.id.sheet_settings_button)
-    val sotto = impostazioni.parent as ViewGroup
-    if (sotto === gruppo.getChildAt(0)) return
-    sotto.removeView(impostazioni)
-    sotto.visibility = View.GONE
-    (impostazioni.layoutParams as ViewGroup.MarginLayoutParams).marginStart = gruppo.resources.getDimensionPixelSize(R.dimen.space_8)
-    (gruppo.getChildAt(0) as ViewGroup).addView(impostazioni)
+    val sotto = impostazioni.parent as LinearLayout
+    if (sotto === prima) return
+    val coppia = prima.children.toList()
+    val stacco = gruppo.resources.getDimensionPixelSize(R.dimen.space_8)
+    if (!FunzioniExtra.attive && leParoleEntrano(coppia + impostazioni, 3)) {
+        sotto.removeView(impostazioni)
+        sotto.visibility = View.GONE
+        (impostazioni.layoutParams as ViewGroup.MarginLayoutParams).marginStart = stacco
+        prima.addView(impostazioni)
+        return
+    }
+    // Senza Statistiche, Impostazioni e' gia' sola nella sua riga: contano solo le due di sopra.
+    if (leParoleEntrano(if (FunzioniExtra.attive) coppia + statistiche + impostazioni else coppia, 2)) return
+    listOf(prima, sotto).forEach { riga ->
+        riga.orientation = LinearLayout.VERTICAL
+        riga.children.filter { it.visibility != View.GONE }.forEachIndexed { indice, mattonella ->
+            mattonella.layoutParams =
+                LinearLayout
+                    .LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                    .apply { topMargin = if (indice == 0) 0 else stacco }
+        }
+    }
 }
 
-private const val SCALA_TRE_MATTONELLE = 1.15f
+/** La parola piu' lunga di ogni mattonella sta intera in una di [colonne] colonne uguali, larghe quanto lo schermo. */
+private fun leParoleEntrano(
+    mattonelle: List<View>,
+    colonne: Int,
+): Boolean {
+    val risorse = mattonelle.first().resources
+    val schermo = risorse.configuration.screenWidthDp * risorse.displayMetrics.density
+    val margini = 2 * risorse.getDimension(R.dimen.space_16) + (colonne - 1) * risorse.getDimension(R.dimen.space_8)
+    val colonna = (schermo - margini) / colonne
+    return mattonelle.all { mattonella ->
+        val testo = (mattonella as ViewGroup).children.filterIsInstance<TextView>().single()
+        val parola = testo.text.split(' ').maxOf { testo.paint.measureText(it) }
+        // Un pixel di riserva: le misure vere delle viste sono intere e arrotondate.
+        parola + 1 <= colonna - mattonella.paddingLeft - mattonella.paddingRight
+    }
+}
 
 /**
  * Il foglio di una rosa: il fondo di [Cartelli.foglioAppeso] e un solo inchiostro per tutto quello che ci sta scritto.

@@ -3351,3 +3351,12 @@ La sezione Formazioni era "orribile" (parole del proprietario): due campi strett
 - **Corretto dopo la prova sull'emulatore.** Nome e ruoli cambiati in Giocatori arrivano subito a chi e' gia' in squadra: prima solo dopo il riavvio.
 - **Limite.** Si vede solo il primo ruolo; chi gira in porta e vuole vedere gli altri ruoli li trova nella pagina Giocatori.
 - **Visto.** Immagini Robolectric nei tre temi, a 411 e 360dp, italiano al 200% e inglese. **Non visto:** telefono vero, TalkBack.
+
+### La parola "Impostazioni" intera (31 dicembre 2026)
+
+Segnalato da un Pixel 6 con la versione pubblica: "Impostazion" e sotto la "i". Senza Statistiche le mattonelle del gruppo App stanno in tre su una riga, e la regola guardava solo la scala del testo (fino a 1,15), non lo schermo. Misurato: a 360dp si spezzava gia' col testo normale, a 411dp col testo al 115%.
+
+- **Correzione.** Decide la misura delle parole nel loro carattere. Tre su una riga se ci stanno; se no Impostazioni sotto, a tutta larghezza (com'era gia' col testo grande); se non bastano due colonne, tutte in colonna. Il margine ai lati della mattonella scende da `space_12` a `space_4`, cosi' a 360dp col testo normale la riga resta una.
+- **Scartate.** *Accorciare la parola* ("Opzioni"): cambia il nome in tutta l'app. *Rimpicciolire il testo*: chi lo ingrandisce lo vuole grande.
+- **Piano (UI Constitution).** Gerarchia, ordine, stati, movimento e TalkBack invariati; token, componenti e conflitti nuovi: nessuno. `scripts/misura-ui.py` a zero; nessun pattern vietato in piu'.
+- **Visto.** Immagini Robolectric nel tema scuro, in italiano: 411dp al 100 e 115%, 360dp al 100, 130 e 200%, 320dp al 200%. Il test misura anche inglese, grassetto di sistema e le quattro mattonelle con Statistiche. **Non visto:** chiaro e alto contrasto (cambiano solo i colori), emulatore, telefono vero.
