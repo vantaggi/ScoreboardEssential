@@ -62,22 +62,26 @@ object SportRegistry {
     fun byId(id: String): SportRules = all.firstOrNull { it.id == id } ?: FootballRules
 
     /**
-     * Le regole per una partita, con l'ordine di servizio scelto dall'utente e la regola del 40-40
-     * innestati nella configurazione. Una [deuce] null lascia quella dello sport (il padel a punto
-     * secco, il tennis ai vantaggi). Per gli sport che non modellano il servizio ne' il 40-40
-     * entrambi vengono ignorati.
+     * Le regole per una partita, con l'ordine di servizio scelto dall'utente, la regola del 40-40 e i
+     * set innestati nella configurazione. Una [deuce] null lascia quella dello sport (il padel a punto
+     * secco, il tennis ai vantaggi), un [setFormat] null i suoi set (il padel uno, il tennis al meglio
+     * di tre). Gli sport che non sono con racchetta ignorano tutti e tre.
      */
     fun forMatch(
         id: String,
         serveOrder: List<Int> = emptyList(),
         deuce: DeuceRule? = null,
+        setFormat: SetFormat? = null,
     ): SportRules {
         val base = byId(id)
         if (base !is RacketRules) return base
-        if (serveOrder.isEmpty() && (deuce == null || deuce == base.config.deuce)) return base
-        return RacketRules(
-            id = base.id,
-            config = base.config.copy(serveOrder = serveOrder, deuce = deuce ?: base.config.deuce),
-        )
+        val config =
+            base.config.copy(
+                serveOrder = serveOrder,
+                deuce = deuce ?: base.config.deuce,
+                sets = setFormat?.sets ?: base.config.sets,
+                finalTieBreakTo = setFormat?.finalTieBreakTo ?: base.config.finalTieBreakTo,
+            )
+        return if (config == base.config) base else RacketRules(id = base.id, config = config)
     }
 }

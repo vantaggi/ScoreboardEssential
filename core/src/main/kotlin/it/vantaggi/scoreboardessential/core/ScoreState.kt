@@ -55,11 +55,20 @@ sealed interface GamePoints {
     ) : GamePoints
 }
 
-/** Un set concluso: i game di ciascun lato e, se giocato, il punteggio del tie-break. */
+/**
+ * Un set concluso: i game di ciascun lato e, se giocato, il punteggio del tie-break.
+ *
+ * Il super tie-break vale un set con un game solo ([games] e' 1-0 o 0-1): cosi' chi conta i game giocati
+ * non ci trova diciotto game. Quello che si mostra e si esporta e' [score].
+ */
 data class SetLine(
     val games: List<Int>,
     val tieBreak: List<Int>? = null,
-)
+    val superTieBreak: Boolean = false,
+) {
+    /** Il punteggio del set come si dice: i game, o i punti del super tie-break («10-8»). */
+    val score: List<Int> get() = if (superTieBreak && tieBreak != null) tieBreak else games
+}
 
 /** Padel e tennis. */
 data class RacketScore(

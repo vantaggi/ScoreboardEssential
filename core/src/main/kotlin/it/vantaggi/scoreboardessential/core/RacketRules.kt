@@ -77,7 +77,7 @@ class RacketRules(
             periodLabel =
                 when {
                     ended -> null
-                    tieBreak != null -> "Tie-break"
+                    tieBreak != null -> if (siDecideAlSuperTieBreak(state.setsWon)) SUPER_TIE_BREAK else "Tie-break"
                     config.sets > 1 -> "Set ${state.closedSets.size + 1}"
                     else -> null
                 },
@@ -151,7 +151,8 @@ class RacketRules(
     ): RacketScore {
         val games = bump(state.gamesInSet, team)
         val serveIndex = state.serveIndex + 1
-        if (!setDecided(games[0], games[1])) {
+        val superTieBreak = tieBreakPoints != null && siDecideAlSuperTieBreak(state.setsWon)
+        if (!superTieBreak && !setDecided(games[0], games[1])) {
             val opensTieBreak =
                 config.mode == ScoringMode.POINTS &&
                     config.tieBreak &&
@@ -171,13 +172,18 @@ class RacketRules(
         // Il set va a chi ha appena vinto il game, come nel web: con queste soglie non esiste uno
         // stato in cui setDecided() scatti a favore dell'altro lato.
         val setsWon = bump(state.setsWon, team)
-        val closedSets = state.closedSets + SetLine(games, tieBreakPoints)
+        val closedSets = state.closedSets + SetLine(games, tieBreakPoints, superTieBreak)
         val closed =
             state.copy(
                 setsWon = setsWon,
                 closedSets = closedSets,
                 gamesInSet = listOf(0, 0),
-                game = GamePoints.Normal(),
+                game =
+                    if (siDecideAlSuperTieBreak(setsWon)) {
+                        GamePoints.TieBreak(target = config.finalTieBreakTo, openedAt = serveIndex)
+                    } else {
+                        GamePoints.Normal()
+                    },
                 serveIndex = serveIndex,
             )
         if (setsWon[team] < setsToWin()) return closed
@@ -187,6 +193,13 @@ class RacketRules(
     }
 
     private fun setsToWin(): Int = config.sets / 2 + 1
+
+    /** Con questi set vinti il prossimo e' il decisivo, e si gioca come super tie-break. */
+    private fun siDecideAlSuperTieBreak(setsWon: List<Int>): Boolean =
+        config.finalTieBreakTo > 0 &&
+            config.mode == ScoringMode.POINTS &&
+            config.sets > 1 &&
+            setsWon.all { it == setsToWin() - 1 }
 
     private fun gameDecided(
         a: Int,
@@ -252,7 +265,7 @@ class RacketRules(
         state: RacketScore,
         index: Int,
     ): String? {
-        val closed = state.closedSets.map { "${it.games[index]}-${it.games[1 - index]}" }
+        val closed = state.closedSets.map { "${it.score[index]}-${it.score[1 - index]}" }
         val parts =
             if (state.wonBy != null) {
                 closed

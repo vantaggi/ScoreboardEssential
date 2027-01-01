@@ -84,7 +84,10 @@ data class MatchExport(
     val scoreTeam2: Int,
     /** 1, 2 o null se la partita non e' arrivata in fondo. */
     val winnerTeam: Int?,
-    /** Un `[gamesTeam1, gamesTeam2]` per ogni set CHIUSO, nell'ordine in cui sono stati giocati. */
+    /**
+     * Un `[gamesTeam1, gamesTeam2]` per ogni set CHIUSO, nell'ordine in cui sono stati giocati. Il super
+     * tie-break porta i suoi punti, `[10, 8]`.
+     */
     val setScores: List<List<Int>>,
     val timeline: List<TimelinePoint>,
     /**
@@ -225,6 +228,8 @@ object MatchExporter {
         val missing = problems(players, replayed.timeline, requirePoints)
         if (missing.isNotEmpty()) return ExportResult.Incomplete(missing)
 
+        // Il file PARZIALE della diretta racconta anche il set in corso; quello di una partita chiusa no.
+        val timeline = if (requirePoints) soloISetChiusi(engine.rules, replayed) else replayed.timeline
         val state = replayed.finalState
         val headline = state.headline()
         val export =
@@ -242,8 +247,8 @@ object MatchExporter {
                 scoreTeam1 = headline.first,
                 scoreTeam2 = headline.second,
                 winnerTeam = state.wonBy,
-                setScores = (state as? RacketScore)?.closedSets?.map { it.games } ?: emptyList(),
-                timeline = replayed.timeline,
+                setScores = (state as? RacketScore)?.closedSets?.map { it.score } ?: emptyList(),
+                timeline = timeline,
                 padelPlayerIds =
                     padelPlayerIds.filter { (localId, padelId) ->
                         padelId in 1..MAX_PADEL_PLAYER_ID && players.any { it.localId == localId }
@@ -301,7 +306,26 @@ object MatchExporter {
     private class Replay(
         val timeline: List<TimelinePoint>,
         val finalState: ScoreState,
+        /** Quanti punti della cronologia stanno nei set chiusi. */
+        val puntiDeiSetChiusi: Int,
     )
+
+    /**
+     * Una partita a piu' set interrotta a set in corso vale per i set chiusi: 6-3 e poi 0-1 e' vinta, non
+     * pari. Il file si ferma all'ultimo set chiuso, cosi' chi importa (che conterebbe anche il set a meta')
+     * arriva allo stesso vincitore dell'app. Se nessun set e' chiuso resta tutto, come a set unico.
+     */
+    private fun soloISetChiusi(
+        rules: SportRules,
+        replayed: Replay,
+    ): List<TimelinePoint> {
+        val interrotta = rules.config.sets > 1 && replayed.finalState.wonBy == null
+        return if (interrotta && replayed.puntiDeiSetChiusi > 0) {
+            replayed.timeline.take(replayed.puntiDeiSetChiusi)
+        } else {
+            replayed.timeline
+        }
+    }
 
     /**
      * Rigioca il log con le regole dello sport.
@@ -321,6 +345,7 @@ object MatchExporter {
         val log = engine.log
         var state = rules.initial()
         val timeline = ArrayList<TimelinePoint>(log.size)
+        var puntiDeiSetChiusi = 0
         for (entry in log) {
             val next = rules.apply(state, entry.event)
             if (next == state) continue
@@ -336,10 +361,13 @@ object MatchExporter {
                     atMillis = entry.atMillis,
                 ),
             )
+            if (setChiusi(next) > setChiusi(state)) puntiDeiSetChiusi = timeline.size
             state = next
         }
-        return Replay(timeline, state)
+        return Replay(timeline, state, puntiDeiSetChiusi)
     }
+
+    private fun setChiusi(state: ScoreState): Int = (state as? RacketScore)?.closedSets?.size ?: 0
 
     /**
      * Il servitore al momento del punto.
@@ -391,6 +419,8 @@ object MatchExporter {
         sb.append(",\"tieBreak\":").append(config.tieBreak)
         sb.append(",\"gamesPerSet\":").append(config.gamesPerSet)
         sb.append(",\"tieBreakTo\":").append(config.tieBreakTo)
+        // Solo dove c'e': ogni altro file resta identico a prima.
+        if (config.finalTieBreakTo > 0) sb.append(",\"finalTieBreakTo\":").append(config.finalTieBreakTo)
         sb.append(",\"serveOrder\":[").append(config.serveOrder.joinToString(",")).append("]}")
     }
 

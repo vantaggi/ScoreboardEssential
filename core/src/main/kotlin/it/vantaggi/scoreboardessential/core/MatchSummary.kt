@@ -13,7 +13,7 @@ enum class ReportProfile {
     COUNTER,
 }
 
-/** Un set chiuso, con la sua durata quando i tempi ci sono. */
+/** Un set chiuso ([SetLine.score]: «10-8» per un super tie-break), con la sua durata quando i tempi ci sono. */
 data class SetSummary(
     val games: List<Int>,
     val tieBreak: List<Int>? = null,
@@ -244,7 +244,8 @@ object MatchSummarizer {
             score = listOf(headline.first, headline.second),
             winnerSide = state.wonBy,
             sets = sets(setLines, setEnds),
-            currentSet = unfinished?.gamesInSet,
+            // Nel super tie-break non ci sono game: il suo 0-0 non e' un set in corso.
+            currentSet = unfinished?.takeUnless { inSuperTieBreak(rules.display(it).periodLabel) }?.gamesInSet,
             durationMillis = lastMillis ?: elapsedMillis,
             totalPoints = totalPoints,
             serveStats = serveStats(order, players, serveTally),
@@ -317,7 +318,11 @@ object MatchSummarizer {
             val end = ends[i]
             val duration = if (end != null && previous != null) end - previous!! else null
             previous = end
-            SetSummary(games = line.games, tieBreak = line.tieBreak, durationMillis = duration)
+            SetSummary(
+                games = line.score,
+                tieBreak = line.tieBreak?.takeIf { !line.superTieBreak },
+                durationMillis = duration,
+            )
         }
     }
 
