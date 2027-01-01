@@ -36,8 +36,11 @@ internal fun testiDelGame(
     val dettaglio =
         when (game.outcome) {
             GameOutcome.HELD -> context.getString(R.string.log_game_held)
+
             GameOutcome.BROKEN -> context.getString(R.string.log_game_break)
+
             GameOutcome.TIE_BREAK -> tieBreak?.let { context.getString(R.string.log_game_tiebreak, it.first) }
+
             // Il titolo dice gia' che e' un super tie-break, e i due cartellini il punteggio.
             GameOutcome.SUPER_TIE_BREAK, GameOutcome.UNKNOWN -> null
         }

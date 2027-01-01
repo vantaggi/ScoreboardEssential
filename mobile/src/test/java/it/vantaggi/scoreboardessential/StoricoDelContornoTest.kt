@@ -245,6 +245,17 @@ class StoricoDelContornoTest {
         assertEquals("6-0 · 0-1", RigaDeiSet.of(partita(SportRegistry.TENNIS, 1 to 0, registro)))
     }
 
+    /** I set sono della partita, non dello sport. Rosso se la riga legge la configurazione del padel, che e' a set unico. */
+    @Test
+    fun `un padel col super tie-break mostra i due set e i punti del super`() {
+        val registro = punti(1, 24) + punti(2, 24) + punti(1, 8) + punti(2, 7) + punti(1, 2)
+        val partita = partita(SportRegistry.PADEL, 2 to 1, registro).copy(setFormat = "BEST_OF_3_SUPER")
+        assertEquals("6-0 · 0-6 · 10-7", RigaDeiSet.of(partita))
+        // Interrotta al terzo set non inventa un vincitore del super: restano i due set giocati.
+        val interrotta = partita.copy(team2Score = 1, team1Score = 1, eventLog = MatchLogCodec.encode(registro.dropLast(2)))
+        assertEquals("6-0 · 0-6", RigaDeiSet.of(interrotta))
+    }
+
     // Subito dopo la chiusura di un set il successivo e' 0-0 anche con qualche punto giocato: non e' un set.
     @Test
     fun `un set in corso senza game non entra nella riga`() {

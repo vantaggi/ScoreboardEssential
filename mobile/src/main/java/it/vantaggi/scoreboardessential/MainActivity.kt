@@ -71,8 +71,8 @@ import it.vantaggi.scoreboardessential.core.MatchSummarizer
 import it.vantaggi.scoreboardessential.core.ReportLabels
 import it.vantaggi.scoreboardessential.core.ScoreDisplay
 import it.vantaggi.scoreboardessential.core.ScoringEvent
-import it.vantaggi.scoreboardessential.core.SportCapabilities
 import it.vantaggi.scoreboardessential.core.SetFormat
+import it.vantaggi.scoreboardessential.core.SportCapabilities
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.core.TabelloneInParole
 import it.vantaggi.scoreboardessential.core.TeamInk
@@ -1106,7 +1106,12 @@ class MainActivity :
         }
         val (sport, set, quaranta, servizio) = righe
         sport.setOnClickListener {
-            scegliLoSport(SportRegistry.selectable().map { it.id }, viewModel.activeSport.value, viewModel::regolaSceltaPer, viewModel::setSceltiPer) {
+            scegliLoSport(
+                SportRegistry.selectable().map { it.id },
+                viewModel.activeSport.value,
+                viewModel::regolaSceltaPer,
+                viewModel::setSceltiPer,
+            ) {
                 if (!viewModel.scegliLoSportDellaPartita(it)) {
                     snackbarSopraLaStriscia(getString(R.string.sport_change_blocked), Snackbar.LENGTH_LONG).show()
                 }

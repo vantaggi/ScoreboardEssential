@@ -20,9 +20,10 @@ internal fun statoPadel(
     eventi: List<ScoringEvent>,
     uuid: String = "partita-1",
     set: Int = 1,
+    finale: Int = 0,
 ): WearScoreState {
     val padel = SportRegistry.byId(SportRegistry.PADEL) as RacketRules
-    val regole = if (set == 1) padel else RacketRules(id = padel.id, config = padel.config.copy(sets = set))
+    val regole = if (set == 1) padel else RacketRules(id = padel.id, config = padel.config.copy(sets = set, finalTieBreakTo = finale))
     val motore = MatchEngine(regole)
     eventi.forEach { motore.apply(it) }
     val d = regole.display(motore.state)

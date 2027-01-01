@@ -23,9 +23,9 @@ import it.vantaggi.scoreboardessential.databinding.ActivityMatchSettingsBinding
 import it.vantaggi.scoreboardessential.deuceLabel
 import it.vantaggi.scoreboardessential.deuceSpiegata
 import it.vantaggi.scoreboardessential.padelelite.PadelEliteActivity
-import it.vantaggi.scoreboardessential.sportLabel
 import it.vantaggi.scoreboardessential.setFormatLabel
 import it.vantaggi.scoreboardessential.setSpiegati
+import it.vantaggi.scoreboardessential.sportLabel
 import it.vantaggi.scoreboardessential.sportRulesLine
 import it.vantaggi.scoreboardessential.utils.AltoContrasto
 import it.vantaggi.scoreboardessential.utils.Aspetto

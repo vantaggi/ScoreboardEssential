@@ -207,7 +207,8 @@ class TavoleDelPolsoTest {
     private fun racchetta(
         eventi: List<ScoringEvent>,
         set: Int = 3,
-    ) = statoPadel(eventi, set = set).copy(sportLabel = sportNomi[1], sportIds = sport, sportLabels = sportNomi)
+        finale: Int = 0,
+    ) = statoPadel(eventi, set = set, finale = finale).copy(sportLabel = sportNomi[1], sportIds = sport, sportLabels = sportNomi)
 
     private fun metti(
         nome: String,
@@ -296,6 +297,14 @@ class TavoleDelPolsoTest {
             viewModel.applicaCoppie(corti)
             viewModel.applyStateV2(racchetta(finita))
         }
+        quadrante("q16b-padel-super") {
+            viewModel.applicaCoppie(corti)
+            viewModel.applyStateV2(racchetta(set(1) + set(2) + listOf(p1, p1, p2), finale = 10))
+        }
+        quadrante("q16c-padel-quinto-set") {
+            viewModel.applicaCoppie(corti)
+            viewModel.applyStateV2(racchetta(set(1) + set(2) + set(1) + set(2) + game(1) + p1, set = 5))
+        }
         quadrante("q17-tennis-singolare") {
             viewModel.applyStateV2(racchetta(meta).copy(sportId = "tennis", sportLabel = "Tennis", servingSlot = 0))
         }
@@ -346,6 +355,7 @@ class TavoleDelPolsoTest {
                 risultato = "40–15",
                 portiere = "",
                 regola40 = if (it) "Vantaggi" else "Advantage",
+                setDaGiocare = if (it) "2 set e super tie-break" else "2 sets and super tie-break",
                 chiServe = serve,
             )
 

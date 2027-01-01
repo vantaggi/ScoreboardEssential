@@ -111,8 +111,7 @@ data class Match(
         fun encodeDeuceRule(regole: SportRules): String = if (regole is RacketRules) regole.config.deuce.name else ""
 
         /** Il valore di [setFormat] per le regole [regole]: vuoto dove i set non esistono. */
-        fun encodeSetFormat(regole: SportRules): String =
-            if (regole is RacketRules) SetFormat.di(regole.config)?.name.orEmpty() else ""
+        fun encodeSetFormat(regole: SportRules): String = if (regole is RacketRules) SetFormat.di(regole.config)?.name.orEmpty() else ""
 
         /** Un valore illeggibile vale come ordine assente: un dato in meno, non una partita persa. */
         fun decodeServeOrder(raw: String): List<Int> {
