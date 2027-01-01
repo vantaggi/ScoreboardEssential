@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Non rilasciato]
 
+## [1.0.5] - 2027-01-01
+
 ### Aggiunto
 - Padel e tennis: prima della partita si sceglie quanti set giocare (set unico, al meglio di 3, 2 set e super tie-break
   a 10, al meglio di 5), dal telefono o dall'orologio. Il padel parte sempre col set unico.
