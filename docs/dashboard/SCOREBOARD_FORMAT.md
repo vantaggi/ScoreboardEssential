@@ -81,6 +81,7 @@ campi v1 non cambiano né nome né significato.
 | `matchId` | UUID, generato a inizio partita e salvato | Riconoscere lo stesso file importato due volte, e più avanti l'upload diretto ripetuto. |
 | `startedAt` | ISO 8601 **con offset**, es. `2026-09-23T21:04:00+02:00` | Data e ora della partita: in v1 le deve scrivere a mano chi importa. |
 | `appVersion` | stringa, es. `"1.4.0"` | Sapere quale versione ha prodotto un file quando qualcosa non torna. |
+| `config.finalTieBreakTo` | intero, oggi sempre `10` (dal 1-1-2027) | Il super tie-break al posto del set decisivo. C'è solo nelle partite giocate così; in `setScores` quel set ha i suoi punti (`[10, 8]`). Testo completo nella copia della dashboard. |
 
 ## 3. Che cosa ne fa la dashboard
 

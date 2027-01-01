@@ -15,6 +15,9 @@ Regole:
 | I giocatori di una squadra nel calcio | Rosa | Roster | |
 | L'incontro dall'inizio alla fine | Partita | Match | "Match" in italiano (tranne "match point") |
 | Una frazione della partita a racchetta | Set | Set | |
+| La partita che finisce col primo set | Set unico | Single set | "1 set" |
+| La partita a piu' set | Al meglio di 3, Al meglio di 5 | Best of 3, Best of 5 | "Due su tre" |
+| Il tie-break a 10 che decide la partita sull'1-1 | Super tie-break; nella scelta "2 set e super tie-break" | Super tie-break | "Long tie-break", "match tie-break" |
 | Una frazione del set | Game | Game | "Gioco" (scelta del proprietario, 31 ottobre 2026) |
 | L'unita' del punteggio | Punto | Point | |
 | Chi mette in gioco la palla | Servizio; "serve" come verbo ("Serve Rossi") | Serve | "Battuta" |
