@@ -263,6 +263,13 @@ interface MatchDao {
         deuceRule: String,
     )
 
+    /** I set della riga viva: cambiano a registro vuoto, e con «Continua al meglio di 3» a set unico finito. */
+    @Query("UPDATE matches SET setFormat = :setFormat WHERE matchId = :matchId")
+    suspend fun updateLiveSetFormat(
+        matchId: Int,
+        setFormat: String,
+    )
+
     /** Chiude la partita viva: smette di essere attiva e fissa il risultato finale. */
     @Query(
         """

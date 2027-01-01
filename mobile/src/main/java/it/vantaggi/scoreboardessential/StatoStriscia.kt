@@ -5,6 +5,7 @@ import it.vantaggi.scoreboardessential.core.EtichettaSquadra
 import it.vantaggi.scoreboardessential.core.ScoreDisplay
 import it.vantaggi.scoreboardessential.core.ScoringEvent
 import it.vantaggi.scoreboardessential.core.SportCapabilities
+import it.vantaggi.scoreboardessential.core.inSuperTieBreak
 import it.vantaggi.scoreboardessential.core.inizioDelSet
 import it.vantaggi.scoreboardessential.core.siglaDiChiServe
 import it.vantaggi.scoreboardessential.domain.models.MatchEvent
@@ -162,6 +163,12 @@ private fun ultimoGameChiuso(display: ScoreDisplay): String? {
     val parti = display.side1Secondary?.split(SEPARATORE_DEI_SET).orEmpty()
     val ultima = parti.lastOrNull() ?: return null
     return if (ultima == "0-0" && parti.size > 1) parti[parti.lastIndex - 1] else ultima
+}
+
+/** Le parti dei secondari: i set chiusi e il set in corso, che nel super tie-break non c'e' (sarebbe uno 0-0 fisso). */
+internal fun ScoreDisplay.setESetInCorso(): List<String> {
+    val parti = side1Secondary?.takeIf { it.isNotEmpty() }?.split(SEPARATORE_DEI_SET).orEmpty()
+    return if (inSuperTieBreak(periodLabel)) parti.dropLast(1) else parti
 }
 
 // Il separatore dei set nei secondari di :core (RacketRules.SEPARATOR, privato): middot fra spazi.

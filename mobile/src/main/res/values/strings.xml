@@ -144,6 +144,7 @@
     <string name="end_part_game">game %1$s</string>
     <string name="end_part_point">point %1$s</string>
     <string name="btn_save_match">Save</string>
+    <string name="btn_continue_best_of_three">Continue as best of 3</string>
     <string name="bar_winner">%1$s wins · %2$s</string>
     <string name="match_winner">%1$s wins</string>
     <string name="new_match">New match</string>
@@ -211,12 +212,14 @@
     <string name="log_game_held">Held</string>
     <string name="log_game_break">Break</string>
     <string name="log_game_tiebreak">Tie-break %1$s</string>
+    <string name="log_super_tiebreak">Super tie-break %1$s</string>
     <string name="log_game_set">Set %1$s · %2$s</string>
     <string name="log_game_match">Match %1$s</string>
     <string name="cd_log_game">Game won by %1$s, %2$d to %3$d in the set</string>
     <string name="cd_log_game_held">Serve held</string>
     <string name="cd_log_game_break">Break of serve</string>
     <string name="cd_log_game_tiebreak">Tie-break won by %1$s, %2$d to %3$d</string>
+    <string name="cd_log_super_tiebreak">Super tie-break won by %1$s, %2$d to %3$d</string>
     <string name="cd_log_game_set">Set won by %1$s, %2$d to %3$d</string>
     <string name="cd_log_game_match">Match won by %1$s</string>
     <string name="no_players_to_attribute">No players in this team roster</string>
@@ -256,8 +259,16 @@
     <string name="deuce_about_killer_point">One advantage only: back to deuce, the next point wins</string>
     <string name="deuce_about_advantage">Two points in a row, with no limit</string>
     <string name="deuce_change_blocked">Finish the current match to change the 40–40 rule</string>
+    <string name="settings_sets_title">Sets</string>
+    <string name="sets_option_best_of">Best of %1$d</string>
+    <string name="sets_option_super">2 sets and super tie-break</string>
+    <string name="sets_about_single">The match ends with the first set</string>
+    <string name="sets_about_best_of">First to %1$d sets wins</string>
+    <string name="sets_about_super">At one set all, a super tie-break to %1$d, two points clear</string>
+    <string name="sets_change_blocked">Finish the current match to change the sets</string>
     <!-- Riga delle regole sotto il selettore dello sport: si compone dalla configurazione del motore -->
     <string name="rules_single_set">Single set</string>
+    <string name="rules_super_tiebreak">2 sets, then super tie-break to&#160;%1$d</string>
     <plurals name="rules_best_of">
         <item quantity="one">Best of %1$d set</item>
         <item quantity="other">Best of %1$d sets</item>
@@ -354,6 +365,7 @@
     <string name="chronicle_moment_match_turned">%1$s win after losing the first set</string>
     <string name="chronicle_moment_set_comeback">Comeback in set %1$d: %2$s from %3$d-%4$d to %5$d-%6$d</string>
     <string name="chronicle_moment_tiebreak">Set %1$d: tie-break to %2$s, %3$d-%4$d</string>
+    <string name="chronicle_moment_super_tiebreak">Super tie-break to %1$s, %2$d-%3$d</string>
     <plurals name="chronicle_moment_streak">
         <item quantity="one">%1$d point in a row for %2$s in set %3$d</item>
         <item quantity="other">%1$d points in a row for %2$s in set %3$d</item>

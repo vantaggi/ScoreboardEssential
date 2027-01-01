@@ -18,6 +18,7 @@ import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.textfield.TextInputLayout
 import it.vantaggi.scoreboardessential.core.DeuceRule
+import it.vantaggi.scoreboardessential.core.SetFormat
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.database.AppDatabase
 import it.vantaggi.scoreboardessential.database.Player
@@ -320,6 +321,68 @@ class PreparazioneDellaPartitaTest {
         assertEquals("si apre scorso", 0, elenco.getChildAt(0).top)
         assertEquals("l'altezza non basta", elenco.height, elenco.getChildAt(elenco.childCount - 1).bottom)
         assertEquals("la spunta", DeuceRule.entries.indexOf(viewModel.regolaDel40()), elenco.checkedItemPosition)
+    }
+
+    /** Rosso se il padel non nasce a set unico, se i set non si scelgono dal foglio o se la riga c'e' anche nel calcio. */
+    @Test
+    fun `i set si scelgono dal foglio e di partenza il padel e' a set unico`() {
+        val activity = partita(SportRegistry.PADEL)
+        assertEquals("Set unico", activity.regola(R.id.rule_sets_row))
+        activity.findViewById<View>(R.id.rule_sets_row).performClick()
+        lasciaGirare()
+        val elenco = (ShadowDialog.getLatestDialog() as AlertDialog).listView
+        assertEquals(SetFormat.entries.size, elenco.adapter.count)
+        assertEquals("la spunta", SetFormat.entries.indexOf(SetFormat.ONE), elenco.checkedItemPosition)
+
+        val posto = SetFormat.entries.indexOf(SetFormat.BEST_OF_3_SUPER)
+        elenco.performItemClick(elenco.getChildAt(posto), posto, posto.toLong())
+        attendi("i set") { activity.regola(R.id.rule_sets_row) == "2 set e super tie-break" }
+        assertEquals(SetFormat.BEST_OF_3_SUPER, viewModel.formatoDeiSet())
+
+        assertTrue(viewModel.scegliLoSportDellaPartita(SportRegistry.FOOTBALL))
+        lasciaGirare()
+        assertFalse(activity.vede(R.id.rule_sets_row))
+    }
+
+    private fun trova(
+        vista: View,
+        testo: String,
+    ): View? =
+        when {
+            vista is TextView && vista.text.toString() == testo -> vista
+            vista is ViewGroup -> (0 until vista.childCount).firstNotNullOfOrNull { trova(vista.getChildAt(it), testo) }
+            else -> null
+        }
+
+    /** Rosso se la finestra offre di continuare a set ancora aperto, se non lo offre a set finito o se il tocco non riapre la partita. */
+    @Test
+    fun `a set unico finito la finestra offre di continuare al meglio di tre`() {
+        val activity = partita(SportRegistry.PADEL)
+        val continua = "Continua al meglio di 3"
+
+        fun finestra(): AlertDialog {
+            activity.findViewById<View>(R.id.reset_scores_button).performClick()
+            lasciaGirare()
+            return ShadowDialog.getLatestDialog() as AlertDialog
+        }
+        repeat(23) { viewModel.addScore(1) }
+        lasciaGirare()
+        finestra().let {
+            assertNull("il set non e' finito", trova(it.window!!.decorView, continua))
+            it.dismiss()
+        }
+        viewModel.addScore(1)
+        lasciaGirare()
+        val finita = finestra()
+        assertEquals("il primario resta Salva", "Salva", finita.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
+        trova(finita.window!!.decorView, continua)!!.performClick()
+        lasciaGirare()
+
+        assertFalse(finita.isShowing)
+        assertEquals(false, viewModel.scoreDisplay.value?.matchOver)
+        activity.findViewById<View>(R.id.team2_add_button_card).performClick()
+        lasciaGirare()
+        assertEquals("15", activity.testo(R.id.team2_score_textview))
     }
 
     // --- Chi gioca ---

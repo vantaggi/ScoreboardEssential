@@ -49,7 +49,7 @@ data class GameStat(
     val winner: Int,
     /** Punti vinti da ciascun lato nel game: nel tie-break e' il suo punteggio. */
     val score: List<Int>,
-    /** I game del set dopo questo game. */
+    /** I game del set dopo questo game; se e' il super tie-break, il suo punteggio. */
     val gamesAfter: List<Int>,
     /** Tenuto da chi serviva; null nel tie-break e senza ordine di servizio. */
     val hold: Boolean?,
@@ -62,10 +62,12 @@ data class GameStat(
 /** Un set chiuso. */
 data class SetStat(
     val index: Int,
+    /** I game del set, o i punti del super tie-break ([SetLine.score]). */
     val games: List<Int>,
-    /** Il punteggio del tie-break, se giocato, lato 1 per primo. */
+    /** Il punteggio del tie-break, se giocato, lato 1 per primo; null nel super tie-break, che sta in [games]. */
     val tieBreak: List<Int>?,
     val winner: Int,
+    val superTieBreak: Boolean = false,
 )
 
 /** Il game in corso di una partita interrotta, se ha almeno un punto. */
@@ -167,6 +169,7 @@ sealed interface KeyMoment {
         val set: Int,
         val side: Int,
         val score: List<Int>,
+        val superTieBreak: Boolean = false,
     ) : KeyMoment
 
     data class LongStreak(
@@ -359,7 +362,7 @@ data class MatchStats(
                 if (gameWon) {
                     val first = points[gameFirst]
                     val closedSet = if (setWon) next.closedSets.last() else null
-                    val gamesAfter = closedSet?.games ?: next.gamesInSet
+                    val gamesAfter = closedSet?.score ?: next.gamesInSet
                     // Il servitore del game e' quello del suo PRIMO punto: nel tie-break ruota.
                     // Col punteggio a game un tocco e' un game intero: niente "tenuto" ne' break.
                     val hold = if (!pointsMode || inTieBreak || first.servingSide == null) null else first.servingSide == side
@@ -390,7 +393,10 @@ data class MatchStats(
                     gameFirst = -1
                     gameNo++
                     if (closedSet != null) {
-                        sets.add(SetStat(setNo, closedSet.games, closedSet.tieBreak, side))
+                        val superTieBreak = closedSet.superTieBreak
+                        sets.add(
+                            SetStat(setNo, closedSet.score, closedSet.tieBreak?.takeIf { !superTieBreak }, side, superTieBreak),
+                        )
                         progressBySet.add(progress)
                         progress = ArrayList()
                         setNo++
@@ -534,9 +540,9 @@ data class MatchStats(
             if (s.matchTurnedAround) out.add(KeyMoment.MatchTurnedAround(s.winnerTeam!!))
             s.comebacks.forEach { out.add(KeyMoment.SetTurnedAround(it)) }
             s.sets.forEach { set ->
-                val tb = set.tieBreak ?: return@forEach
+                val tb = (if (set.superTieBreak) set.games else set.tieBreak) ?: return@forEach
                 val w = set.winner - 1
-                out.add(KeyMoment.TieBreakWon(set.index, set.winner, listOf(tb[w], tb[1 - w])))
+                out.add(KeyMoment.TieBreakWon(set.index, set.winner, listOf(tb[w], tb[1 - w]), set.superTieBreak))
             }
             if (s.pointsMode) {
                 s.streaks.forEach { st -> if (st != null && st.length >= MIN_STREAK_MOMENT) out.add(KeyMoment.LongStreak(st)) }

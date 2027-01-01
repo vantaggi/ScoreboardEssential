@@ -1,5 +1,7 @@
 package it.vantaggi.scoreboardessential.wear
 
+import it.vantaggi.scoreboardessential.core.inSuperTieBreak
+
 /**
  * I testi delle fasce A e D del quadrante, scelti da una funzione pura.
  *
@@ -36,6 +38,9 @@ internal object FaceText {
      * non ci sono set chiusi, quindi D e' vuota. Senza separatore la stringa e' un segmento solo, e
      * A la mostra per intero.
      *
+     * Super tie-break: non ci sono game, e lo 0-0 in coda alla riga e' solo del motore. A e' vuota e D
+     * tiene il periodo e i set chiusi: "Super tie-break · 6-4 · 3-6".
+     *
      * Racchetta finita: A e' vuota, perche' RacketRules non accoda i game a partita chiusa e
      * l'ultimo segmento sarebbe un set CHIUSO, che non va mostrato come se fosse in corso. D e' la
      * riga dei set intera, ma solo se dice qualcosa in piu' dei primari: nel padel finito i primari
@@ -54,7 +59,7 @@ internal object FaceText {
         val segmenti = state.side1Secondary.split(SET_SEPARATOR).filter { it.isNotEmpty() }
         val corrente = segmenti.lastOrNull().orEmpty()
         val dettaglio = listOf(state.periodLabel).filter { it.isNotEmpty() } + segmenti.dropLast(1)
-        return trattinoLungo(corrente) to dettaglio.joinToString(SET_SEPARATOR)
+        return (if (inSuperTieBreak(state.periodLabel)) "" else trattinoLungo(corrente)) to dettaglio.joinToString(SET_SEPARATOR)
     }
 
     /**

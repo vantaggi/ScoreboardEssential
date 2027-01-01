@@ -12,6 +12,7 @@ import it.vantaggi.scoreboardessential.core.DeuceRule
 import it.vantaggi.scoreboardessential.core.MatchEngine
 import it.vantaggi.scoreboardessential.core.MatchLogCodec
 import it.vantaggi.scoreboardessential.core.ScoringEvent
+import it.vantaggi.scoreboardessential.core.SetFormat
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.shared.communication.OptimizedWearDataSync
 import it.vantaggi.scoreboardessential.shared.communication.WearConstants
@@ -262,6 +263,41 @@ class OfflineScoreTest {
 
         // Col punto secco del registro sarebbe stato game: con i vantaggi e' AV.
         assertEquals("AV", viewModel.scoreState.value?.side2Primary)
+    }
+
+    /**
+     * Padel al meglio di tre: dopo il primo set il telefono resta in borsa. Coi set dello sport (uno) il polso direbbe
+     * "partita finita" e butterebbe via i tocchi. Rosso se i set non stanno nello stato o regoleDi non li usa.
+     */
+    @Test
+    fun `al meglio di tre il polso da solo gioca il secondo set`() {
+        val regole = SportRegistry.forMatch(SportRegistry.PADEL, setFormat = SetFormat.BEST_OF_3)
+        val telefono = MatchEngine(regole)
+        repeat(24) { telefono.apply(ScoringEvent.Point(side = 1)) }
+        coda.add(PendingIntent(WearConstants.INTENT_POINT, 2, 1_000L))
+        viewModel.applyStateV2(statoDalTelefono(MatchLogCodec.encode(telefono.log)).copy(setFormat = "BEST_OF_3"))
+
+        telefono.apply(ScoringEvent.Point(side = 2))
+        val stato = viewModel.scoreState.value!!
+        assertFalse("la partita non e' finita", stato.matchOver)
+        assertEquals("15", stato.side2Primary)
+        assertEquals(regole.display(telefono.state).side1Secondary, stato.side1Secondary)
+        assertEquals("Set 2", stato.periodLabel)
+    }
+
+    /** Lo stesso dopo un riavvio dell'orologio, dal disco. Rosso se LastKnownMatch non tiene i set. */
+    @Test
+    fun `un orologio riavviato ritrova anche i set`() {
+        val telefono = MatchEngine(SportRegistry.forMatch(SportRegistry.PADEL, setFormat = SetFormat.BEST_OF_3))
+        repeat(24) { telefono.apply(ScoringEvent.Point(side = 1)) }
+        LastKnownMatch(RuntimeEnvironment.getApplication())
+            .save(SportRegistry.PADEL, MatchLogCodec.encode(telefono.log), setFormat = "BEST_OF_3")
+        coda.add(PendingIntent(WearConstants.INTENT_POINT, 2, 1_000L))
+
+        viewModel.refreshPendingCount()
+
+        assertEquals("15", viewModel.scoreState.value?.side2Primary)
+        assertEquals(false, viewModel.scoreState.value?.matchOver)
     }
 
     @Test

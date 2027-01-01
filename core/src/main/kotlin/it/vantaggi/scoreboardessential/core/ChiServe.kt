@@ -10,6 +10,18 @@ package it.vantaggi.scoreboardessential.core
 private const val SEPARATORE_DEI_SET = " · "
 
 /**
+ * Il periodo del super tie-break che prende il posto del set decisivo. Resta in inglese come "Tie-break"
+ * e "Set 2": e' la stessa parola in tutte e due le lingue dell'app.
+ */
+const val SUPER_TIE_BREAK = "Super tie-break"
+
+/**
+ * Si sta giocando il super tie-break: l'ultima parte dei secondari e' uno 0-0 che non cambia mai e non va
+ * mostrata, perche' non ci sono game.
+ */
+fun inSuperTieBreak(periodLabel: String?): Boolean = periodLabel == SUPER_TIE_BREAK
+
+/**
  * Siamo al primo punto di un set, in uno sport che modella il servizio: i punti del game sono 0-0 e
  * cosi' i game del set in corso (l'ultima parte dei secondari, che manca prima del primo game). Nel
  * tie-break i punti ripartono da 0-0 ma i game sono 6-6, quindi non e' un inizio di set.

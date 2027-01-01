@@ -52,10 +52,11 @@ Un file v2 e' un file v1 con in piu' `matchId`, `startedAt` e `appVersion`, e **
 | `startedAt` | L'ora del primo punto, ISO 8601 con i secondi e l'offset sempre in cifre (`+00:00`, mai `Z`), nel fuso del telefono e con l'ora legale di quel giorno. Per una partita segnata dal solo orologio e' il primo tocco, non l'ora della consegna. **Manca** per le partite di prima della 14. |
 | `appVersion` | `versionName` dell'app che ha scritto il file. C'e' sempre. |
 | `config` | Le regole con cui rigiocare la timeline. `serveOrder` e' una lista di `localId`, nell'ordine A1, B1, A2, B2, vuota se l'ordine di servizio non e' stato impostato. |
+| `config.finalTieBreakTo` | Dal 1 gennaio 2027, **solo** nelle partite col super tie-break: i punti (10) del tie-break, con 2 di scarto, che sull'1-1 si gioca al posto del set decisivo. Se manca il set decisivo e' normale. `formatVersion` resta 2: una dashboard che non conosce la chiave rigioca un terzo set, il conto non torna e rifiuta il file. |
 | `players` | Esattamente 4, 2 per lato, nell'ordine dei roster (prima il lato 1): `localId` (id nell'app), `name` e `side`. Nessun id esterno: i giocatori del gruppo li sceglie chi importa, seguendo `serveOrder`. |
 | `scoreTeam1/2` | Il punteggio di testata dell'app. La dashboard non lo legge: lo ricalcola dai punti. |
 | `winnerTeam` | 1, 2, oppure `null` se la partita non e' arrivata in fondo. |
-| `setScores` | Un `[gameTeam1, gameTeam2]` per ogni set **chiuso**, in ordine. |
+| `setScores` | Un `[gameTeam1, gameTeam2]` per ogni set **chiuso**, in ordine. Un super tie-break si scrive coi suoi punti, `[10, 8]`. |
 | `timeline` | Un elemento per punto valido: correzioni e tocchi a partita finita sono esclusi. `side` = chi ha vinto il punto. `servingPlayerId` = `localId` di chi serviva, `null` senza ordine di servizio: si traduce con `players`. `atMillis` = millisecondi dal primo punto, `null` se lo sport non traccia i tempi. |
 
 Set, game e punteggio corrente **non** sono nel file: si ricavano rigiocando la timeline con la
@@ -118,6 +119,7 @@ e committata.
 |---|---|
 | `esempi/export_padel_partita_interrotta.json` | Formato 1, reale. Padel interrotto sul 2-1 nei game: timeline con tempi e servitori, `deuce` = `GOLDEN_POINT` (punto secco sul 40-40), `serveOrder` impostato da solo alternando i lati. |
 | `core/src/test/resources/export-v2-sample.json` | Formato 2, generato dal test: padel al meglio di tre set, 7-6 3-6 7-5, 189 punti. |
+| `core/src/test/resources/export-v2-super-tie-break.json` | Formato 2, generato dal test: due set e super tie-break, 6-4 3-6 10-8. Lo legge anche il test della dashboard. |
 
 Per rigiocare un game: 4 punti con 2 di scarto; con `GOLDEN_POINT`, sul 40-40 vince il punto
 successivo. Il tiebreak parte sul 6-6 se `tieBreak` e' vero e arriva a `tieBreakTo` con 2 di

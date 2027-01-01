@@ -1466,6 +1466,7 @@ La Constitution fissa il concetto, non il file (`Icons/README.md`: su Android Ma
 | Notifiche | `notifications` | - | - |
 | Sport, palla, gol | `sports_soccer` | - | - |
 | Racchetta (padel, tennis) | `sports_tennis` | - | `ic_sports_tennis` |
+| Set da giocare | `scoreboard` | - | `ic_scoreboard` |
 | Portiere | `sports_handball` | - | `ic_sports_handball` |
 | Cronometro | `timer` | - | - |
 | Scegli lo sport | `sports` | - | `ic_sports` |
@@ -3371,3 +3372,19 @@ Chiuso sul 5-3 a campo scaduto, un padel era 0-0 nello Storico, senza nessuna ri
 - **Piano (UI Constitution).** Gerarchia, layout, componenti, testi, movimento e token invariati; conflitti nuovi: nessuno. `scripts/misura-ui.py --blocca` a zero.
 - **Debito.** Il PDF di una partita in corso (non c'e' nella versione pubblica) dice ancora 0-0 a set aperto.
 - **Non visto a schermo.** Provato con Robolectric.
+
+### Partite a piu' set e super tie-break (1 gennaio 2027)
+
+Il proprietario: nel padel l'app si ferma dopo un set; lui gioca cosi', altri al meglio di 3 o di 5. Il set unico deve restare comodo com'e'. Sulla scheda ha scelto "Anche il super tie-break subito".
+
+- **Com'e' adesso.** *Nuova partita:* riga "Set" fra Sport e "Sul 40-40", con quattro voci e una riga che dice quando si vince. *Fine del set unico:* la finestra "Partita finita" ha in piu' "Continua al meglio di 3"; "Chiudi" al posto di "Continua", che direbbe due cose. *In gioco:* "Set 2", "Super tie-break" nella striscia; nel super spariscono i game, che sarebbero 0-0. *Registro, Cronaca, Storico:* il super ha la sua riga e i suoi punti (6-3 4-6 10-5). *Polso:* voce "Set" nel menu a partita ferma.
+- **Difensore.** La scelta sta dove si scelgono gia' sport e 40-40, e chi gioca un set non tocca niente. "Continua" salva chi se ne accorge a set finito, che e' il caso segnalato.
+- **Attaccante.** Una riga in piu' per tutti; "Continua" nella finestra di fine puo' essere toccato per sbaglio; il super tie-break cambia il file e va letto da una dashboard in produzione.
+- **Verdetto.** Riga con "Set unico" gia' scritto; "Continua" con contorno e non primario, solo da set unico, e si torna indietro: continuando e chiudendo senza un punto resta il 6-3. La chiave del file e' additiva e una dashboard vecchia rifiuta, non legge male.
+- **Regole.** La scelta vale per la partita nuova e resta per le prossime; a partita iniziata la riga e' ferma e dice perche'. Le regole si salvano con la partita: cambiare la scelta non riscrive lo Storico. Una partita interrotta conta i soli set chiusi; il registro resta intero. Il super si vince a 10 con due di scarto, e si cambia servizio come nel tie-break.
+- **Piano (UI Constitution).** *Gerarchia:* un primario per schermata, invariato. *Riusati:* `item_regola`, l'elenco con la spunta e la riga sotto, le voci del menu al polso. *Nuovi:* `bottone_continua_al_meglio` (stile con contorno che c'e' gia') e l'icona `scoreboard` al polso (tabella G-3). *Token e movimenti nuovi:* nessuno; a ogni punto si gira il foglio come prima. *Schermo stretto e testo grande:* nella scelta le righe vanno a capo.
+- **Accessibilita'.** TalkBack legge "Super tie-break vinto da Rossi, 10 a 8".
+- **Conflitti nuovi.** Nessuno.
+- **Debiti.** Dal polso non c'e' "Continua al meglio di 3": si fa dal telefono. La riga "Set da giocare" vale anche per il tennis, che resta al meglio di 3 se nessuno la tocca. Un orologio con la 1.0.4, scollegato, scarta i tocchi dopo il primo set: telefono e orologio si pubblicano insieme.
+- **Controllo e pattern vietati (10-review).** `scripts/misura-ui.py` a zero; nessun secondo primario, nessun dialogo sopra un dialogo, nessun colore nuovo.
+- **Visto.** Immagini Robolectric in italiano: telefono nel tema chiaro a 411dp e nello scuro a 360dp col testo al 200% (scelta, fine del set, secondo set, super tie-break, registro, fine, Storico), tavole dell'orologio tondo alle misure e ai caratteri della matrice. **Non visto:** alto contrasto, inglese sul telefono, emulatore, telefono e orologio veri, TalkBack.

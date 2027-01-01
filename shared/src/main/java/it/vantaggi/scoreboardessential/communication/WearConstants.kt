@@ -107,6 +107,12 @@ object WearConstants {
     const val KEY_DEUCE_RULE = "deuce_rule"
 
     /**
+     * Quanti set si giocano, col nome di `SetFormat` di :core ("BEST_OF_3"). Serve come [KEY_DEUCE_RULE] al
+     * conto che l'orologio fa da solo; vuota dove i set non ci sono e da un telefono che non la manda.
+     */
+    const val KEY_SET_FORMAT = "set_format"
+
+    /**
      * Lo sport corrente e quelli scegliibili, gia' tradotti dal telefono.
      *
      * L'orologio non dipende da :core e non deve dipendervi: se conoscesse l'elenco degli sport,
@@ -365,6 +371,10 @@ object WearConstants {
     const val KEY_DEUCE_IDS = "deuce_ids"
     const val KEY_DEUCE_LABELS = "deuce_labels"
 
+    /** I formati dei set fra cui scegliere e le loro etichette, nella stessa forma. Quello in uso e' [KEY_SET_FORMAT]. */
+    const val KEY_SET_FORMAT_IDS = "set_format_ids"
+    const val KEY_SET_FORMAT_LABELS = "set_format_labels"
+
     /** La durata del timer del portiere in secondi; 0 dove lo sport non ha il portiere o se il portiere e' spento. */
     const val KEY_KEEPER_SECONDS = "keeper_seconds"
 
@@ -381,6 +391,9 @@ object WearConstants {
 
     /** Quale impostazione: la regola del 40-40 (valore: il nome di `DeuceRule`) o il portiere (secondi, 0 per spegnerlo). */
     const val SETTING_DEUCE = "deuce"
+
+    /** I set della prossima partita (valore: il nome di `SetFormat`). */
+    const val SETTING_SETS = "sets"
     const val SETTING_KEEPER = "keeper"
 
     // Message Paths (MessageClient, fire-and-forget triggers)

@@ -93,6 +93,11 @@ data class SportConfig(
     val gamesPerSet: Int = 6,
     val tieBreakTo: Int = 7,
     /**
+     * I punti del super tie-break che si gioca AL POSTO del set decisivo, con scarto di due; 0 se il
+     * decisivo e' un set come gli altri. A set unico non vuol dire niente. Si sceglie con [SetFormat].
+     */
+    val finalTieBreakTo: Int = 0,
+    /**
      * I quattro giocatori nell'ordine di servizio: A1, B1, A2, B2.
      *
      * Vuota quando lo sport non modella il servizio, o quando l'utente non l'ha impostata.
@@ -145,7 +150,7 @@ data class ScoreDisplay(
     val side1Secondary: String? = null,
     val side2Primary: String,
     val side2Secondary: String? = null,
-    /** "Set 2", "Tie-break", oppure null quando lo sport non ha periodi. */
+    /** "Set 2", "Tie-break", [SUPER_TIE_BREAK], oppure null quando lo sport non ha periodi. */
     val periodLabel: String? = null,
     /** Lato al servizio (1 o 2), quando lo sport lo modella. */
     val servingSide: Int? = null,

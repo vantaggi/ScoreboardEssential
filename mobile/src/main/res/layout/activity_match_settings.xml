@@ -66,6 +66,18 @@
                     <ImageView android:layout_width="@dimen/icon_standard" android:layout_height="@dimen/icon_standard" android:layout_marginStart="@dimen/space_8" android:importantForAccessibility="no" android:src="@drawable/ic_chevron_right" app:tint="@color/text_secondary" />
                 </LinearLayout>
 
+                <!-- Quanti set si giocano, solo negli sport con racchetta. -->
+                <View android:id="@+id/setFormatDivider" style="@style/Widget.App.RowDivider" android:layout_width="match_parent" android:layout_height="@dimen/border_width" android:layout_marginStart="@dimen/space_16" />
+
+                <LinearLayout android:id="@+id/setFormatLayout" style="@style/Widget.App.Pressable" android:layout_width="match_parent" android:layout_height="wrap_content" android:clickable="true" android:focusable="true" android:foreground="@drawable/bg_focus_ring" android:gravity="center_vertical" android:minHeight="@dimen/control_touch" android:orientation="horizontal" android:paddingHorizontal="@dimen/space_16" android:paddingVertical="@dimen/space_12" android:visibility="gone">
+
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/settings_sets_title" android:textAppearance="@style/TextAppearance.App.RowTitle" />
+
+                    <TextView android:id="@+id/setFormatValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="@dimen/space_12" android:textAppearance="@style/TextAppearance.App.Caption" />
+
+                    <ImageView android:layout_width="@dimen/icon_standard" android:layout_height="@dimen/icon_standard" android:layout_marginStart="@dimen/space_8" android:importantForAccessibility="no" android:src="@drawable/ic_chevron_right" app:tint="@color/text_secondary" />
+                </LinearLayout>
+
                 <!-- La regola del 40-40, solo negli sport con racchetta: punto secco, killer point, vantaggi. -->
                 <View android:id="@+id/deuceRuleDivider" style="@style/Widget.App.RowDivider" android:layout_width="match_parent" android:layout_height="@dimen/border_width" android:layout_marginStart="@dimen/space_16" />
 

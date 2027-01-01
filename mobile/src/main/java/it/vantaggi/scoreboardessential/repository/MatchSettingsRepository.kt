@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import it.vantaggi.scoreboardessential.core.DeuceRule
 import it.vantaggi.scoreboardessential.core.RacketRules
+import it.vantaggi.scoreboardessential.core.SetFormat
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -124,6 +125,28 @@ class MatchSettingsRepository(
             DeuceRule.daNome(sharedPreferences.getString(chiaveDel40(sportId), null))
         }
 
+    /** Quanti set si giocano in uno sport con racchetta, o null se non si e' mai scelto: valgono quelli del registro. */
+    suspend fun setSetFormat(
+        sportId: String,
+        formato: SetFormat,
+    ) = withContext(Dispatchers.IO) {
+        sharedPreferences.edit {
+            putString(chiaveDeiSet(sportId), formato.name)
+        }
+    }
+
+    suspend fun getSetFormat(sportId: String): SetFormat? =
+        withContext(Dispatchers.IO) {
+            SetFormat.daNome(sharedPreferences.getString(chiaveDeiSet(sportId), null))
+        }
+
+    private fun formatiDeiSet(prefs: SharedPreferences): Map<String, SetFormat> =
+        SportRegistry
+            .selectable()
+            .filterIsInstance<RacketRules>()
+            .mapNotNull { sport -> SetFormat.daNome(prefs.getString(chiaveDeiSet(sport.id), null))?.let { sport.id to it } }
+            .toMap()
+
     private fun regoleDel40(prefs: SharedPreferences): Map<String, DeuceRule> =
         SportRegistry
             .selectable()
@@ -144,6 +167,7 @@ class MatchSettingsRepository(
                             prefs.getLong(KEY_KEEPER_TIMER_DURATION, DEFAULT_KEEPER_SECONDS),
                             prefs.getString(KEY_ACTIVE_SPORT, DEFAULT_SPORT) ?: DEFAULT_SPORT,
                             regoleDel40(prefs),
+                            formatiDeiSet(prefs),
                         ),
                     )
                 }
@@ -158,6 +182,7 @@ class MatchSettingsRepository(
                     sharedPreferences.getLong(KEY_KEEPER_TIMER_DURATION, DEFAULT_KEEPER_SECONDS),
                     sharedPreferences.getString(KEY_ACTIVE_SPORT, DEFAULT_SPORT) ?: DEFAULT_SPORT,
                     regoleDel40(sharedPreferences),
+                    formatiDeiSet(sharedPreferences),
                 ),
             )
 
@@ -187,6 +212,8 @@ class MatchSettingsRepository(
         const val DEFAULT_TEAM2_NAME = "Team 2"
 
         private fun chiaveDel40(sportId: String) = "deuce_rule_$sportId"
+
+        private fun chiaveDeiSet(sportId: String) = "set_format_$sportId"
     }
 }
 
@@ -199,4 +226,6 @@ data class MatchSettings(
     val activeSport: String = "football",
     /** La regola del 40-40 scelta, per sport; uno sport che manca gioca con quella del registro. */
     val regoleDel40: Map<String, DeuceRule> = emptyMap(),
+    /** Quanti set si giocano, per sport; uno sport che manca gioca quelli del registro. */
+    val formatiDeiSet: Map<String, SetFormat> = emptyMap(),
 )

@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import it.vantaggi.scoreboardessential.core.DeuceRule
 import it.vantaggi.scoreboardessential.core.RacketRules
+import it.vantaggi.scoreboardessential.core.SetFormat
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.core.SportRules
 
@@ -85,9 +86,22 @@ data class Match(
      * cronometro e per le partite salvate prima della versione 17 dello schema.
      */
     val elapsedMillis: Long? = null,
+    /**
+     * Quanti set si giocavano ([SetFormat.name]), o stringa vuota per "quelli dello sport": il calcio e ogni partita
+     * salvata prima della versione 18 dello schema. Serve al registro come [deuceRule]: con un set solo, il secondo
+     * set di un padel al meglio di tre non esisterebbe.
+     */
+    @ColumnInfo(defaultValue = "''")
+    val setFormat: String = "",
 ) {
-    /** Le regole con cui si e' giocata questa partita: sport, ordine di servizio e regola del 40-40. */
-    fun regole(): SportRules = SportRegistry.forMatch(sportId, decodeServeOrder(serveOrder), DeuceRule.daNome(deuceRule))
+    /** Le regole con cui si e' giocata questa partita: sport, ordine di servizio, regola del 40-40 e set. */
+    fun regole(): SportRules =
+        SportRegistry.forMatch(
+            sportId,
+            decodeServeOrder(serveOrder),
+            DeuceRule.daNome(deuceRule),
+            SetFormat.daNome(setFormat),
+        )
 
     companion object {
         /** Il formato di [serveOrder]: una coppia di funzioni sola, cosi' scrittura e lettura non divergono. */
@@ -95,6 +109,9 @@ data class Match(
 
         /** Il valore di [deuceRule] per le regole [regole]: vuoto dove il 40-40 non esiste. */
         fun encodeDeuceRule(regole: SportRules): String = if (regole is RacketRules) regole.config.deuce.name else ""
+
+        /** Il valore di [setFormat] per le regole [regole]: vuoto dove i set non esistono. */
+        fun encodeSetFormat(regole: SportRules): String = if (regole is RacketRules) SetFormat.di(regole.config)?.name.orEmpty() else ""
 
         /** Un valore illeggibile vale come ordine assente: un dato in meno, non una partita persa. */
         fun decodeServeOrder(raw: String): List<Int> {

@@ -4,6 +4,7 @@ import android.content.Context
 import it.vantaggi.scoreboardessential.core.ScoreDisplay
 import it.vantaggi.scoreboardessential.core.ScoringMode
 import it.vantaggi.scoreboardessential.core.SportRegistry
+import it.vantaggi.scoreboardessential.core.inSuperTieBreak
 
 /*
  * Barra, dialogo di fine partita e riscontri di padel e tennis (DESIGN.md, passo 8).
@@ -144,9 +145,10 @@ internal fun testoDelDialogoDiFine(
         return TestoDelDialogoDiFine(titolo, messaggio, salva = false)
     }
     val intestazione = context.getString(R.string.end_summary_racket, nome1, nome2)
-    val parti = display.side1Secondary?.split(SEPARATORE_DEI_SET).orEmpty()
-    val game = parti.lastOrNull()
-    val chiusi = parti.dropLast(1)
+    val parti = display.setESetInCorso()
+    val superTieBreak = inSuperTieBreak(display.periodLabel)
+    val game = parti.lastOrNull().takeUnless { superTieBreak }
+    val chiusi = if (superTieBreak) parti else parti.dropLast(1)
     val punto = "${display.side1Primary}-${display.side2Primary}"
     val dettagli =
         buildList {
@@ -155,7 +157,11 @@ internal fun testoDelDialogoDiFine(
             // Dove i primari SONO i game (modalita' a game) il punto ripeterebbe il game. Lo si decide
             // dalla modalita' e non dall'uguaglianza dei testi: un tie-break 6-6 con punti 6-6 ha il
             // game uguale al punto e il punto va detto.
-            if (!modalitaAGame) add(context.getString(R.string.end_part_point, punto))
+            if (superTieBreak) {
+                add(context.getString(R.string.log_super_tiebreak, punto))
+            } else if (!modalitaAGame) {
+                add(context.getString(R.string.end_part_point, punto))
+            }
         }
     return TestoDelDialogoDiFine(titolo, (listOf(intestazione) + dettagli).joinToString(SEPARATORE_DEI_SET), salva = false)
 }

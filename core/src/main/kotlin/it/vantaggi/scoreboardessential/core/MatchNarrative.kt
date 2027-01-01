@@ -11,6 +11,9 @@ enum class GameOutcome {
     /** Il tie-break: il servizio ruota, quindi non e' ne' tenuto ne' un break. */
     TIE_BREAK,
 
+    /** Il super tie-break: e' il set decisivo intero, non un game di un set. */
+    SUPER_TIE_BREAK,
+
     /** Non si sa: senza il lato al servizio, o col punteggio a game dove un tocco e' un game intero. */
     UNKNOWN,
 }
@@ -94,6 +97,7 @@ data class MatchNarrative(
                         servingSide = game.servingSide,
                         outcome =
                             when {
+                                last.setWon && stats.sets[game.set].superTieBreak -> GameOutcome.SUPER_TIE_BREAK
                                 game.tieBreak -> GameOutcome.TIE_BREAK
                                 game.hold == true -> GameOutcome.HELD
                                 game.hold == false -> GameOutcome.BROKEN

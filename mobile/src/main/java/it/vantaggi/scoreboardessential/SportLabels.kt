@@ -6,6 +6,7 @@ import android.text.style.TextAppearanceSpan
 import it.vantaggi.scoreboardessential.core.ClockMode
 import it.vantaggi.scoreboardessential.core.DeuceRule
 import it.vantaggi.scoreboardessential.core.RacketRules
+import it.vantaggi.scoreboardessential.core.SetFormat
 import it.vantaggi.scoreboardessential.core.SportRegistry
 
 /**
@@ -57,7 +58,49 @@ fun deuceSpiegata(
             DeuceRule.KILLER_POINT -> R.string.deuce_about_killer_point
             DeuceRule.ADVANTAGE -> R.string.deuce_about_advantage
         }
-    val testo = SpannableString(nome + "\n" + context.getString(spiegazione))
+    return conSpiegazione(context, nome, context.getString(spiegazione))
+}
+
+/** Il nome di un formato dei set, come lo legge chi sceglie: sul telefono e, tradotto da qui, al polso. */
+fun setFormatLabel(
+    context: Context,
+    formato: SetFormat,
+): String =
+    when (formato) {
+        SetFormat.ONE -> context.getString(R.string.rules_single_set)
+        SetFormat.BEST_OF_3, SetFormat.BEST_OF_5 -> context.getString(R.string.sets_option_best_of, formato.sets)
+        SetFormat.BEST_OF_3_SUPER -> context.getString(R.string.sets_option_super)
+    }
+
+/** Il nome del formato e, sotto, quando finisce la partita: come [deuceSpiegata]. */
+fun setSpiegati(
+    context: Context,
+    formato: SetFormat,
+): CharSequence =
+    conSpiegazione(
+        context,
+        setFormatLabel(context, formato),
+        when (formato) {
+            SetFormat.ONE -> {
+                context.getString(R.string.sets_about_single)
+            }
+
+            SetFormat.BEST_OF_3, SetFormat.BEST_OF_5 -> {
+                context.getString(R.string.sets_about_best_of, formato.sets / 2 + 1)
+            }
+
+            SetFormat.BEST_OF_3_SUPER -> {
+                context.getString(R.string.sets_about_super, formato.finalTieBreakTo)
+            }
+        },
+    )
+
+private fun conSpiegazione(
+    context: Context,
+    nome: String,
+    spiegazione: String,
+): CharSequence {
+    val testo = SpannableString(nome + "\n" + spiegazione)
     testo.setSpan(TextAppearanceSpan(context, R.style.TextAppearance_App_Caption), nome.length, testo.length, 0)
     return testo
 }
@@ -74,16 +117,17 @@ fun sportRulesLine(
     context: Context,
     sportId: String,
     deuce: DeuceRule? = null,
+    set: SetFormat? = null,
 ): String {
-    val regole = SportRegistry.forMatch(sportId, deuce = deuce)
+    val regole = SportRegistry.forMatch(sportId, deuce = deuce, setFormat = set)
     val pezzi = mutableListOf<String>()
     if (regole is RacketRules) {
         val config = regole.config
         pezzi.add(
-            if (config.sets <= 1) {
-                context.getString(R.string.rules_single_set)
-            } else {
-                context.resources.getQuantityString(R.plurals.rules_best_of, config.sets, config.sets)
+            when {
+                config.sets <= 1 -> context.getString(R.string.rules_single_set)
+                config.finalTieBreakTo > 0 -> context.getString(R.string.rules_super_tiebreak, config.finalTieBreakTo)
+                else -> context.resources.getQuantityString(R.plurals.rules_best_of, config.sets, config.sets)
             },
         )
         pezzi.add(

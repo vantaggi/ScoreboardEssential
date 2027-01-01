@@ -111,6 +111,7 @@ class WearDataLayerService : WearableListenerService() {
                                 dataMap.getInt(WearConstants.KEY_SERVING_SLOT, 0),
                                 partita,
                                 dataMap.getString(WearConstants.KEY_DEUCE_RULE, ""),
+                                dataMap.getString(WearConstants.KEY_SET_FORMAT, ""),
                             )
                         }
                     }

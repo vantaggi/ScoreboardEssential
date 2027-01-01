@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import it.vantaggi.scoreboardessential.core.DeuceRule
 import it.vantaggi.scoreboardessential.core.MatchLogCodec
+import it.vantaggi.scoreboardessential.core.RacketRules
+import it.vantaggi.scoreboardessential.core.SetFormat
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.database.MatchDao
 import it.vantaggi.scoreboardessential.repository.MatchSettingsRepository
@@ -22,6 +24,9 @@ class MatchSettingsViewModel(
 
     /** Il cambio della regola del 40-40 e' stato rifiutato, per la stessa ragione. */
     val deuceChangeBlocked = SingleLiveEvent<Unit>()
+
+    /** Il cambio dei set e' stato rifiutato, per la stessa ragione. */
+    val setChangeBlocked = SingleLiveEvent<Unit>()
 
     private val _team1Name = MutableLiveData<String>()
     val team1Name: LiveData<String> = _team1Name
@@ -57,6 +62,11 @@ class MatchSettingsViewModel(
      */
     val deuceRule: LiveData<DeuceRule> = _deuceRule
 
+    private val _setFormat = MutableLiveData<SetFormat?>()
+
+    /** Quanti set si giocano nello sport scelto: la scelta, o quelli dello sport. Null nel calcio. */
+    val setFormat: LiveData<SetFormat?> = _setFormat
+
     init {
         loadSettings()
     }
@@ -70,7 +80,7 @@ class MatchSettingsViewModel(
             _keeperTimerDuration.value = repository.getKeeperTimerDuration()
             _keeperUltimaDurata.value = repository.getKeeperLastOnDuration()
             _activeSport.value = repository.getActiveSport()
-            caricaRegolaDel40()
+            caricaLeRegole()
         }
     }
 
@@ -141,7 +151,7 @@ class MatchSettingsViewModel(
             }
             repository.setActiveSport(sportId)
             _activeSport.value = sportId
-            caricaRegolaDel40()
+            caricaLeRegole()
         }
     }
 
@@ -163,9 +173,25 @@ class MatchSettingsViewModel(
         }
     }
 
-    private suspend fun caricaRegolaDel40() {
+    /** Cambia i set dello sport scelto, ma non a partita cominciata: come [saveDeuceRule]. */
+    fun saveSetFormat(formato: SetFormat) {
+        val sportId = _activeSport.value ?: return
+        viewModelScope.launch {
+            if (partitaIniziata()) {
+                setChangeBlocked.value = Unit
+                _setFormat.value = _setFormat.value
+                return@launch
+            }
+            repository.setSetFormat(sportId, formato)
+            _setFormat.value = formato
+        }
+    }
+
+    private suspend fun caricaLeRegole() {
         val sportId = _activeSport.value ?: return
         _deuceRule.value = repository.getDeuceRule(sportId) ?: SportRegistry.defaultDeuce(sportId)
+        val regole = SportRegistry.byId(sportId)
+        _setFormat.value = if (regole is RacketRules) repository.getSetFormat(sportId) ?: SetFormat.di(regole.config) else null
     }
 
     /** Lo stesso criterio di [saveActiveSport]: un registro illeggibile vale come partita iniziata. */

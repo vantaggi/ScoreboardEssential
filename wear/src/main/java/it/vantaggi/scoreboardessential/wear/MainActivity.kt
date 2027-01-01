@@ -188,6 +188,7 @@ class MainActivity : ComponentActivity() {
                 MenuActivity.AZIONE_SCARTA -> viewModel.scartaCoda()
                 MenuActivity.AZIONE_PROSSIMA -> apriProssimaPartita()
                 MenuActivity.AZIONE_REGOLA_40 -> apriSceltaRegola40()
+                MenuActivity.AZIONE_SET -> apriSceltaDeiSet()
                 MenuActivity.AZIONE_PORTIERE -> apriSceltaPortiere()
                 MenuActivity.AZIONE_SERVIZIO -> apriSceltaDelServizio(correzione = true)
             }
@@ -781,6 +782,7 @@ class MainActivity : ComponentActivity() {
                     ?.let { getString(R.string.wear_next_pairs, it.sigle[0], it.sigle[1]) }
                     .orEmpty(),
             regola40 = stato?.deuceLabel.orEmpty(),
+            setDaGiocare = stato?.setFormatLabel.orEmpty(),
             portiere = portiereDi(stato),
             vibrazionePunti = PreferenzeDelPolso(this).vibrazionePunti,
             schermoAcceso = PreferenzeDelPolso(this).schermoAcceso,
@@ -820,6 +822,18 @@ class MainActivity : ComponentActivity() {
             stato.deuceIds,
             stato.deuceLabels,
             stato.deuceLabel,
+        )
+    }
+
+    private fun apriSceltaDeiSet() {
+        val stato = viewModel.scoreState.value ?: return
+        if (stato.matchInProgress || stato.setFormatLabel.isEmpty()) return
+        apriScelta(
+            WearConstants.SETTING_SETS,
+            getString(R.string.wear_setting_sets),
+            stato.setFormatIds,
+            stato.setFormatLabels,
+            stato.setFormatLabel,
         )
     }
 

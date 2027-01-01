@@ -336,11 +336,15 @@ class WearProtocolGoldenTest {
                 // Impostazioni essenziali dal polso (solo righe AGGIUNTE)
                 "KEY_DEUCE_IDS" to "deuce_ids",
                 "KEY_DEUCE_LABELS" to "deuce_labels",
+                "KEY_SET_FORMAT" to "set_format",
+                "KEY_SET_FORMAT_IDS" to "set_format_ids",
+                "KEY_SET_FORMAT_LABELS" to "set_format_labels",
                 "KEY_KEEPER_SECONDS" to "keeper_seconds",
                 "MSG_SETTING_INTENT" to "/scoreboard/v2/setting_intent",
                 "KEY_SETTING" to "setting",
                 "KEY_SETTING_VALUE" to "setting_value",
                 "SETTING_DEUCE" to "deuce",
+                "SETTING_SETS" to "sets",
                 "SETTING_KEEPER" to "keeper",
                 "KEY_KEEPER_OFFERED" to "keeper_offered",
                 // Chi serve scelto al polso (solo righe AGGIUNTE)
