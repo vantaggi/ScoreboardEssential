@@ -18,6 +18,9 @@ enum class IdVoce {
 
     // Le impostazioni essenziali, in un gruppo loro sotto "In campo" ([MenuVoci.impostazioni]).
 
+    /** Solo negli sport a set, e cambia solo a partita ferma, come lo sport. */
+    SET,
+
     /** Solo negli sport col 40-40, e cambia solo a partita ferma, come lo sport. */
     REGOLA_40,
 
@@ -125,6 +128,8 @@ data class InputMenu(
     val prossima: String = "",
     /** La regola del 40-40 in uso, gia' tradotta; vuota dove il telefono non offre la scelta. */
     val regola40: String = "",
+    /** Quanti set si giocano, gia' tradotto; vuoto dove il telefono non offre la scelta. */
+    val setDaGiocare: String = "",
     /** La durata del portiere, gia' scritta; vuota dove non c'e' il portiere. */
     val portiere: String = "",
     /** La vibrazione dei punti dell'orologio. */
@@ -174,19 +179,24 @@ object MenuVoci {
         )
 
     /**
-     * Le impostazioni essenziali, nell'ordine: la regola del 40-40, la vibrazione, lo schermo acceso, il portiere. Il resto
-     * si sceglie una volta sola dal telefono. Le due che chiede il telefono hanno i suoi blocchi; la
+     * Le impostazioni essenziali, nell'ordine: i set, la regola del 40-40, la vibrazione, lo schermo acceso, il portiere. Il resto
+     * si sceglie una volta sola dal telefono. Quelle che chiede il telefono hanno i suoi blocchi; la
      * vibrazione e lo schermo acceso sono del polso e si cambiano sempre.
      */
     fun impostazioni(input: InputMenu): List<Voce> =
         listOfNotNull(
-            if (input.regola40.isNotEmpty()) voceRegola40(input) else null,
+            if (input.setDaGiocare.isNotEmpty()) voceRegolaDelloSport(IdVoce.SET, input.setDaGiocare, input) else null,
+            if (input.regola40.isNotEmpty()) voceRegolaDelloSport(IdVoce.REGOLA_40, input.regola40, input) else null,
             Voce(IdVoce.VIBRAZIONE, true, SottotitoloVoce.Vibrazione(input.vibrazionePunti)),
             Voce(IdVoce.SCHERMO_ACCESO, true, SottotitoloVoce.SchermoAcceso(input.schermoAcceso)),
             if (input.portiere.isNotEmpty()) vocePortiere(input) else null,
         )
 
-    private fun voceRegola40(input: InputMenu): Voce {
+    private fun voceRegolaDelloSport(
+        id: IdVoce,
+        valore: String,
+        input: InputMenu,
+    ): Voce {
         // Gli stessi blocchi e nello stesso ordine dello sport: e' una regola dello sport.
         val blocco =
             when {
@@ -198,9 +208,9 @@ object MenuVoci {
             }
         // Spenta dice anche quale regola vale: a meta' partita e' proprio quello che si vuole sapere.
         return Voce(
-            IdVoce.REGOLA_40,
+            id,
             blocco == null,
-            if (blocco == null) SottotitoloVoce.Valore(input.regola40) else SottotitoloVoce.ValoreBloccato(input.regola40, blocco),
+            if (blocco == null) SottotitoloVoce.Valore(valore) else SottotitoloVoce.ValoreBloccato(valore, blocco),
         )
     }
 

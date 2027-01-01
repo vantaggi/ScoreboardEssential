@@ -17,12 +17,15 @@ import it.vantaggi.scoreboardessential.cartelli.vesti
 import it.vantaggi.scoreboardessential.core.DeuceRule
 import it.vantaggi.scoreboardessential.core.EtichettaSquadra
 import it.vantaggi.scoreboardessential.core.RacketRules
+import it.vantaggi.scoreboardessential.core.SetFormat
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.databinding.ActivityMatchSettingsBinding
 import it.vantaggi.scoreboardessential.deuceLabel
 import it.vantaggi.scoreboardessential.deuceSpiegata
 import it.vantaggi.scoreboardessential.padelelite.PadelEliteActivity
 import it.vantaggi.scoreboardessential.sportLabel
+import it.vantaggi.scoreboardessential.setFormatLabel
+import it.vantaggi.scoreboardessential.setSpiegati
 import it.vantaggi.scoreboardessential.sportRulesLine
 import it.vantaggi.scoreboardessential.utils.AltoContrasto
 import it.vantaggi.scoreboardessential.utils.Aspetto
@@ -54,6 +57,7 @@ class MatchSettingsActivity : AppCompatActivity() {
         setupLanguageDropdown() // setup before observing
         setupSportDropdown()
         setupDeuceDropdown()
+        setupSetDropdown()
         observeViewModel()
         setupListeners()
         setupPadelElite()
@@ -184,9 +188,10 @@ class MatchSettingsActivity : AppCompatActivity() {
         val sportIds = SportRegistry.selectable().map { it.id }
         binding.sportRow.setOnClickListener {
             val corrente = viewModel.activeSport.value
-            // Il 40-40 si conosce solo per lo sport in uso; per gli altri vale il predefinito.
+            // Il 40-40 e i set si conoscono solo per lo sport in uso; per gli altri vale il predefinito.
             val regolaDi = { id: String -> viewModel.deuceRule.value.takeIf { id == corrente } }
-            scegliLoSport(sportIds, corrente, regolaDi) { selectedSport ->
+            val setDi = { id: String -> viewModel.setFormat.value.takeIf { id == corrente } }
+            scegliLoSport(sportIds, corrente, regolaDi, setDi) { selectedSport ->
                 if (viewModel.activeSport.value != selectedSport) {
                     viewModel.saveActiveSport(selectedSport)
                 }
@@ -204,6 +209,22 @@ class MatchSettingsActivity : AppCompatActivity() {
                 if (viewModel.deuceRule.value != scelta) viewModel.saveDeuceRule(scelta)
             }
         }
+    }
+
+    private fun setupSetDropdown() {
+        val formati = SetFormat.entries
+        binding.setFormatLayout.setOnClickListener {
+            val corrente = formati.indexOf(viewModel.setFormat.value)
+            scegliDaElenco(getString(R.string.settings_sets_title), formati.map { setSpiegati(this, it) }, corrente) { posizione ->
+                val scelta = formati[posizione]
+                if (viewModel.setFormat.value != scelta) viewModel.saveSetFormat(scelta)
+            }
+        }
+    }
+
+    private fun scriviLeRegole() {
+        val sportId = viewModel.activeSport.value ?: return
+        binding.sportRulesText.text = sportRulesLine(this, sportId, viewModel.deuceRule.value, viewModel.setFormat.value)
     }
 
     private fun etichettaDel40(regola: DeuceRule): String = deuceLabel(this, regola)
@@ -266,16 +287,29 @@ class MatchSettingsActivity : AppCompatActivity() {
         // Come lo sport: la voce mostrata e la riga delle regole seguono il ViewModel.
         viewModel.deuceRule.observe(this) { regola ->
             binding.deuceValue.text = etichettaDel40(regola)
-            viewModel.activeSport.value?.let { binding.sportRulesText.text = sportRulesLine(this, it, regola) }
+            scriviLeRegole()
+        }
+
+        viewModel.setChangeBlocked.observe(this) {
+            com.google.android.material.snackbar.Snackbar
+                .make(binding.root, R.string.sets_change_blocked, com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
+                .show()
+        }
+
+        viewModel.setFormat.observe(this) { formato ->
+            binding.setFormatValue.text = formato?.let { setFormatLabel(this, it) }
+            scriviLeRegole()
         }
 
         viewModel.activeSport.observe(this) { sportId ->
             binding.sportValue.text = sportLabel(this, sportId)
-            binding.sportRulesText.text = sportRulesLine(this, sportId, viewModel.deuceRule.value)
-            // Il 40-40 esiste solo negli sport con racchetta.
+            scriviLeRegole()
+            // Il 40-40 e i set esistono solo negli sport con racchetta.
             val conIlQuaranta = if (SportRegistry.byId(sportId) is RacketRules) android.view.View.VISIBLE else android.view.View.GONE
             binding.deuceRuleLayout.visibility = conIlQuaranta
             binding.deuceRuleDivider.visibility = conIlQuaranta
+            binding.setFormatLayout.visibility = conIlQuaranta
+            binding.setFormatDivider.visibility = conIlQuaranta
             // Le stesse capacita' che la schermata principale usa per spegnere il cronometro:
             // nel padel non c'e' un portiere da cambiare, quindi non c'e' niente da impostare.
             // Prima il campo restava li' a chiedere un numero che nessuno avrebbe mai usato.

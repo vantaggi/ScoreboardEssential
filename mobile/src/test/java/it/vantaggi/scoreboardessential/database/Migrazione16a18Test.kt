@@ -15,20 +15,20 @@ import org.robolectric.RuntimeEnvironment
 import java.io.File
 
 /**
- * La migrazione 16 -> 17 senza emulatore: un database scritto con lo schema 16 esportato si apre con Room, che
- * confronta lo schema migrato con quello delle classi. Rosso se la colonna manca o ha un altro tipo.
+ * Le migrazioni 16 -> 17 -> 18 senza emulatore: un database scritto con lo schema 16 esportato si apre con Room, che
+ * confronta lo schema migrato con quello delle classi. Rosso se una colonna manca o ha un altro tipo.
  */
 @RunWith(RobolectricTestRunner::class)
-class Migrazione16a17Test {
+class Migrazione16a18Test {
     @Test
-    fun `una partita della versione 16 si apre con la 17 e resta com'era`() {
+    fun `una partita della versione 16 si apre con la 18 e resta com'era`() {
         val contesto = RuntimeEnvironment.getApplication()
         creaLaVersione16()
 
         val db =
             Room
                 .databaseBuilder(contesto, AppDatabase::class.java, NOME)
-                .addMigrations(AppDatabase.MIGRATION_16_17)
+                .addMigrations(AppDatabase.MIGRATION_16_17, AppDatabase.MIGRATION_17_18)
                 .allowMainThreadQueries()
                 .build()
         try {
@@ -36,6 +36,7 @@ class Migrazione16a17Test {
             assertEquals(2, partita.team1Score)
             assertEquals("1|1@0,2@30000", partita.eventLog)
             assertNull(partita.elapsedMillis)
+            assertEquals("una partita di prima si e' giocata coi set dello sport", "", partita.setFormat)
         } finally {
             db.close()
         }
@@ -83,7 +84,7 @@ class Migrazione16a17Test {
     }
 
     private companion object {
-        const val NOME = "migrazione-16-17"
+        const val NOME = "migrazione-16-18"
         const val SCHEMA = "schemas/it.vantaggi.scoreboardessential.database.AppDatabase/16.json"
         const val SEGNAPOSTO = "\${TABLE_NAME}"
     }

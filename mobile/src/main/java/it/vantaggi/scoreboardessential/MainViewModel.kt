@@ -38,6 +38,7 @@ import it.vantaggi.scoreboardessential.core.MatchNarrative
 import it.vantaggi.scoreboardessential.core.MatchPlayer
 import it.vantaggi.scoreboardessential.core.MatchSummarizer
 import it.vantaggi.scoreboardessential.core.MatchSummary
+import it.vantaggi.scoreboardessential.core.GamePoints
 import it.vantaggi.scoreboardessential.core.RacketRules
 import it.vantaggi.scoreboardessential.core.RacketScore
 import it.vantaggi.scoreboardessential.core.Risultato
@@ -46,6 +47,7 @@ import it.vantaggi.scoreboardessential.core.ScoreState
 import it.vantaggi.scoreboardessential.core.ScoringEvent
 import it.vantaggi.scoreboardessential.core.Serata
 import it.vantaggi.scoreboardessential.core.SportCapabilities
+import it.vantaggi.scoreboardessential.core.SetFormat
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.core.SportRules
 import it.vantaggi.scoreboardessential.database.AppDatabase
@@ -706,7 +708,7 @@ class MainViewModel(
     /** Le regole con l'ordine nuovo, lo stesso registro: il motore si rifa' e lo stato si rilegge da li'. */
     private fun cambiaOrdineDiServizio(ordine: List<Int>) {
         val registro = engine.log
-        sportRules = SportRegistry.forMatch(sportRules.id, ordine, sportRules.config.deuce)
+        sportRules = SportRegistry.forMatch(sportRules.id, ordine, sportRules.config.deuce, SetFormat.di(sportRules.config))
         engine = MatchEngine(sportRules)
         if (registro.isNotEmpty()) engine.restoreLog(registro)
         _scoreDisplay.value = sportRules.display(engine.state)
@@ -724,7 +726,12 @@ class MainViewModel(
         if (sportId != _activeSport.value) annullaLaPartitaDellaSerata()
         // La diretta e' del padel e di QUESTA partita: cambiando sport non c'e' piu' niente da trasmettere.
         chiudiLaDiretta(conRisultato = false)
-        sportRules = SportRegistry.forMatch(sportId, deuce = regoleDel40[sportId] ?: SportRegistry.defaultDeuce(sportId))
+        sportRules =
+            SportRegistry.forMatch(
+                sportId,
+                deuce = regoleDel40[sportId] ?: SportRegistry.defaultDeuce(sportId),
+                setFormat = formatiDeiSet[sportId],
+            )
         engine = MatchEngine(sportRules)
         matchClock.reset()
         _activeSport.value = sportRules.id
@@ -759,26 +766,75 @@ class MainViewModel(
      */
     private var regoleDel40: Map<String, DeuceRule> = emptyMap()
 
+    /** I set scelti nelle impostazioni, per sport: valgono come [regoleDel40]. */
+    private var formatiDeiSet: Map<String, SetFormat> = emptyMap()
+
     /**
-     * Porta la partita non ancora cominciata sulla regola del 40-40 scelta. A partita cominciata non
+     * Porta la partita non ancora cominciata sulla regola del 40-40 e sui set scelti. A partita cominciata non
      * fa niente: rigiocare i punti gia' dati con un'altra regola cambierebbe un game chiuso sul
      * campo. Il cambio vale allora dalla partita dopo, che passa di qui da [startNewMatch].
      */
-    private fun allineaRegolaDel40() {
+    private fun allineaLeRegole() {
         if (puntiSegnati() || ripristinoInAttesa) return
         val voluta = regoleDel40[sportRules.id] ?: SportRegistry.defaultDeuce(sportRules.id)
-        if (sportRules !is RacketRules || voluta == sportRules.config.deuce) return
+        val set = formatiDeiSet[sportRules.id] ?: SetFormat.di(SportRegistry.byId(sportRules.id).config)
+        if (sportRules !is RacketRules || (voluta == sportRules.config.deuce && set == SetFormat.di(sportRules.config))) return
         // La scelta di chi serve fatta prima del primo punto resta: si rifa' sulla regola nuova.
-        val registro = engine.log
-        sportRules = SportRegistry.forMatch(sportRules.id, sportRules.config.serveOrder, voluta)
-        engine = MatchEngine(sportRules)
-        if (registro.isNotEmpty()) engine.restoreLog(registro)
+        rigiocaCon(SportRegistry.forMatch(sportRules.id, sportRules.config.serveOrder, voluta, set))
         _scoreDisplay.value = sportRules.display(engine.state)
         // Una riga viva senza eventi (un punto e ANNULLA) c'e' gia': tornerebbe con la regola vecchia.
         val regola = Match.encodeDeuceRule(sportRules)
         inFilaSullaRigaViva { currentMatchId?.let { matchDao.updateLiveDeuceRule(it.toInt(), regola) } }
+        salvaISetDellaRigaViva()
         // L'orologio rifa' il calcolo da solo: deve farlo con la stessa regola.
         sendStateV2()
+    }
+
+    /** Le regole nuove sullo stesso registro: lo stato si rilegge da li'. */
+    private fun rigiocaCon(regole: SportRules) {
+        val registro = engine.log
+        sportRules = regole
+        engine = MatchEngine(regole)
+        if (registro.isNotEmpty()) engine.restoreLog(registro)
+    }
+
+    private fun salvaISetDellaRigaViva() {
+        val formato = Match.encodeSetFormat(sportRules)
+        inFilaSullaRigaViva { currentMatchId?.let { matchDao.updateLiveSetFormat(it.toInt(), formato) } }
+    }
+
+    /** Il set unico e' finito e si puo' andare avanti: «Continua al meglio di 3» nella finestra di fine partita. */
+    fun puoContinuareAlMeglioDiTre(): Boolean =
+        SetFormat.di(sportRules.config) == SetFormat.ONE && engine.state is RacketScore && engine.state.wonBy != null && !chiusuraInCorso
+
+    /**
+     * Il set unico appena finito diventa il primo di una partita al meglio di tre. Il registro non cambia: si rigioca
+     * con le regole nuove, e il secondo set comincia con chi deve servire. Vale per questa partita, non per le prossime.
+     */
+    fun continuaAlMeglioDiTre(): Boolean {
+        if (!puoContinuareAlMeglioDiTre()) return false
+        cambiaISetInCorso(SetFormat.BEST_OF_3)
+        return true
+    }
+
+    /**
+     * Chi ha toccato «Continua» e poi si e' fermato li' ha giocato un set unico: si salva 6-3, non 1-0. Vale dove il
+     * set unico e' la regola dello sport.
+     */
+    private fun tornaASetUnicoSeNonSiEContinuato() {
+        val stato = engine.state as? RacketScore ?: return
+        val soloIlPrimoSet =
+            stato.wonBy == null &&
+                stato.closedSets.size == 1 &&
+                stato.gamesInSet.sum() == 0 &&
+                stato.game == GamePoints.Normal()
+        if (soloIlPrimoSet && SportRegistry.byId(sportRules.id).config.sets == 1) cambiaISetInCorso(SetFormat.ONE)
+    }
+
+    private fun cambiaISetInCorso(formato: SetFormat) {
+        rigiocaCon(SportRegistry.forMatch(sportRules.id, sportRules.config.serveOrder, sportRules.config.deuce, formato))
+        salvaISetDellaRigaViva()
+        publishEngineState()
     }
 
     /**
@@ -1037,6 +1093,7 @@ class MainViewModel(
                 // Durante il ripristino il registro e' vuoto solo perche' la partita non e' ancora
                 // tornata: lo sport salvato si decide alla fine, e se torna una riga vince la riga.
                 regoleDel40 = settings.regoleDel40
+                formatiDeiSet = settings.formatiDeiSet
                 if (settings.activeSport != _activeSport.value && engine.log.isEmpty()) {
                     if (ripristinoInAttesa) {
                         sportRimandato = settings.activeSport
@@ -1044,7 +1101,7 @@ class MainViewModel(
                         applySport(settings.activeSport)
                     }
                 }
-                allineaRegolaDel40()
+                allineaLeRegole()
                 impostazioniLette = true
             }
         }
@@ -1226,8 +1283,8 @@ class MainViewModel(
 
     private fun startNewMatch() {
         engine.reset()
-        // La regola del 40-40 cambiata a partita in corso vale da qui.
-        allineaRegolaDel40()
+        // La regola del 40-40 e i set cambiati a partita in corso valgono da qui.
+        allineaLeRegole()
         // L'arretrato dell'orologio riguardava la partita di prima: badge e avviso durano fino a qui.
         setWatchNotice(null)
         matchClock.reset()
@@ -1382,7 +1439,20 @@ class MainViewModel(
     /** La regola del 40-40 scelta per [sportId], o null se non e' mai stata scelta. */
     fun regolaSceltaPer(sportId: String): DeuceRule? = regoleDel40[sportId]
 
-    /** Il 40-40 scelto dal foglio "Nuova partita": si salva come dalle Impostazioni e [allineaRegolaDel40] lo applica. */
+    /** Quanti set si giocano nella partita in corso o che comincia, o null dove i set non ci sono. */
+    fun formatoDeiSet(): SetFormat? = (sportRules as? RacketRules)?.let { SetFormat.di(it.config) }
+
+    /** I set scelti per [sportId], o null se non si e' mai scelto. */
+    fun setSceltiPer(sportId: String): SetFormat? = formatiDeiSet[sportId]
+
+    /** I set scelti dal foglio "Nuova partita": come [scegliLaRegolaDel40]. */
+    fun scegliISet(formato: SetFormat) {
+        if (puntiSegnati()) return
+        val sportId = sportRules.id
+        viewModelScope.launch { matchSettingsRepository.setSetFormat(sportId, formato) }
+    }
+
+    /** Il 40-40 scelto dal foglio "Nuova partita": si salva come dalle Impostazioni e [allineaLeRegole] lo applica. */
     fun scegliLaRegolaDel40(regola: DeuceRule) {
         if (puntiSegnati()) return
         val sportId = sportRules.id
@@ -1636,7 +1706,7 @@ class MainViewModel(
     /**
      * L'orologio chiede di cambiare un'impostazione essenziale. Si scrive nelle impostazioni, come dalla
      * schermata del telefono, e da li' il flusso delle impostazioni la applica: una strada sola, con le
-     * sue guardie. La regola del 40-40 cambia solo a partita ferma e dove c'e' il 40-40; il portiere solo
+     * sue guardie. La regola del 40-40 e i set cambiano solo a partita ferma e dove ci sono; il portiere solo
      * dove c'e', fra 5 secondi e 10 minuti. In ogni caso riparte lo stato v2: e' la risposta del polso.
      */
     internal fun applicaImpostazioneDalPolso(
@@ -1649,6 +1719,15 @@ class MainViewModel(
                 if (regola != null && sportRules is RacketRules && engine.log.isEmpty() && !ripristinoInAttesa) {
                     val sport = sportRules.id
                     viewModelScope.launch { matchSettingsRepository.setDeuceRule(sport, regola) }
+                    return
+                }
+            }
+
+            WearConstants.SETTING_SETS -> {
+                val formato = SetFormat.daNome(valore)
+                if (formato != null && sportRules is RacketRules && engine.log.isEmpty() && !ripristinoInAttesa) {
+                    val sport = sportRules.id
+                    viewModelScope.launch { matchSettingsRepository.setSetFormat(sport, formato) }
                     return
                 }
             }
@@ -1814,6 +1893,7 @@ class MainViewModel(
         val capacita = sportRules.capabilities
         val scegliibili = SportRegistry.selectable()
         val regoleDel40AlPolso = if (sportRules is RacketRules) DeuceRule.entries else emptyList()
+        val setAlPolso = if (sportRules is RacketRules) SetFormat.entries else emptyList()
         val partitaIniziata = engine.log.isNotEmpty()
         val registro = MatchLogCodec.encode(engine.log)
         // L'identita' nasce QUI, sincrona, col primo evento: persistLiveMatch la scriveva dentro una
@@ -1849,6 +1929,11 @@ class MainViewModel(
                 WearConstants.KEY_DEUCE_IDS to regoleDel40AlPolso.joinToString(WearConstants.SPORT_SEPARATOR) { it.name },
                 WearConstants.KEY_DEUCE_LABELS to
                     regoleDel40AlPolso.joinToString(WearConstants.SPORT_SEPARATOR) { deuceLabel(getApplication(), it) },
+                // I set: stessa ragione e stessa forma. Senza, a telefono lontano il polso si fermava al primo set.
+                WearConstants.KEY_SET_FORMAT to Match.encodeSetFormat(sportRules),
+                WearConstants.KEY_SET_FORMAT_IDS to setAlPolso.joinToString(WearConstants.SPORT_SEPARATOR) { it.name },
+                WearConstants.KEY_SET_FORMAT_LABELS to
+                    setAlPolso.joinToString(WearConstants.SPORT_SEPARATOR) { setFormatLabel(getApplication(), it) },
                 WearConstants.KEY_KEEPER_SECONDS to (if (capacita.hasAuxCountdown) keeperTimerDuration / 1000 else 0L),
                 // Il portiere c'e' nello sport anche se e' spento: il menu del polso offre la scelta con Off.
                 WearConstants.KEY_KEEPER_OFFERED to capacita.hasAuxCountdown,
@@ -1978,6 +2063,7 @@ class MainViewModel(
                             startedAt = inizio,
                             matchUuid = uuid,
                             deuceRule = Match.encodeDeuceRule(sportRules),
+                            setFormat = Match.encodeSetFormat(sportRules),
                         ),
                         _team1Players.value.orEmpty().map { it.player.playerId },
                         _team2Players.value.orEmpty().map { it.player.playerId },
@@ -2112,7 +2198,7 @@ class MainViewModel(
         ripristinoInCorso = false
         sportRimandato?.let { if (it != _activeSport.value && engine.log.isEmpty()) applySport(it) }
         sportRimandato = null
-        allineaRegolaDel40()
+        allineaLeRegole()
         val rimandate = azioniRimandate.toList()
         azioniRimandate.clear()
         rimandate.forEach { it() }
@@ -3122,6 +3208,7 @@ class MainViewModel(
         // presenze contate due volte. Il flag e' sincrono: la seconda trova la chiusura gia' presa
         // e dice si', perche' la partita si sta salvando davvero (lo snackbar del telefono).
         if (chiusuraInCorso) return true
+        tornaASetUnicoSeNonSiEContinuato()
         chiusuraInCorso = true
 
         // I nomi e i colori del tabellone di adesso, prima che la serata proponga la coppia successiva:
@@ -3178,6 +3265,7 @@ class MainViewModel(
                         startedAt = matchStartedAt,
                         matchUuid = matchUuid,
                         deuceRule = Match.encodeDeuceRule(sportRules),
+                        setFormat = Match.encodeSetFormat(sportRules),
                         elapsedMillis = cronometro,
                     ),
                     // Solo gli id: le presenze si incrementano nel database. Le copie dei giocatori

@@ -15,7 +15,7 @@ class SceltaSportFragment : Fragment(R.layout.fragment_scelta_sport) {
         val pagina = requireActivity() as OnboardingActivity
         val elenco = requireView().findViewById<LinearLayout>(R.id.scelta_sport_elenco)
         elenco.findViewsWithSport().forEach(elenco::removeView)
-        elenco.elencaGliSport(SportRegistry.selectable().map { it.id }, pagina.sport, { null }, pagina::scegli)
+        elenco.elencaGliSport(SportRegistry.selectable().map { it.id }, pagina.sport, { null }, { null }, pagina::scegli)
     }
 
     private fun LinearLayout.findViewsWithSport(): List<View> = (0 until childCount).map(::getChildAt).filter { it.tag is String }

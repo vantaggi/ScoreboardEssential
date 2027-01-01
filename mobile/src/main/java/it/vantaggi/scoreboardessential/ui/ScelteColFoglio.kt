@@ -14,6 +14,7 @@ import it.vantaggi.scoreboardessential.R
 import it.vantaggi.scoreboardessential.cartelli.Cartelli
 import it.vantaggi.scoreboardessential.cartelli.FogliInMostra
 import it.vantaggi.scoreboardessential.core.DeuceRule
+import it.vantaggi.scoreboardessential.core.SetFormat
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.sportLabel
 import it.vantaggi.scoreboardessential.sportRulesLine
@@ -46,12 +47,14 @@ internal fun punteggioDi(sportId: String): Pair<String, String> =
 
 /**
  * Una riga per sport, col suo punteggio sui fogli e le regole che si giocherebbero: [regolaDi] e' il 40-40 scelto per
- * quello sport, null se non e' mai stato scelto, e allora vale [SportRegistry.defaultDeuce].
+ * quello sport, null se non e' mai stato scelto, e allora vale [SportRegistry.defaultDeuce]; [setDi] sono i set,
+ * con la stessa regola.
  */
 fun LinearLayout.elencaGliSport(
     sportIds: List<String>,
     corrente: String?,
     regolaDi: (String) -> DeuceRule?,
+    setDi: (String) -> SetFormat?,
     allaScelta: (String) -> Unit,
 ) {
     sportIds.forEach { id ->
@@ -60,7 +63,7 @@ fun LinearLayout.elencaGliSport(
         riga.findViewById<FogliInMostra>(R.id.scelta_disegno).mostra(punteggioDi(id))
         val inUso = id == corrente
         riga.findViewById<TextView>(R.id.scelta_nome).text = sportLabel(context, id)
-        val regole = sportRulesLine(context, id, regolaDi(id) ?: SportRegistry.defaultDeuce(id))
+        val regole = sportRulesLine(context, id, regolaDi(id) ?: SportRegistry.defaultDeuce(id), setDi(id))
         riga.findViewById<TextView>(R.id.scelta_descrizione).text =
             if (inUso) "${context.getString(R.string.choice_in_use)} · $regole" else regole
         riga.comeOpzione(inUso)
@@ -74,6 +77,7 @@ fun Context.scegliLoSport(
     sportIds: List<String>,
     corrente: String?,
     regolaDi: (String) -> DeuceRule?,
+    setDi: (String) -> SetFormat?,
     allaScelta: (String) -> Unit,
 ) {
     val elenco = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -85,7 +89,7 @@ fun Context.scegliLoSport(
             .setView(ScrollView(this).apply { addView(elenco) })
             .setNegativeButton(R.string.cancel, null)
             .create()
-    elenco.elencaGliSport(sportIds, corrente, regolaDi) { id ->
+    elenco.elencaGliSport(sportIds, corrente, regolaDi, setDi) { id ->
         dialogo.dismiss()
         allaScelta(id)
     }

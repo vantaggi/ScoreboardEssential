@@ -442,6 +442,10 @@
                 layout="@layout/item_regola" />
 
             <include
+                android:id="@+id/rule_sets_row"
+                layout="@layout/item_regola" />
+
+            <include
                 android:id="@+id/rule_deuce_row"
                 layout="@layout/item_regola" />
 

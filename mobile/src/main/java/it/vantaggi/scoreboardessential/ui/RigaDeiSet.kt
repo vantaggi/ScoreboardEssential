@@ -4,7 +4,6 @@ import it.vantaggi.scoreboardessential.core.MatchSummarizer
 import it.vantaggi.scoreboardessential.core.RacketRules
 import it.vantaggi.scoreboardessential.core.RacketScore
 import it.vantaggi.scoreboardessential.core.SetSummary
-import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.database.Match
 import it.vantaggi.scoreboardessential.utils.MatchExportUtils
 
@@ -23,7 +22,7 @@ object RigaDeiSet {
      * del padel (il punteggio E' quel set) e ogni partita senza registro leggibile.
      */
     fun of(match: Match): String? {
-        val regole = SportRegistry.byId(match.sportId)
+        val regole = match.regole()
         if (regole !is RacketRules || regole.config.sets <= 1) return null
         val motore = MatchExportUtils.savedEngine(match) ?: return null
         // Senza punti il set in corso sarebbe uno «0-0» che non e' mai stato giocato.
@@ -44,7 +43,7 @@ object RigaDeiSet {
      * quello si contano le vittorie, e una partita interrotta non ne ha.
      */
     fun gameInterrotti(match: Match): Pair<Int, Int>? {
-        val regole = SportRegistry.byId(match.sportId)
+        val regole = match.regole()
         if (regole !is RacketRules || regole.config.sets > 1 || match.team1Score != 0 || match.team2Score != 0) return null
         val stato = MatchExportUtils.savedEngine(match)?.state as? RacketScore ?: return null
         if (stato.wonBy != null) return null

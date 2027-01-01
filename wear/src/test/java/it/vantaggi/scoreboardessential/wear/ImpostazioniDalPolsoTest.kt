@@ -36,6 +36,20 @@ class ImpostazioniDalPolsoTest {
         assertEquals(Voce(IdVoce.SCHERMO_ACCESO, true, SottotitoloVoce.SchermoAcceso(false)), voci[2])
     }
 
+    /** I set stanno sopra il 40-40 con gli stessi blocchi. Rosso se a partita cominciata si potessero cambiare dal polso. */
+    @Test
+    fun `i set si scelgono a partita ferma e a partita cominciata dicono quanti sono`() {
+        val conISet = padelFermo.copy(setDaGiocare = "Al meglio di 3")
+
+        val voci = MenuVoci.impostazioni(conISet)
+        assertEquals(listOf(IdVoce.SET, IdVoce.REGOLA_40, IdVoce.VIBRAZIONE, IdVoce.SCHERMO_ACCESO), voci.map { it.id })
+        assertEquals(Voce(IdVoce.SET, true, SottotitoloVoce.Valore("Al meglio di 3")), voci[0])
+        assertEquals(
+            Voce(IdVoce.SET, false, SottotitoloVoce.ValoreBloccato("Al meglio di 3", SottotitoloVoce.PartitaInCorso)),
+            MenuVoci.impostazioni(conISet.copy(partitaIniziata = true)).first(),
+        )
+    }
+
     @Test
     fun `a partita cominciata, con la coda o senza telefono il 40-40 e' spento e dice quale vale e perche'`() {
         assertEquals(

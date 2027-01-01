@@ -48,7 +48,11 @@ object ChronicleText {
             }
 
             is KeyMoment.TieBreakWon -> {
-                res.getString(R.string.chronicle_moment_tiebreak, moment.set + 1, team(moment.side), moment.score[0], moment.score[1])
+                if (moment.superTieBreak) {
+                    res.getString(R.string.chronicle_moment_super_tiebreak, team(moment.side), moment.score[0], moment.score[1])
+                } else {
+                    res.getString(R.string.chronicle_moment_tiebreak, moment.set + 1, team(moment.side), moment.score[0], moment.score[1])
+                }
             }
 
             is KeyMoment.LongStreak -> {

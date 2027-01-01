@@ -88,7 +88,7 @@ class MenuSquadreTest {
         val contesto = RuntimeEnvironment.getApplication()
         PreferenzeDelPolso(contesto).vibrazionePunti = true
         PreferenzeDelPolso(contesto).schermoAcceso = false
-        val input = ferma.copy(regola40 = "Killer point")
+        val input = ferma.copy(regola40 = "Killer point", setDaGiocare = "Set unico")
         val menu =
             Robolectric
                 .buildActivity(MenuActivity::class.java, MenuActivity.intent(contesto, input, emptyList()))
@@ -110,24 +110,25 @@ class MenuSquadreTest {
                 .text
                 .toString()
 
-        assertEquals(3, gruppo.childCount)
-        assertEquals(menu.getString(R.string.wear_setting_deuce), titolo(0))
-        assertEquals("Killer point", sotto(0))
-        assertEquals(menu.getString(R.string.wear_setting_vibration_on), sotto(1))
+        assertEquals(4, gruppo.childCount)
+        assertEquals(menu.getString(R.string.wear_setting_sets) to "Set unico", titolo(0) to sotto(0))
+        assertEquals(menu.getString(R.string.wear_setting_deuce), titolo(1))
+        assertEquals("Killer point", sotto(1))
+        assertEquals(menu.getString(R.string.wear_setting_vibration_on), sotto(2))
 
-        gruppo.getChildAt(1).performClick()
-        assertEquals(menu.getString(R.string.wear_setting_vibration_off), sotto(1))
+        gruppo.getChildAt(2).performClick()
+        assertEquals(menu.getString(R.string.wear_setting_vibration_off), sotto(2))
         assertEquals(false, PreferenzeDelPolso(contesto).vibrazionePunti)
 
         // Lo schermo acceso e' del polso come la vibrazione: si cambia sul posto e resta scelto.
-        assertEquals(menu.getString(R.string.wear_setting_screen), titolo(2))
-        assertEquals(menu.getString(R.string.wear_setting_screen_off), sotto(2))
-        gruppo.getChildAt(2).performClick()
-        assertEquals(menu.getString(R.string.wear_setting_screen_on), sotto(2))
+        assertEquals(menu.getString(R.string.wear_setting_screen), titolo(3))
+        assertEquals(menu.getString(R.string.wear_setting_screen_off), sotto(3))
+        gruppo.getChildAt(3).performClick()
+        assertEquals(menu.getString(R.string.wear_setting_screen_on), sotto(3))
         assertEquals(true, PreferenzeDelPolso(contesto).schermoAcceso)
         PreferenzeDelPolso(contesto).schermoAcceso = false
 
-        gruppo.getChildAt(0).performClick()
+        gruppo.getChildAt(1).performClick()
         val esito = shadowOf(menu)
         assertEquals(Activity.RESULT_OK, esito.resultCode)
         assertEquals(MenuActivity.AZIONE_REGOLA_40, esito.resultIntent.getStringExtra(MenuActivity.EXTRA_AZIONE))

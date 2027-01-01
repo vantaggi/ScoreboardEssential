@@ -92,7 +92,7 @@ class BenvenutoTest {
         val contesto = ContextThemeWrapper(app.createConfigurationContext(configurazione), R.style.Theme_ScoreboardEssential)
         val vista = LayoutInflater.from(contesto).inflate(R.layout.fragment_scelta_sport, null) as ViewGroup
         val elenco = vista.findViewById<LinearLayout>(R.id.scelta_sport_elenco)
-        elenco.elencaGliSport(SportRegistry.selectable().map { it.id }, null, { null }) {}
+        elenco.elencaGliSport(SportRegistry.selectable().map { it.id }, null, { null }, { null }) {}
         val densita = vista.resources.displayMetrics.density
         vista.measure(
             View.MeasureSpec.makeMeasureSpec((320 * densita).toInt(), View.MeasureSpec.EXACTLY),

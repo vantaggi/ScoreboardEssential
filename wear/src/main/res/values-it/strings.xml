@@ -102,6 +102,7 @@
     <string name="wear_in_campo">In campo</string>
     <string name="cd_squadra">%1$s: %2$s</string>
     <string name="wear_settings">Impostazioni</string>
+    <string name="wear_setting_sets">Set</string>
     <string name="wear_setting_deuce">Sul 40-40</string>
     <string name="wear_setting_vibration">Vibrazione</string>
     <string name="wear_setting_vibration_on">A ogni punto</string>

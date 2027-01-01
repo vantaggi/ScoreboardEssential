@@ -1466,6 +1466,7 @@ La Constitution fissa il concetto, non il file (`Icons/README.md`: su Android Ma
 | Notifiche | `notifications` | - | - |
 | Sport, palla, gol | `sports_soccer` | - | - |
 | Racchetta (padel, tennis) | `sports_tennis` | - | `ic_sports_tennis` |
+| Set da giocare | `scoreboard` | - | `ic_scoreboard` |
 | Portiere | `sports_handball` | - | `ic_sports_handball` |
 | Cronometro | `timer` | - | - |
 | Scegli lo sport | `sports` | - | `ic_sports` |

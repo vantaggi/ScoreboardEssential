@@ -3,6 +3,7 @@ package it.vantaggi.scoreboardessential.wear
 import it.vantaggi.scoreboardessential.core.ClockMode
 import it.vantaggi.scoreboardessential.core.MatchEngine
 import it.vantaggi.scoreboardessential.core.ScoringEvent
+import it.vantaggi.scoreboardessential.core.SetFormat
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.core.SportRules
 import org.junit.Assert.assertEquals
@@ -75,6 +76,16 @@ class FaceTextTest {
         assertEquals("6 – 6", contesto)
         assertTrue(dettaglio, dettaglio.startsWith("Tie-break"))
         assertEquals("Tie-break · 6-4", dettaglio)
+    }
+
+    /** Nel super tie-break non ci sono game: lo 0-0 del motore non va al polso. Rosso se split lo tratta come un set. */
+    @Test
+    fun `nel super tie-break la A e' vuota e la D porta i due set`() {
+        val regole = SportRegistry.forMatch(SportRegistry.PADEL, setFormat = SetFormat.BEST_OF_3_SUPER)
+        val stato = statoDi(regole, *primoSet, *secondoSet, punti = listOf(1, 1, 2))
+
+        assertEquals("2" to "1", stato.side1Primary to stato.side2Primary)
+        assertEquals("" to "Super tie-break · 6-4 · 3-6", FaceText.split(stato))
     }
 
     @Test

@@ -1,6 +1,7 @@
 package it.vantaggi.scoreboardessential.padelelite
 
 import android.util.Log
+import it.vantaggi.scoreboardessential.SEPARATORE_DEI_SET
 import it.vantaggi.scoreboardessential.core.ExportOrigin
 import it.vantaggi.scoreboardessential.core.ExportResult
 import it.vantaggi.scoreboardessential.core.LoggedEvent
@@ -9,6 +10,7 @@ import it.vantaggi.scoreboardessential.core.MatchExporter
 import it.vantaggi.scoreboardessential.core.MatchPlayer
 import it.vantaggi.scoreboardessential.core.ScoreDisplay
 import it.vantaggi.scoreboardessential.core.SportRules
+import it.vantaggi.scoreboardessential.setESetInCorso
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -661,6 +663,6 @@ class Diretta(
 internal fun punteggioInTesto(display: ScoreDisplay): String {
     if (display.side1Primary.isEmpty() && display.side2Primary.isEmpty()) return ""
     val punto = "${display.side1Primary}-${display.side2Primary}"
-    val dettaglio = display.side1Secondary?.takeIf { it.isNotEmpty() }
+    val dettaglio = display.setESetInCorso().takeIf { it.isNotEmpty() }?.joinToString(SEPARATORE_DEI_SET)
     return if (dettaglio == null) punto else "$punto · $dettaglio"
 }

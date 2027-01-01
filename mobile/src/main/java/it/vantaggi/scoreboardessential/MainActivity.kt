@@ -20,6 +20,7 @@ import android.text.style.TypefaceSpan
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -71,11 +72,13 @@ import it.vantaggi.scoreboardessential.core.ReportLabels
 import it.vantaggi.scoreboardessential.core.ScoreDisplay
 import it.vantaggi.scoreboardessential.core.ScoringEvent
 import it.vantaggi.scoreboardessential.core.SportCapabilities
+import it.vantaggi.scoreboardessential.core.SetFormat
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.core.TabelloneInParole
 import it.vantaggi.scoreboardessential.core.TeamInk
 import it.vantaggi.scoreboardessential.core.VersoDelFoglio
 import it.vantaggi.scoreboardessential.core.dettaglioDelLato
+import it.vantaggi.scoreboardessential.core.inSuperTieBreak
 import it.vantaggi.scoreboardessential.core.indiceDiChiServe
 import it.vantaggi.scoreboardessential.core.siglaDiChiServe
 import it.vantaggi.scoreboardessential.core.sigleDelleCoppie
@@ -1053,11 +1056,12 @@ class MainActivity :
         findViewById<Button>(R.id.match_sheet_close_button).setText(if (salta) R.string.onboarding_skip else R.string.label_close_sheet)
     }
 
-    /** Le regole della partita che comincia, solo quelle dello sport: 40-40 e chi serve, oppure il cambio portiere. */
+    /** Le regole della partita che comincia, solo quelle dello sport: set, 40-40 e chi serve, oppure il cambio portiere. */
     private fun aggiornaLeRegole() {
         if (inPreparazione != true) return
         val sport = viewModel.activeSport.value ?: SportRegistry.FOOTBALL
         scriviLaRegola(R.id.rule_sport_row, R.string.settings_sport_title, sportLabel(this, sport))
+        scriviLaRegola(R.id.rule_sets_row, R.string.settings_sets_title, viewModel.formatoDeiSet()?.let { setFormatLabel(this, it) })
         scriviLaRegola(R.id.rule_deuce_row, R.string.settings_deuce_title, viewModel.regolaDel40()?.let { deuceLabel(this, it) })
         scriviLaRegola(R.id.rule_serve_row, R.string.rule_first_serve, chiServePerPrimo())
         findViewById<MaterialSwitch>(R.id.rule_keeper_switch).apply {
@@ -1089,7 +1093,7 @@ class MainActivity :
     }
 
     private fun setupRegole() {
-        val righe = listOf(R.id.rule_sport_row, R.id.rule_deuce_row, R.id.rule_serve_row).map { findViewById<View>(it) }
+        val righe = listOf(R.id.rule_sport_row, R.id.rule_sets_row, R.id.rule_deuce_row, R.id.rule_serve_row).map { findViewById<View>(it) }
         if (resources.configuration.fontScale >= SCALA_VALORE_SOTTO) {
             righe.forEach { riga ->
                 riga.findViewById<LinearLayout>(R.id.regola_testi).apply {
@@ -1100,12 +1104,19 @@ class MainActivity :
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
         }
-        val (sport, quaranta, servizio) = righe
+        val (sport, set, quaranta, servizio) = righe
         sport.setOnClickListener {
-            scegliLoSport(SportRegistry.selectable().map { it.id }, viewModel.activeSport.value, viewModel::regolaSceltaPer) {
+            scegliLoSport(SportRegistry.selectable().map { it.id }, viewModel.activeSport.value, viewModel::regolaSceltaPer, viewModel::setSceltiPer) {
                 if (!viewModel.scegliLoSportDellaPartita(it)) {
                     snackbarSopraLaStriscia(getString(R.string.sport_change_blocked), Snackbar.LENGTH_LONG).show()
                 }
+            }
+        }
+        set.setOnClickListener {
+            val formati = SetFormat.entries
+            val corrente = formati.indexOf(viewModel.formatoDeiSet())
+            scegliDaElenco(getString(R.string.settings_sets_title), formati.map { setSpiegati(this, it) }, corrente) {
+                viewModel.scegliISet(formati[it])
             }
         }
         quaranta.setOnClickListener {
@@ -1925,13 +1936,15 @@ class MainActivity :
 
     /** Game e set in fondo a ogni foglio, dal punto di vista del suo lato; vuoto nel calcio. */
     private fun scriviIlDettaglio(display: ScoreDisplay) {
-        val aPiuSet = SportRegistry.byId(viewModel.activeSport.value ?: SportRegistry.FOOTBALL).config.sets > 1
+        // Dalla partita e non dallo sport: il padel si gioca a set unico o a piu' set.
+        val aPiuSet = (viewModel.formatoDeiSet()?.sets ?: 1) > 1
+        val superTieBreak = inSuperTieBreak(display.periodLabel)
         listOf(
             R.id.team1_detail_textview to display.side1Secondary,
             R.id.team2_detail_textview to display.side2Secondary,
         ).forEach { (id, secondario) ->
             val vista = findViewById<TextView>(id)
-            vista.text = testoDelDettaglio(vista, dettaglioDelLato(secondario, display.matchOver, aPiuSet), aPiuSet)
+            vista.text = testoDelDettaglio(vista, dettaglioDelLato(secondario, display.matchOver, aPiuSet, superTieBreak), aPiuSet)
         }
     }
 
@@ -2278,12 +2291,20 @@ class MainActivity :
                 null
             }
 
+        // Solo a set unico finito: chi gioca cosi' salva con lo stesso tocco di prima.
+        val continua =
+            if (viewModel.puoContinuareAlMeglioDiTre()) {
+                LayoutInflater.from(this).inflate(R.layout.bottone_continua_al_meglio, null) as Button
+            } else {
+                null
+            }
+
         val dialogo =
             MaterialAlertDialogBuilder(this)
                 .setTitle(testo.titolo)
                 .setMessage(testo.messaggio)
                 .apply {
-                    val caselle = listOfNotNull(inviaBox, serataBox)
+                    val caselle = listOfNotNull(inviaBox, serataBox, continua)
                     if (caselle.isNotEmpty()) {
                         val margine = resources.getDimensionPixelSize(R.dimen.space_24)
                         setView(
@@ -2329,8 +2350,12 @@ class MainActivity :
                     val messaggio =
                         if (viewModel.discardMatch()) R.string.match_discarded else R.string.match_not_started_error
                     snackbarSopraLaStriscia(getString(messaggio), Snackbar.LENGTH_LONG).show()
-                }.setNegativeButton(getString(R.string.continue_action), null)
+                }.setNegativeButton(getString(if (continua != null) R.string.label_close_sheet else R.string.continue_action), null)
                 .show()
+        continua?.setOnClickListener {
+            dialogo.dismiss()
+            viewModel.continuaAlMeglioDiTre()
+        }
         // Un solo primario nel dialogo: SALVA e' pieno, SCARTA e CONTINUA sono testo primario (la parola dice il resto).
         dialogo.getButton(DialogInterface.BUTTON_NEUTRAL).setTextColor(ContextCompat.getColor(this, R.color.text_primary))
         dialogo.getButton(DialogInterface.BUTTON_NEGATIVE).setTextColor(ContextCompat.getColor(this, R.color.text_primary))
@@ -2554,7 +2579,7 @@ internal fun scambiaZoneEdEsito(
 }
 
 /**
- * "Game 3", "Set 1  Game 3" o, a partita finita in piu' set, "Set  6  3  7": la parola piccola, il numero nel
+ * "Game 3", "Set 1  Game 3" ("Set 1" nel super tie-break) o, a partita finita in piu' set, "Set  6  3  7": la parola piccola, il numero nel
  * carattere dei cartelli. A set unico finito il numero grande e' gia' il risultato e non c'e' niente da ripetere.
  */
 internal fun testoDelDettaglio(
@@ -2578,6 +2603,7 @@ internal fun testoDelDettaglio(
     if (dettaglio.game == null) {
         if (!aPiuSet) return testo
         testo.append(risorse.getString(R.string.caption_set))
+        if (dettaglio.setChiusi.isEmpty()) dettaglio.set?.let { numero(it) }
         dettaglio.setChiusi.forEachIndexed { i, game ->
             if (i > 0) testo.append(" ")
             numero(game)

@@ -19,6 +19,7 @@ import it.vantaggi.scoreboardessential.cartelli.vesti
 import it.vantaggi.scoreboardessential.core.DeuceRule
 import it.vantaggi.scoreboardessential.core.EtichettaSquadra
 import it.vantaggi.scoreboardessential.core.RacketRules
+import it.vantaggi.scoreboardessential.core.SetFormat
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.database.MatchWithTeams
 import it.vantaggi.scoreboardessential.padelelite.invioLook
@@ -167,7 +168,12 @@ class MatchHistoryAdapter(
                             match.sportId,
                         ) is RacketRules
                     ) {
-                        sportRulesLine(context, match.sportId, DeuceRule.daNome(match.deuceRule))
+                        sportRulesLine(
+                            context,
+                            match.sportId,
+                            DeuceRule.daNome(match.deuceRule),
+                            SetFormat.daNome(match.setFormat),
+                        )
                     } else {
                         null
                     }

@@ -14,6 +14,7 @@ import it.vantaggi.scoreboardessential.core.MatchLogCodec
 import it.vantaggi.scoreboardessential.core.RacketRules
 import it.vantaggi.scoreboardessential.core.RacketScore
 import it.vantaggi.scoreboardessential.core.ScoringEvent
+import it.vantaggi.scoreboardessential.core.SetFormat
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.core.SportRules
 import it.vantaggi.scoreboardessential.shared.HapticFeedbackManager
@@ -102,6 +103,14 @@ data class WearScoreState(
      */
     val deuceIds: List<String> = emptyList(),
     val deuceLabels: List<String> = emptyList(),
+    /**
+     * Quanti set si giocano (il nome di `SetFormat`), vuoto per "quelli dello sport" e da un telefono
+     * che non li manda. Il calcolo al polso li usa: senza, da scollegato la partita finirebbe al primo set.
+     */
+    val setFormat: String = "",
+    /** I formati fra cui scegliere, come [deuceIds]: vuoti dove i set non ci sono. */
+    val setFormatIds: List<String> = emptyList(),
+    val setFormatLabels: List<String> = emptyList(),
     /** La durata del portiere in secondi; 0 dove non c'e' il portiere o se il telefono non la manda. */
     val keeperSeconds: Long = 0L,
     /** Lo sport ha il portiere, anche spento (0 secondi): il menu offre la scelta con Off. */
@@ -116,6 +125,13 @@ data class WearScoreState(
         get() {
             val i = deuceIds.indexOf(deuceRule)
             return if (i >= 0 && deuceIds.size == deuceLabels.size) deuceLabels[i] else ""
+        }
+
+    /** L'etichetta dei set in vigore, vuota se il menu non li puo' offrire. */
+    val setFormatLabel: String
+        get() {
+            val i = setFormatIds.indexOf(setFormat)
+            return if (i >= 0 && setFormatIds.size == setFormatLabels.size) setFormatLabels[i] else ""
         }
 
     companion object {
@@ -163,6 +179,9 @@ data class WearScoreState(
                 deuceRule = dataMap.getString(WearConstants.KEY_DEUCE_RULE, ""),
                 deuceIds = elenco(dataMap.getString(WearConstants.KEY_DEUCE_IDS, "")),
                 deuceLabels = elenco(dataMap.getString(WearConstants.KEY_DEUCE_LABELS, "")),
+                setFormat = dataMap.getString(WearConstants.KEY_SET_FORMAT, ""),
+                setFormatIds = elenco(dataMap.getString(WearConstants.KEY_SET_FORMAT_IDS, "")),
+                setFormatLabels = elenco(dataMap.getString(WearConstants.KEY_SET_FORMAT_LABELS, "")),
                 keeperSeconds = lungo(dataMap, WearConstants.KEY_KEEPER_SECONDS),
                 keeperOffered = dataMap.getBoolean(WearConstants.KEY_KEEPER_OFFERED, false),
             )
@@ -1078,7 +1097,7 @@ class WearViewModel(
         // stato, e qui non si tocca. Tutto il resto fa decadere quella che c'era.
         chiudiFinestraChiSeNonVera(state)
         // L'ora sul disco la scrive WearDataLayerService, che c'e' anche ad app chiusa.
-        ultimaNota.save(state.sportId, state.eventLog, state.servingSlot, state.matchUuid, state.deuceRule)
+        ultimaNota.save(state.sportId, state.eventLog, state.servingSlot, state.matchUuid, state.deuceRule, state.setFormat)
         // Lo stato porta l'id dell'ultimo arretrato applicato: se e' quello in volo, e' un ack che non
         // ha avuto bisogno di arrivare (L5, ack perso). Dopo chiudiRicevute: lo stato dell'arretrato
         // non e' la conferma di un tocco dal vivo, e finche' batchInVolo c'e' non la chiude.
@@ -1518,6 +1537,7 @@ class WearViewModel(
             // La partita del registro: la coda che nasce a freddo la rimanda nel batch (L5).
             matchUuid = ultimaNota.matchUuid,
             deuceRule = ultimaNota.deuceRule,
+            setFormat = ultimaNota.setFormat,
         )
     }
 
@@ -1632,11 +1652,16 @@ class WearViewModel(
         )
     }
 
-    /** Le regole della partita del telefono, come le usa lui: lo sport, la regola del 40-40, la coppia. */
+    /** Le regole della partita del telefono, come le usa lui: lo sport, la regola del 40-40, i set, la coppia. */
     private fun regoleDi(base: WearScoreState): SportRules =
-        SportRegistry.forMatch(base.sportId, deuce = DeuceRule.daNome(base.deuceRule)).let {
-            if (it is RacketRules && base.servingSlot != 0) it.conIlServizioInCoppia() else it
-        }
+        SportRegistry
+            .forMatch(
+                base.sportId,
+                deuce = DeuceRule.daNome(base.deuceRule),
+                setFormat = SetFormat.daNome(base.setFormat),
+            ).let {
+                if (it is RacketRules && base.servingSlot != 0) it.conIlServizioInCoppia() else it
+            }
 
     /** Lo stato della racchetta che il telefono ha mandato per ultimo, dal suo registro; null fuori dalla racchetta. */
     private fun racchettaDelTelefono(): RacketScore? {

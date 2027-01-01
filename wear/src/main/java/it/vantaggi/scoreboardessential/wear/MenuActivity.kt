@@ -57,6 +57,7 @@ class MenuActivity : ComponentActivity() {
         const val AZIONE_SCARTA = "scarta"
         const val AZIONE_PROSSIMA = "prossima"
         const val AZIONE_REGOLA_40 = "regola_40"
+        const val AZIONE_SET = "set"
         const val AZIONE_PORTIERE = "portiere"
         const val AZIONE_SERVIZIO = "servizio"
 
@@ -83,6 +84,7 @@ class MenuActivity : ComponentActivity() {
         private const val EXTRA_SQUADRE_GIOCATORI = "menu_squadre_giocatori"
         private const val EXTRA_SQUADRE_COLORI = "menu_squadre_colori"
         private const val EXTRA_REGOLA_40 = "menu_regola_40"
+        private const val EXTRA_SET = "menu_set"
         private const val EXTRA_PORTIERE = "menu_portiere"
         private const val EXTRA_VIBRAZIONE = "menu_vibrazione"
         private const val EXTRA_SCHERMO_ACCESO = "menu_schermo_acceso"
@@ -110,6 +112,7 @@ class MenuActivity : ComponentActivity() {
             Intent(context, MenuActivity::class.java)
                 .putExtra(EXTRA_PROSSIMA, input.prossima)
                 .putExtra(EXTRA_REGOLA_40, input.regola40)
+                .putExtra(EXTRA_SET, input.setDaGiocare)
                 .putExtra(EXTRA_PORTIERE, input.portiere)
                 .putExtra(EXTRA_VIBRAZIONE, input.vibrazionePunti)
                 .putExtra(EXTRA_SCHERMO_ACCESO, input.schermoAcceso)
@@ -175,6 +178,7 @@ class MenuActivity : ComponentActivity() {
                 rifiutati = intent.getIntExtra(EXTRA_RIFIUTATI, 0),
                 prossima = intent.getStringExtra(EXTRA_PROSSIMA).orEmpty(),
                 regola40 = intent.getStringExtra(EXTRA_REGOLA_40).orEmpty(),
+                setDaGiocare = intent.getStringExtra(EXTRA_SET).orEmpty(),
                 portiere = intent.getStringExtra(EXTRA_PORTIERE).orEmpty(),
                 vibrazionePunti = intent.getBooleanExtra(EXTRA_VIBRAZIONE, true),
                 schermoAcceso = intent.getBooleanExtra(EXTRA_SCHERMO_ACCESO, false),
@@ -274,6 +278,10 @@ class MenuActivity : ComponentActivity() {
 
             IdVoce.REGOLA_40 -> {
                 chiudiConAzione(AZIONE_REGOLA_40)
+            }
+
+            IdVoce.SET -> {
+                chiudiConAzione(AZIONE_SET)
             }
 
             IdVoce.PORTIERE -> {
@@ -430,6 +438,7 @@ class MenuActivity : ComponentActivity() {
             IdVoce.APP_TELEFONO -> R.drawable.ic_install_mobile
             IdVoce.SPORT -> R.drawable.ic_sports
             IdVoce.PROSSIMA_PARTITA -> R.drawable.ic_groups
+            IdVoce.SET -> R.drawable.ic_scoreboard
             IdVoce.REGOLA_40 -> R.drawable.ic_sports_tennis
             IdVoce.VIBRAZIONE -> R.drawable.ic_vibration
             IdVoce.SCHERMO_ACCESO -> R.drawable.ic_light_mode
@@ -460,6 +469,10 @@ class MenuActivity : ComponentActivity() {
 
             IdVoce.PROSSIMA_PARTITA -> {
                 getString(R.string.wear_next_match)
+            }
+
+            IdVoce.SET -> {
+                getString(R.string.wear_setting_sets)
             }
 
             IdVoce.REGOLA_40 -> {

@@ -81,27 +81,29 @@ private fun valore(punti: String): Int? = if (punti.trim().uppercase() in VANTAG
 data class DettaglioDelLato(
     /** I set vinti, null dove si gioca un set solo. */
     val set: Int?,
-    /** I game del set in corso, null a partita finita. */
+    /** I game del set in corso, null a partita finita e nel super tie-break, che non ne ha. */
     val game: Int?,
-    /** I game di ogni set chiuso, dal lato di chi legge: a partita finita sono il risultato. */
+    /** I game di ogni set chiuso, dal lato di chi legge: a partita finita sono il risultato, nel super tie-break vuoto. */
     val setChiusi: List<Int>,
 )
 
 /**
  * Il dettaglio di un lato dal suo secondario ("6-4 · 3-2", con il suo punteggio per primo), o null se non c'e'
- * niente da scrivere (calcio, un punteggio illeggibile). [aPiuSet] dice se la partita si gioca in piu' set.
+ * niente da scrivere (calcio, un punteggio illeggibile). [aPiuSet] dice se la partita si gioca in piu' set,
+ * [superTieBreak] se si sta giocando il super tie-break: restano i soli set vinti.
  */
 fun dettaglioDelLato(
     secondario: String?,
     partitaFinita: Boolean,
     aPiuSet: Boolean,
+    superTieBreak: Boolean = false,
 ): DettaglioDelLato? {
     val set = COPPIA_DI_GAME.findAll(secondario.orEmpty()).map { it.groupValues[1].toInt() to it.groupValues[2].toInt() }.toList()
     if (set.isEmpty()) return null
     val chiusi = if (partitaFinita) set else set.dropLast(1)
     return DettaglioDelLato(
         set = if (aPiuSet) chiusi.count { it.first > it.second } else null,
-        game = if (partitaFinita) null else set.last().first,
-        setChiusi = chiusi.map { it.first },
+        game = if (partitaFinita || superTieBreak) null else set.last().first,
+        setChiusi = if (superTieBreak) emptyList() else chiusi.map { it.first },
     )
 }

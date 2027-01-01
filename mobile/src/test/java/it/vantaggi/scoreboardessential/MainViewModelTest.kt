@@ -22,6 +22,7 @@ import it.vantaggi.scoreboardessential.core.MatchEngine
 import it.vantaggi.scoreboardessential.core.MatchExporter
 import it.vantaggi.scoreboardessential.core.MatchLogCodec
 import it.vantaggi.scoreboardessential.core.ScoringEvent
+import it.vantaggi.scoreboardessential.core.SetFormat
 import it.vantaggi.scoreboardessential.core.SportRegistry
 import it.vantaggi.scoreboardessential.database.AppDatabase
 import it.vantaggi.scoreboardessential.database.Match
@@ -76,6 +77,7 @@ import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.whenever
@@ -1196,6 +1198,7 @@ class MainViewModelTest {
         sportId: String = SportRegistry.FOOTBALL,
         serveOrder: String = "",
         deuceRule: String = "",
+        setFormat: String = "",
     ): PlayerDao {
         val playerDao = campo("playerDao") as PlayerDao
         val matchDao = campo("matchDao") as MatchDao
@@ -1215,6 +1218,7 @@ class MainViewModelTest {
                 sportId = sportId,
                 serveOrder = serveOrder,
                 deuceRule = deuceRule,
+                setFormat = setFormat,
             )
         kotlinx.coroutines.runBlocking {
             whenever(matchDao.getActiveMatchOnce()).thenReturn(salvata)
@@ -3545,6 +3549,140 @@ class MainViewModelTest {
             verify(mockMatchSettingsRepository, never()).setDeuceRule(any(), eq(DeuceRule.ADVANTAGE))
         }
 
+    /** Un set vinto a zero dal lato 1, poi i punti di [dopo]. */
+    private fun setVinto(vararg dopo: Int) = "1|" + (List(24) { 1 } + dopo.toList()).joinToString(",")
+
+    /**
+     * Il caso di Cioti al contrario: chi gioca al meglio di 3 non deve fermarsi dopo un set. Le impostazioni valgono
+     * per la partita che comincia e arrivano all'orologio. Rosso se applySport non legge i set scelti.
+     */
+    @Test
+    fun `i set scelti valgono per la partita, che dopo il primo set continua, e arrivano all'orologio`() =
+        runTest {
+            val nuovo =
+                nuovoViewModel(
+                    sportSalvato = SportRegistry.PADEL,
+                    formatiDeiSet = mapOf(SportRegistry.PADEL to SetFormat.BEST_OF_3),
+                )
+            advanceUntilIdle()
+            repeat(25) { nuovo.addScore(1) }
+            advanceUntilIdle()
+
+            assertEquals(false, nuovo.scoreDisplay.value?.matchOver)
+            assertEquals("15", nuovo.scoreDisplay.value?.side1Primary)
+            val padel = statiV2().last { it[WearConstants.KEY_SPORT_ID] == SportRegistry.PADEL }
+            assertEquals("BEST_OF_3", padel[WearConstants.KEY_SET_FORMAT])
+            assertEquals("ONE|BEST_OF_3|BEST_OF_3_SUPER|BEST_OF_5", padel[WearConstants.KEY_SET_FORMAT_IDS])
+            assertEquals(4, (padel[WearConstants.KEY_SET_FORMAT_LABELS] as String).split("|").count { it.isNotBlank() })
+        }
+
+    /** I set sono della riga: senza, la partita ripresa al secondo set tornerebbe finita. Rosso togliendoli da Match.regole. */
+    @Test
+    fun `alla ripresa valgono i set della riga`() =
+        runTest {
+            partitaSalvata(setVinto(2), sportId = SportRegistry.PADEL, setFormat = "BEST_OF_3")
+            advanceUntilIdle()
+
+            assertEquals(SetFormat.BEST_OF_3, viewModel.formatoDeiSet())
+            assertEquals("15", viewModel.scoreDisplay.value?.side2Primary)
+            assertEquals(false, viewModel.scoreDisplay.value?.matchOver)
+        }
+
+    /**
+     * Correggere chi serve rifa' le regole dall'id: coi set dello sport la partita al secondo set diventava finita.
+     * Rosso se cambiaOrdineDiServizio non passa i set.
+     */
+    @Test
+    fun `cambiare l'ordine di servizio a meta' partita non tocca i set`() =
+        runTest {
+            partitaSalvata(setVinto(2), sportId = SportRegistry.PADEL, setFormat = "BEST_OF_3")
+            advanceUntilIdle()
+
+            MainViewModel::class.java
+                .getDeclaredMethod("cambiaOrdineDiServizio", List::class.java)
+                .apply { isAccessible = true }
+                .invoke(viewModel, listOf(1, 2, 3, 4))
+
+            assertEquals(SetFormat.BEST_OF_3, viewModel.formatoDeiSet())
+            assertEquals("15", viewModel.scoreDisplay.value?.side2Primary)
+        }
+
+    /**
+     * «Continua al meglio di 3» a set unico finito: il registro resta, la riga viva cambia formato e il secondo set
+     * parte da zero. Vale per quella partita: le impostazioni non si toccano. Rosso se la riga non si aggiorna.
+     */
+    @Test
+    fun `a set unico finito si continua al meglio di tre senza perdere il primo set`() =
+        runTest {
+            partitaSalvata("1|" + List(23) { 1 }.joinToString(","), sportId = SportRegistry.PADEL)
+            advanceUntilIdle()
+            assertEquals("il set non e' finito", false, viewModel.puoContinuareAlMeglioDiTre())
+            viewModel.addScore(1)
+            advanceUntilIdle()
+            assertEquals(true, viewModel.scoreDisplay.value?.matchOver)
+            assertEquals(true, viewModel.puoContinuareAlMeglioDiTre())
+
+            assertEquals(true, viewModel.continuaAlMeglioDiTre())
+            advanceUntilIdle()
+
+            assertEquals(false, viewModel.scoreDisplay.value?.matchOver)
+            assertEquals("6-0 · 0-0", viewModel.scoreDisplay.value?.side1Secondary)
+            assertEquals(1, viewModel.team1Score.value)
+            assertEquals("non si propone due volte", false, viewModel.puoContinuareAlMeglioDiTre())
+            verify(campo("matchDao") as MatchDao).updateLiveSetFormat(5, "BEST_OF_3")
+            verify(mockMatchSettingsRepository, never()).setSetFormat(any(), any())
+            viewModel.addScore(2)
+            assertEquals("15", viewModel.scoreDisplay.value?.side2Primary)
+        }
+
+    /**
+     * «Continua» e poi basta cosi': si e' giocato un set, e si salva 6-0 come sempre, non 1-0. Un solo punto in piu' e
+     * resta una partita al meglio di tre. Rosso togliendo tornaASetUnicoSeNonSiEContinuato da endMatch.
+     */
+    @Test
+    fun `chi continua e si ferma subito salva il set unico, chi gioca salva un set a zero`() =
+        runTest {
+            val matchDao = campo("matchDao") as MatchDao
+            val salvata = argumentCaptor<Match>()
+            partitaSalvata(setVinto(), sportId = SportRegistry.PADEL)
+            advanceUntilIdle()
+            viewModel.continuaAlMeglioDiTre()
+            viewModel.endMatch()
+            advanceUntilIdle()
+            verify(matchDao).closeMatch(salvata.capture(), any(), any(), any())
+            assertEquals(listOf(6, 0), salvata.lastValue.let { listOf(it.team1Score, it.team2Score) })
+            assertEquals(SetFormat.ONE, SetFormat.di(salvata.lastValue.regole().config))
+
+            partitaSalvata(setVinto(), sportId = SportRegistry.PADEL)
+            advanceUntilIdle()
+            viewModel.continuaAlMeglioDiTre()
+            viewModel.addScore(2)
+            viewModel.endMatch()
+            advanceUntilIdle()
+            verify(matchDao, org.mockito.kotlin.times(2)).closeMatch(salvata.capture(), any(), any(), any())
+            assertEquals(listOf(1, 0), salvata.lastValue.let { listOf(it.team1Score, it.team2Score) })
+            assertEquals("BEST_OF_3", salvata.lastValue.setFormat)
+            assertEquals("la prossima partita torna a set unico", SetFormat.ONE, viewModel.formatoDeiSet())
+        }
+
+    /** I set dal polso si scrivono come il 40-40: solo a partita ferma e solo un nome che esiste. */
+    @Test
+    fun `i set chiesti dal polso si scrivono solo a partita ferma`() =
+        runTest {
+            val nuovo = nuovoViewModel(sportSalvato = SportRegistry.PADEL)
+            advanceUntilIdle()
+            nuovo.applicaImpostazioneDalPolso(WearConstants.SETTING_SETS, "BEST_OF_3_SUPER")
+            nuovo.applicaImpostazioneDalPolso(WearConstants.SETTING_SETS, "BEST_OF_7")
+            advanceUntilIdle()
+            verify(mockMatchSettingsRepository).setSetFormat(SportRegistry.PADEL, SetFormat.BEST_OF_3_SUPER)
+
+            nuovo.addScore(1)
+            advanceUntilIdle()
+            nuovo.applicaImpostazioneDalPolso(WearConstants.SETTING_SETS, "BEST_OF_5")
+            advanceUntilIdle()
+            verify(mockMatchSettingsRepository, never()).setSetFormat(any(), eq(SetFormat.BEST_OF_5))
+        }
+
     /**
      * Il portiere dal polso: la durata si scrive dove c'e' il portiere e solo fra 5 secondi e 10 minuti,
      * e lo stato v2 la porta. Nel padel non c'e' niente da scrivere e la chiave vale 0.
@@ -3610,9 +3748,10 @@ class MainViewModelTest {
     private fun nuovoViewModel(
         sportSalvato: String,
         regoleDel40: Map<String, DeuceRule> = emptyMap(),
+        formatiDeiSet: Map<String, SetFormat> = emptyMap(),
     ): MainViewModel {
         whenever(mockMatchSettingsRepository.getSettingsFlow()).thenReturn(
-            flowOf(MatchSettings("Team 1", "Team 2", Color.RED, Color.BLUE, 300L, sportSalvato, regoleDel40)),
+            flowOf(MatchSettings("Team 1", "Team 2", Color.RED, Color.BLUE, 300L, sportSalvato, regoleDel40, formatiDeiSet)),
         )
         // Gli stessi DAO e lo stesso connection manager di [viewModel], dal costruttore: le
         // coroutine di init li usano fin dal primo giro.
