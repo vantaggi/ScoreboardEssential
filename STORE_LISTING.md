@@ -33,6 +33,7 @@ CALCIO
 
 PADEL
 • Punti e game contati da soli, tie-break compreso.
+• Un set solo, al meglio di tre o di cinque, oppure super tie-break al posto del terzo set.
 • Sul 40 pari scegli tu la regola, dal punto secco ai vantaggi.
 • Chi serve è sempre segnato, anche fra i due della coppia.
 
@@ -75,6 +76,7 @@ FOOTBALL
 
 PADEL
 • Points and games counted for you, tie-break included.
+• One set, best of three or five, or a super tie-break instead of the third set.
 • You choose the rule at deuce, from a deciding point to advantage.
 • Who serves is always marked, even within a pair.
 
